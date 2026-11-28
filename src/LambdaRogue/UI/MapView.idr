@@ -174,11 +174,7 @@ mimicDisplayName g m = itemDisplayNameIn g (mimicItem m)
 ||| Invisible monsters are hidden until they are adjacent, the player has
 ||| see-invisible, or the player has the ring of see invisible.
 monsterHidden : Game -> Monster -> Bool
-monsterHidden g m =
-  hasAbility Invisible m.kind
-  && not (isCancelled m)
-  && not (playerSeesInvisible g)
-  && not (adjacent m.pos g.player.pos)
+monsterHidden = monsterConcealed
 
 ||| The name of a tile for the hover line.
 public export

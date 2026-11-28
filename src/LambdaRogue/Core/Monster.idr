@@ -7,6 +7,7 @@
 module LambdaRogue.Core.Monster
 
 import Data.List
+import LambdaRogue.Core.Bitset
 import LambdaRogue.Core.Geometry
 import LambdaRogue.Core.Rng
 import LambdaRogue.Core.Types
@@ -280,6 +281,29 @@ polymorphMonster m kind g =
                        else []
   in ({ kind := kind, hp := hp, maxHp := hp, state := Awake,
         statuses := newStatuses } m, g')
+
+||| An invisible monster is concealed unless it is adjacent, its special
+||| abilities have been cancelled, or the player can see invisible.  This
+||| is the invisibility part of the original `see_monst`, shared by the
+||| map renderer and the wand-identification check.
+public export
+monsterConcealed : Game -> Monster -> Bool
+monsterConcealed g m =
+  hasAbility Invisible m.kind
+  && not (isCancelled m)
+  && not (playerSeesInvisible g)
+  && not (adjacent m.pos g.player.pos)
+
+||| The Core equivalent of the original `see_monst`: the player is not
+||| blind, the monster stands on a cell in the current field of view, and
+||| it is not concealed by invisibility.  Used where a rule depends on the
+||| player seeing the monster, such as identifying a wand of polymorph.
+public export
+monsterVisible : Game -> Monster -> Bool
+monsterVisible g m =
+  not (hasStatus Blinded g.player)
+  && getBit m.pos.x m.pos.y g.visible
+  && not (monsterConcealed g m)
 
 ||| Experience from killing a monster.  Rogue 5.4.4 adds a hit-point bonus
 ||| of 1/6 HP (1/8 for level-1 kinds), multiplied by 4 above six hit dice

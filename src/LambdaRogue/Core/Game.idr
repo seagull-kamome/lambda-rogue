@@ -1649,9 +1649,15 @@ applyWand WandPolymorph dir st =
                  g = if m.kind == VenusFlytrap
                         then clearPlayerHold g0
                         else g0
+                 -- The original identifies the wand only when the player
+                 -- can see the monster that changed.
+                 g' : Game
+                 g' = if monsterVisible g m'
+                         then addKnown (Wand WandPolymorph) g
+                         else g
              in say ItemMsg
                   (MonsterPolymorphs m.kind kind)
-                  ({ game := g } st)
+                  ({ game := g' } st)
 applyWand WandHasteMonster dir st =
   case beamTarget st.game dir of
     Nothing => say WarningMsg BeamFizzles st
@@ -1732,9 +1738,12 @@ zap iid dir st =
             consume (say WarningMsg TooWeakToDrain st)
           else
             let shown = itemDisplayNameIn st.game it
+                g0 : Game
+                g0 = case k of
+                       WandPolymorph => st.game
+                       _ => addKnown (Wand k) st.game
                 g1 : Game
-                g1 = updateItem iid (\i => { charges := i.charges - 1 } i)
-                       (addKnown (Wand k) st.game)
+                g1 = updateItem iid (\i => { charges := i.charges - 1 } i) g0
                 st1 = say ItemMsg (ZapWand shown)
                             ({ game := g1 } st)
             in consume (applyWand k dir st1)

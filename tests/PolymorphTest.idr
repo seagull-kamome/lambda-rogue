@@ -8,6 +8,7 @@ module PolymorphTest
 
 import Data.List
 import Data.Maybe
+import LambdaRogue.Core.Bitset
 import LambdaRogue.Core.Dungeon
 import LambdaRogue.Core.Game
 import LambdaRogue.Core.Geometry
@@ -78,6 +79,16 @@ run = do
     (hasMessageContaining "becomes a" outPoly)
   check "polymorph keeps one monster"
     (length (currentLevel outPoly.game).monsters == 1)
+  check "polymorph identifies the wand when the target is visible"
+    (elem (Wand WandPolymorph) outPoly.game.knownKinds)
+
+  let hiddenBase : Game
+      hiddenBase = { visible := empty } base
+      outHidden = step (Zap 430 E)
+                    (setMonster rat
+                      (addToPack [wand 430 WandPolymorph 5] hiddenBase))
+  check "polymorph leaves the wand unidentified when the target is hidden"
+    (not (elem (Wand WandPolymorph) outHidden.game.knownKinds))
 
   -- An adjacent awake monster strikes instead of moving, so its position
   -- after the turn still reflects the polymorph itself.
@@ -87,6 +98,14 @@ run = do
                     (addToPack [wand 414 WandPolymorph 5] base))
   check "polymorph keeps the target in place"
     (maybe False (\m => m.pos == MkCoord 5 5) (monsterById 1 outStay.game))
+
+  let blindBase = setPlayerStats
+                    (\p => { statuses := [MkStatus Blinded 5] } p) base
+      outBlind = step (Zap 431 E)
+                   (setMonster adjacentRat
+                     (addToPack [wand 431 WandPolymorph 5] blindBase))
+  check "polymorph leaves the wand unidentified when the player is blind"
+    (not (elem (Wand WandPolymorph) outBlind.game.knownKinds))
 
   let carried = MkItem 901 (Potion PotionHealing) (CarriedBy 1)
                         1 0 False 0 False

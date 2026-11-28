@@ -1,7 +1,7 @@
 # lambda-rogue 設計書
 
-- Status: Draft 1.54（M5 スライス 42 完了。polymorph の全種選択）
-- Date: 2026-11-26
+- Status: Draft 1.55（M5 スライス 43 完了。polymorph の識別条件）
+- Date: 2026-11-28
 - Target: Idris 2 0.8.0 / rc2 backend / termui 0.1.0 / rc2base 0.1.0
 - Reference: Rogue 5.4.4 (Berkeley Rogue) を第一候補とする
 - 関連: `doc/core-api.md`, `doc/rogue-reference.md`, `doc/persistence.md`
@@ -1949,6 +1949,19 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
   polymorph の既存 2 チェックも含めて `PolymorphTest` に分離した。
   `verify.sh` は systemd-run の `MemoryMax` でビルド全体を制限する。
 
+#### M5 スライス 43: polymorph の識別条件（完了）
+
+- [x] Core に `monsterConcealed` と `monsterVisible` を追加した。前者は
+  透明モンスターの秘匿条件（隣接・cancelled・see invisible で解除）、
+  後者は盲目でなく、視界内で、秘匿されていないことを表す。
+  `MapView.monsterHidden` は `monsterConcealed` を共有する。
+- [x] `zap` は polymorph の杖を振った時点で識別しない。変身後の対象が
+  `monsterVisible` のときだけ `addKnown (Wand WandPolymorph)` する。
+  対象が視界外、または透明で秘匿されていれば未識別のまま残る。
+- [x] `PolymorphTest` に、見えている対象では識別されること、視界外では
+  識別されないこと、盲目のときは識別されないことの 3 チェックを追加して
+  全体は 1172 チェックになった。
+
 ## 10. リスクと未決事項
 
 ### 10.1 リスク
@@ -2101,3 +2114,4 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
 | D86 | 2026-11-26 | `create monster` はプレイヤーの隣接 8 マスだけを候補にし、行優先の順でリザーバーサンプリングして 1 マスを選ぶ。候補がなければ「You hear a faint cry of anguish in the distance.」を出して生成しない。乱数は配置選択、種別、HP の順に消費する。 | 原本 `S_CREATE` は `hero.y - 1` から `hero.y + 1`、`hero.x - 1` から `hero.x + 1` の順に `step_ok` と scare monster の除外を調べ、`rnd(++i) == 0` で選択を置き換える。候補が 0 なら苦悶の声を出す。従来の「階全体から 1 マスを `pick` する」実装は、位置も乱数消費順も原本と異なっていた。 |
 | D87 | 2026-11-26 | `polymorph` の杖は対象を 26 種すべてから一様に選び、HP を振り直して状態をリセットする。位置・ID・所持品は保ち、新しい種族が xeroc なら擬態を付け直す。対象が venus flytrap ならプレイヤーのホールドを解くが、`vfHits` は変えない。 | 原本 `WS_POLYMORPH` は `rnd(26) + 'A'` で種類を選び、`t_pack` と `t_oldch` を保存して `new_monster` を呼ぶ。`new_monster` はレベル・HP・AC・経験値・フラグを引き直し、`t_pack` を空にしてから保存値へ戻す。`X` なら `t_disguise = rnd_thing()` を設定する。対象が `F` のときは switch の前に `ISHELD` を消す。従来は深度プールから選び、状態を残して `Chasing` にし、擬態を必ず解除していた。 |
 | D88 | 2026-11-26 | polymorph のテストは `M4Test` ではなく専用の `PolymorphTest` に置く。`verify.sh` は systemd-run の `MemoryMax`（既定 5GiB）で検証全体を包み、使えない環境では `ulimit -v` にフォールバックする。 | Idris 2 rc2 コンパイラはテストモジュールが大きくなるとメモリ使用量が急増し、6.4GiB の環境で RSS 約 5.96GiB に達して OOM killer に殺された。ローカル名がレコードのフィールド名を隠していた `Game.idr` の箇所は改名で解消したが、M4Test に 9 チェックを足すと再発したため、テストを分離して 1 モジュールあたりの負荷を下げる。cgroup 制限により、将来同様の暴走が起きてもコンパイラだけが停止し、デスクトップ全体を巻き込まない。 |
+| D89 | 2026-11-28 | polymorph の杖は、変身後の対象が `monsterVisible` のときだけ識別する。`monsterVisible` は盲目でなく視界内かつ `monsterConcealed` でないことを表し、`monsterConcealed` は透明モンスターの秘匿条件を UI と共有する。 | 原本 `WS_POLYMORPH` は `ws_info[WS_POLYMORPH].oi_know |= see_monst(tp)` を `new_monster` の後に評価する。`see_monst` は盲目・透明・視界・部屋の明るさを見るため、見えない対象を変身させても杖は識別されない。従来は `zap` が全杖を一律に識別しており、この条件を無視していた。 |
