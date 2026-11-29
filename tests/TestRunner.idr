@@ -10,6 +10,7 @@ import CombatTest
 import CoreTest
 import DungeonTest
 import FuzzTest
+import HoldScrollTest
 import M3Test
 import M4Test
 import M5Test
@@ -39,6 +40,7 @@ main = do
   CatalogTest.run
   CombatTest.run
   FuzzTest.run
+  HoldScrollTest.run
   M3Test.run
   M4Test.run
   M5Test.run

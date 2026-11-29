@@ -1,6 +1,6 @@
 # lambda-rogue 設計書
 
-- Status: Draft 1.56（M5 スライス 44 完了。scare 巻物の再取得）
+- Status: Draft 1.57（M5 スライス 45 完了。hold monster の対象と識別）
 - Date: 2026-11-29
 - Target: Idris 2 0.8.0 / rc2 backend / termui 0.1.0 / rc2base 0.1.0
 - Reference: Rogue 5.4.4 (Berkeley Rogue) を第一候補とする
@@ -1977,6 +1977,20 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
   通常巻物の再取得、セーブ往復の 6 チェックを追加して全体は 1178
   チェックになった。
 
+#### M5 スライス 45: hold monster の対象と識別（完了）
+
+- [x] `applyScroll ScrollHoldMonster` の対象を `Chasing` かつ
+  チェビシェフ距離 2 以下のモンスターに限定した。原本の `ISRUN` 判定に
+  対応する。眠っている・逃走中のモンスターは対象外になる。
+- [x] 1 体なら「The monster freezes.」、複数なら「The monsters around you
+  freeze.」、0 体なら「You feel a strange sense of loss.」を出す。
+  メッセージ `MonsterFreezes` と `StrangeSenseOfLoss` を追加した。
+- [x] `read` は hold monster と food detection の識別を効果側に任せ、
+  対象があったときだけ `addKnown` する。対象なしでは未識別のまま残る。
+- [x] `HoldScrollTest` に、拘束、単数メッセージと識別、対象外、
+  対象なしの未識別、複数メッセージの 5 チェックを追加して全体は 1183
+  チェックになった。
+
 ## 10. リスクと未決事項
 
 ### 10.1 リスク
@@ -2131,3 +2145,4 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
 | D88 | 2026-11-26 | polymorph のテストは `M4Test` ではなく専用の `PolymorphTest` に置く。`verify.sh` は systemd-run の `MemoryMax`（既定 5GiB）で検証全体を包み、使えない環境では `ulimit -v` にフォールバックする。 | Idris 2 rc2 コンパイラはテストモジュールが大きくなるとメモリ使用量が急増し、6.4GiB の環境で RSS 約 5.96GiB に達して OOM killer に殺された。ローカル名がレコードのフィールド名を隠していた `Game.idr` の箇所は改名で解消したが、M4Test に 9 チェックを足すと再発したため、テストを分離して 1 モジュールあたりの負荷を下げる。cgroup 制限により、将来同様の暴走が起きてもコンパイラだけが停止し、デスクトップ全体を巻き込まない。 |
 | D89 | 2026-11-28 | polymorph の杖は、変身後の対象が `monsterVisible` のときだけ識別する。`monsterVisible` は盲目でなく視界内かつ `monsterConcealed` でないことを表し、`monsterConcealed` は透明モンスターの秘匿条件を UI と共有する。 | 原本 `WS_POLYMORPH` は `ws_info[WS_POLYMORPH].oi_know |= see_monst(tp)` を `new_monster` の後に評価する。`see_monst` は盲目・透明・視界・部屋の明るさを見るため、見えない対象を変身させても杖は識別されない。従来は `zap` が全杖を一律に識別しており、この条件を無視していた。 |
 | D90 | 2026-11-29 | `Game.foundItems` に、プレイヤーの pack に入ったことのある物品 ID を記録する。取得済みの scare monster 巻物を拾うと、pack に入れずに塵として消す。 | 原本 `pack.c` の `add_pack` は `obj->o_flags |= ISFOUND` を全物品に立て、`S_SCARE` かつ `ISFOUND` の巻物は pack に入れる前に `discard` して「the scroll turns to dust as you pick it up」と表示する。この判定は pack の空き確認より前にある。`Item` にフラグを足す代わりに Game 側の ID リストにしたのは、既存の `MkItem` 呼び出しを増やさず、古いセーブを空リストで読めるようにするため。 |
+| D91 | 2026-11-29 | `hold monster` は `Chasing` のモンスターだけを対象にし、1 体なら単数、複数なら複数、0 体なら喪失感のメッセージを出す。1 体以上のときだけ巻物を識別する。 | 原本 `scrolls.c` の `S_HOLD` は `on(*obj, ISRUN)` のモンスターだけを `ISHELD` にし、`ch == 1` なら「the monster freezes」、`ch > 1` なら「the monsters around you freeze」、`ch == 0` なら「you feel a strange sense of loss」を出す。`scr_info[S_HOLD].oi_know` は `ch` が 1 以上のときだけ立つ。従来は全モンスターを対象にし、常に複数メッセージを出して無条件に識別していた。`read` は food detection の識別を既に効果側の `addKnown` に任せていたため、hold monster も同じ扱いに揃えた。 |

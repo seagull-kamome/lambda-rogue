@@ -1454,15 +1454,28 @@ applyScroll ScrollMagicMapping st =
   say ItemMsg MapForms
     ({ game := revealMap st.game } st)
 applyScroll ScrollHoldMonster st =
-  let g : Game
+  let inRange : Monster -> Bool
+      inRange m =
+        m.state == Chasing
+        && chebyshev m.pos st.game.player.pos <= 2
+      count = length (filter inRange (currentLevel st.game).monsters)
+      g : Game
       g = updateCurrentLevel
             (\l => { monsters := map
-                       (\m => if chebyshev m.pos st.game.player.pos <= 2
+                       (\m => if inRange m
                                  then addMonsterStatus Held 10 m
                                  else m)
                        l.monsters } l)
             st.game
-  in say ItemMsg MonstersFreeze ({ game := g } st)
+      g' : Game
+      g' = if count > 0
+              then addKnown (Scroll ScrollHoldMonster) g
+              else g
+  in if count == 0
+        then say WarningMsg StrangeSenseOfLoss st
+        else say ItemMsg
+               (if count == 1 then MonsterFreezes else MonstersFreeze)
+               ({ game := g' } st)
 applyScroll ScrollSleep st =
   let p : Player
       p = addStatus Sleeping 6 st.game.player
@@ -1565,7 +1578,7 @@ read iid st =
         Scroll k =>
           let shown = itemDisplayNameIn st.game it
               g0 = removePackItem iid st.game
-              g1 = if k == ScrollFoodDetection
+              g1 = if k == ScrollFoodDetection || k == ScrollHoldMonster
                       then g0
                       else addKnown (Scroll k) g0
               st1 = say ItemMsg (ReadScroll shown)

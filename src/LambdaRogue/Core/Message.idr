@@ -133,7 +133,9 @@ data Msg
   | NoUnidentified String
   | HandsGlowRed
   | MapForms
+  | MonsterFreezes
   | MonstersFreeze
+  | StrangeSenseOfLoss
   | MonstersSleep
   | ManiacalLaughter
   | ScrollTurnsToDust
@@ -419,7 +421,9 @@ msgEn (NoUnidentified what) =
   "You have no unidentified " ++ what ++ "."
 msgEn HandsGlowRed = "Your hands begin to glow red."
 msgEn MapForms = "A map of the level forms in your mind."
-msgEn MonstersFreeze = "The monsters freeze in place."
+msgEn MonsterFreezes = "The monster freezes."
+msgEn MonstersFreeze = "The monsters around you freeze."
+msgEn StrangeSenseOfLoss = "You feel a strange sense of loss."
 msgEn MonstersSleep = "The monsters fall asleep."
 msgEn ManiacalLaughter = "You hear maniacal laughter in the distance."
 msgEn ScrollTurnsToDust = "The scroll turns to dust as you pick it up."
@@ -623,7 +627,9 @@ msgKey (IdentifyItem _) = "identify-item"
 msgKey (NoUnidentified _) = "no-unidentified"
 msgKey HandsGlowRed = "hands-glow-red"
 msgKey MapForms = "map-forms"
+msgKey MonsterFreezes = "monster-freezes"
 msgKey MonstersFreeze = "monsters-freeze"
+msgKey StrangeSenseOfLoss = "strange-sense-of-loss"
 msgKey MonstersSleep = "monsters-sleep"
 msgKey ManiacalLaughter = "maniacal-laughter"
 msgKey ScrollTurnsToDust = "scroll-turns-to-dust"
@@ -804,7 +810,9 @@ msgArgs (IdentifyItem name) = [name]
 msgArgs (NoUnidentified what) = [what]
 msgArgs HandsGlowRed = []
 msgArgs MapForms = []
+msgArgs MonsterFreezes = []
 msgArgs MonstersFreeze = []
+msgArgs StrangeSenseOfLoss = []
 msgArgs MonstersSleep = []
 msgArgs ManiacalLaughter = []
 msgArgs ScrollTurnsToDust = []
@@ -997,7 +1005,9 @@ sampleMessages =
   , NoUnidentified "potions"
   , HandsGlowRed
   , MapForms
+  , MonsterFreezes
   , MonstersFreeze
+  , StrangeSenseOfLoss
   , MonstersSleep
   , ManiacalLaughter
   , ScrollTurnsToDust
