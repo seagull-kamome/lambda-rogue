@@ -1314,6 +1314,10 @@ record Game where
   player : Player
   levels : List Level
   items : List Item
+  ||| Item ids that have ever been in the player's pack.  The original
+  ||| `ISFOUND` flag is set by `add_pack`; a dropped scare-monster scroll
+  ||| turns to dust when it is picked up again.
+  foundItems : List ItemId
   nextMonsterId, nextItemId : Bits32
   knownKinds : List ItemKind
   appearances : List (ItemKind, String)
@@ -1359,6 +1363,19 @@ public export
 playerSeesInvisible : Game -> Bool
 playerSeesInvisible g =
   hasStatus SeeInvisible g.player || hasRing RingSeeInvisible g
+
+||| Has this item ever been in the player's pack?
+public export
+itemFound : ItemId -> Game -> Bool
+itemFound iid g = elem iid g.foundItems
+
+||| Record that an item has entered the player's pack.
+public export
+markItemFound : ItemId -> Game -> Game
+markItemFound iid g =
+  if elem iid g.foundItems
+     then g
+     else { foundItems := iid :: g.foundItems } g
 
 ||| A closed integer range, used to build fixed maps and test data.
 public export

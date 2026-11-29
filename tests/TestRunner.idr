@@ -20,6 +20,7 @@ import PersistTest
 import PolymorphTest
 import PlaybackTest
 import ReplayTest
+import ScareScrollTest
 import SettingsTest
 import RngTest
 import StartupTest
@@ -45,6 +46,7 @@ main = do
   MapViewTest.run
   MouseTest.run
   ReplayTest.run
+  ScareScrollTest.run
   SettingsTest.run
   PersistTest.run
   SubsTest.run

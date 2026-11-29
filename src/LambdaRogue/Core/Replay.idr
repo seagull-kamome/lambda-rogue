@@ -146,6 +146,7 @@ gameCode g =
   ++ "|player:" ++ playerCode g.player
   ++ "|levels:" ++ listCode levelCode g.levels
   ++ "|items:" ++ listCode itemCode g.items
+  ++ "|found:" ++ listCode (\i => show i) g.foundItems
   ++ "|next:" ++ show g.nextMonsterId ++ "/" ++ show g.nextItemId
   ++ "|known:" ++ listCode (\k => show k) g.knownKinds
   ++ "|appearance:" ++ listCode appearanceCode g.appearances

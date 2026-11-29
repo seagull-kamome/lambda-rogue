@@ -182,6 +182,7 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
         "charges": 0, "protected": false
       }
     ],
+    "foundItems": [1, 3],
     "nextMonsterId": 42,
     "nextItemId": 100,
     "knownKinds": ["food ration", "potion of healing"],
@@ -227,6 +228,7 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
 | `player` | object | 3.4 |
 | `levels` | array | 訪問済みの階層。3.6 |
 | `items` | array | ラン全体のアイテム。3.7 |
+| `foundItems` | array[integer] | プレイヤーの pack に入ったことのあるアイテム ID。古いセーブで省略時は空 |
 | `nextMonsterId` | integer | 次のモンスター ID。既存の最大 ID より大きい |
 | `nextItemId` | integer | 次のアイテム ID。既存の最大 ID より大きい |
 | `knownKinds` | array[string] | 判明済みのアイテム種別（安定名） |
@@ -243,6 +245,9 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
   `gameDigest` にも含める。
 - `vfHits` もスキーマ v1 の任意フィールドで、省略時は 0。負値は拒否する。
   venus flytrap の追加ダメージを決めるため、`gameDigest` に含める。
+- `foundItems` もスキーマ v1 の任意フィールドで、省略時は空リスト。
+  pack に入ったことのある ID を保持し、scare monster 巻物の再取得判定と
+  `gameDigest` に使う。各 ID は `nextItemId` 未満でなければならない。
 - `knownKinds` と `appearances` はランごとの知識・外見で、`settings.json`
   とは独立している。
 - `messages` は `gameDigest` の対象外。リプレイ検証では状態だけを比較する。

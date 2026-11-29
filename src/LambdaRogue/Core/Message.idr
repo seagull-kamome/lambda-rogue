@@ -136,6 +136,7 @@ data Msg
   | MonstersFreeze
   | MonstersSleep
   | ManiacalLaughter
+  | ScrollTurnsToDust
   | SenseFood
   | NoseTingles
   | NotWearingArmor
@@ -421,6 +422,7 @@ msgEn MapForms = "A map of the level forms in your mind."
 msgEn MonstersFreeze = "The monsters freeze in place."
 msgEn MonstersSleep = "The monsters fall asleep."
 msgEn ManiacalLaughter = "You hear maniacal laughter in the distance."
+msgEn ScrollTurnsToDust = "The scroll turns to dust as you pick it up."
 msgEn SenseFood = "Your nose tingles and you smell food."
 msgEn NoseTingles = "Your nose tingles."
 msgEn NotWearingArmor = "You are not wearing armor."
@@ -624,6 +626,7 @@ msgKey MapForms = "map-forms"
 msgKey MonstersFreeze = "monsters-freeze"
 msgKey MonstersSleep = "monsters-sleep"
 msgKey ManiacalLaughter = "maniacal-laughter"
+msgKey ScrollTurnsToDust = "scroll-turns-to-dust"
 msgKey SenseFood = "sense-food"
 msgKey NoseTingles = "nose-tingles"
 msgKey NotWearingArmor = "not-wearing-armor"
@@ -804,6 +807,7 @@ msgArgs MapForms = []
 msgArgs MonstersFreeze = []
 msgArgs MonstersSleep = []
 msgArgs ManiacalLaughter = []
+msgArgs ScrollTurnsToDust = []
 msgArgs SenseFood = []
 msgArgs NoseTingles = []
 msgArgs NotWearingArmor = []
@@ -996,6 +1000,7 @@ sampleMessages =
   , MonstersFreeze
   , MonstersSleep
   , ManiacalLaughter
+  , ScrollTurnsToDust
   , SenseFood
   , NoseTingles
   , NotWearingArmor

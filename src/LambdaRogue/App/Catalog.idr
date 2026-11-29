@@ -366,6 +366,7 @@ messageTemplatesJa =
   , ("monsters-freeze", "怪物たちが凍りついた。")
   , ("monsters-sleep", "怪物たちは眠りに落ちた。")
   , ("maniacal-laughter", "遠くで狂った笑い声が聞こえた。")
+  , ("scroll-turns-to-dust", "拾い上げると巻物は塵になって消えた。")
   , ("sense-food", "鼻がむずむずして、食料の匂いがした。")
   , ("nose-tingles", "鼻がむずむずした。")
   , ("not-wearing-armor", "鎧を着ていない。")

@@ -1,7 +1,7 @@
 # lambda-rogue 設計書
 
-- Status: Draft 1.55（M5 スライス 43 完了。polymorph の識別条件）
-- Date: 2026-11-28
+- Status: Draft 1.56（M5 スライス 44 完了。scare 巻物の再取得）
+- Date: 2026-11-29
 - Target: Idris 2 0.8.0 / rc2 backend / termui 0.1.0 / rc2base 0.1.0
 - Reference: Rogue 5.4.4 (Berkeley Rogue) を第一候補とする
 - 関連: `doc/core-api.md`, `doc/rogue-reference.md`, `doc/persistence.md`
@@ -1962,6 +1962,21 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
   識別されないこと、盲目のときは識別されないことの 3 チェックを追加して
   全体は 1172 チェックになった。
 
+#### M5 スライス 44: scare 巻物の再取得（完了）
+
+- [x] `Game` に `foundItems : List ItemId` を追加し、`markItemFound` で
+  プレイヤーの pack に入った物品の ID を記録する。原本の `ISFOUND` に
+  対応する。`gameDigest` とセーブに含め、古いセーブでは空リストとして
+  読む。
+- [x] `pickUp` で、取得済みの `ScrollScareMonster` を拾うと pack に入れず
+  床から消し、「The scroll turns to dust as you pick it up.」を表示する。
+  満杯の pack でも塵になる（原本の `add_pack` と同じ順序）。
+- [x] 塵メッセージ `ScrollTurnsToDust` を追加し、英語・日本語カタログに
+  登録した。メッセージ数は 174 になった。
+- [x] `ScareScrollTest` に、初回取得、取得済み記録、再取得時の塵、
+  通常巻物の再取得、セーブ往復の 6 チェックを追加して全体は 1178
+  チェックになった。
+
 ## 10. リスクと未決事項
 
 ### 10.1 リスク
@@ -2110,8 +2125,9 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
 | D82 | 2026-11-23 | 杖の cancellation は対象に永続の `Cancelled` 状態を付け、特殊攻撃・火炎放射・透明・擬態を無効化する。既存の状態異常と行動状態は残し、乱数は消費しない。 | 原本 `WS_CANCEL` は `ISCANC` を立て、`ISINVIS` と `CANHUH` を消し、`t_disguise` を元の種族に戻す。`ISCANC` は `fight.c` の特殊攻撃 switch とドラゴンの火炎判定を抑止する。一方、`ISCANC` は `ISHELD` や `ISSLOW` などを消さず、モンスターを起こしもしない。既存の「全状態を消して Chasing に戻す」実装は原本より強すぎた。 |
 | D83 | 2026-11-24 | 食料感知の巻物は乱数を振らず、同階の床の食料だけを対象に 1 行動分の `DetectFood` を付ける。食料のマスは探索済みにし、食料があるときだけ巻物を識別する。 | 原本 `S_FDET` は `lvl_obj` の食料だけを走査し、見つかったときだけ `oi_know` を立てて「Your nose tingles and you smell food.--More--」を出す。見つからなければ「your nose tingles」だけで識別しない。従来の 30 ターン固定と常時識別は原本と異なっていた。 |
 | D84 | 2026-11-24 | ビーム杖（lightning / fire / cold / magic missile）はダメージ判定の前に対象の魔法セーヴを 1 回振り、成功時はダメージを振らない。lightning / fire / cold は対象を追跡状態にしてホールドを解き、magic missile は消える。ドラゴンの火炎反射はセーヴ失敗時だけに限る。 | 原本 `fire_bolt` は `save_throw(VS_MAGIC, tp)` を先に評価し、成功時は `hit_monster` を呼ばず「the <bolt|flame|ice> whizzes past the <monster>」を出す。`WS_MISSILE` も `do_motion` の後に同じセーヴを行い、成功時は「the missle vanishes with a puff of smoke」を出す。ドラゴンの反射判定はセーヴ失敗側の分岐にあるため、セーヴ成功時は反射しない。`runto` はセーヴされた対象を追跡状態にし、`ISHELD` を消す。 |
-| D85 | 2026-11-25 | `scare monster` の巻物は読むと「You hear maniacal laughter in the distance.」と表示するだけで、床に置いたマスにはモンスターが入れない。`create monster` の配置先からも除外する。再取得時に塵になる処理は持たない。 | 原本 `S_SCARE` の読み取り分岐は `msg("you hear maniacal laughter in the distance")` だけで、モンスターの状態を変えない。床の巻物は `chase.c` と `move.c` が `ch == SCROLL && o_which == S_SCARE` のマスを移動先から除外し、`S_CREATE` も同じマスを避ける。一方、拾い直しで塵になる処理は `pack.c` の `ISFOUND` に依存し、lambda-rogue の `Item` はこのフラグを持たないため今回は実装しない。 |
+| D85 | 2026-11-25 | `scare monster` の巻物は読むと「You hear maniacal laughter in the distance.」と表示するだけで、床に置いたマスにはモンスターが入れない。`create monster` の配置先からも除外する。再取得時に塵になる処理は持たない。 | 原本 `S_SCARE` の読み取り分岐は `msg("you hear maniacal laughter in the distance")` だけで、モンスターの状態を変えない。床の巻物は `chase.c` と `move.c` が `ch == SCROLL && o_which == S_SCARE` のマスを移動先から除外し、`S_CREATE` も同じマスを避ける。一方、拾い直しで塵になる処理は `pack.c` の `ISFOUND` に依存し、lambda-rogue の `Item` はこのフラグを持たないため今回は実装しない（D90 で実装した）。 |
 | D86 | 2026-11-26 | `create monster` はプレイヤーの隣接 8 マスだけを候補にし、行優先の順でリザーバーサンプリングして 1 マスを選ぶ。候補がなければ「You hear a faint cry of anguish in the distance.」を出して生成しない。乱数は配置選択、種別、HP の順に消費する。 | 原本 `S_CREATE` は `hero.y - 1` から `hero.y + 1`、`hero.x - 1` から `hero.x + 1` の順に `step_ok` と scare monster の除外を調べ、`rnd(++i) == 0` で選択を置き換える。候補が 0 なら苦悶の声を出す。従来の「階全体から 1 マスを `pick` する」実装は、位置も乱数消費順も原本と異なっていた。 |
 | D87 | 2026-11-26 | `polymorph` の杖は対象を 26 種すべてから一様に選び、HP を振り直して状態をリセットする。位置・ID・所持品は保ち、新しい種族が xeroc なら擬態を付け直す。対象が venus flytrap ならプレイヤーのホールドを解くが、`vfHits` は変えない。 | 原本 `WS_POLYMORPH` は `rnd(26) + 'A'` で種類を選び、`t_pack` と `t_oldch` を保存して `new_monster` を呼ぶ。`new_monster` はレベル・HP・AC・経験値・フラグを引き直し、`t_pack` を空にしてから保存値へ戻す。`X` なら `t_disguise = rnd_thing()` を設定する。対象が `F` のときは switch の前に `ISHELD` を消す。従来は深度プールから選び、状態を残して `Chasing` にし、擬態を必ず解除していた。 |
 | D88 | 2026-11-26 | polymorph のテストは `M4Test` ではなく専用の `PolymorphTest` に置く。`verify.sh` は systemd-run の `MemoryMax`（既定 5GiB）で検証全体を包み、使えない環境では `ulimit -v` にフォールバックする。 | Idris 2 rc2 コンパイラはテストモジュールが大きくなるとメモリ使用量が急増し、6.4GiB の環境で RSS 約 5.96GiB に達して OOM killer に殺された。ローカル名がレコードのフィールド名を隠していた `Game.idr` の箇所は改名で解消したが、M4Test に 9 チェックを足すと再発したため、テストを分離して 1 モジュールあたりの負荷を下げる。cgroup 制限により、将来同様の暴走が起きてもコンパイラだけが停止し、デスクトップ全体を巻き込まない。 |
 | D89 | 2026-11-28 | polymorph の杖は、変身後の対象が `monsterVisible` のときだけ識別する。`monsterVisible` は盲目でなく視界内かつ `monsterConcealed` でないことを表し、`monsterConcealed` は透明モンスターの秘匿条件を UI と共有する。 | 原本 `WS_POLYMORPH` は `ws_info[WS_POLYMORPH].oi_know |= see_monst(tp)` を `new_monster` の後に評価する。`see_monst` は盲目・透明・視界・部屋の明るさを見るため、見えない対象を変身させても杖は識別されない。従来は `zap` が全杖を一律に識別しており、この条件を無視していた。 |
+| D90 | 2026-11-29 | `Game.foundItems` に、プレイヤーの pack に入ったことのある物品 ID を記録する。取得済みの scare monster 巻物を拾うと、pack に入れずに塵として消す。 | 原本 `pack.c` の `add_pack` は `obj->o_flags |= ISFOUND` を全物品に立て、`S_SCARE` かつ `ISFOUND` の巻物は pack に入れる前に `discard` して「the scroll turns to dust as you pick it up」と表示する。この判定は pack の空き確認より前にある。`Item` にフラグを足す代わりに Game 側の ID リストにしたのは、既存の `MkItem` 呼び出しを増やさず、古いセーブを空リストで読めるようにするため。 |

@@ -401,6 +401,7 @@ validCounters g =
   let itemIds = ids g.items
       monIds = monsterIds g.levels
   in g.nextItemId > maxOf itemIds && g.nextMonsterId > maxOf monIds
+     && all (\i => i < g.nextItemId) g.foundItems
 
 validGame : Game -> Bool
 validGame g =
@@ -431,6 +432,7 @@ gameToJSON g =
     , ("player", playerToJSON g.player)
     , ("levels", JArray (map levelToJSON g.levels))
     , ("items", JArray (map itemToJSON g.items))
+    , ("foundItems", JArray (map jsonBits32 g.foundItems))
     , ("nextMonsterId", jsonBits32 g.nextMonsterId)
     , ("nextItemId", jsonBits32 g.nextItemId)
     , ("knownKinds", JArray (map (JString . itemKindText) g.knownKinds))
@@ -469,6 +471,9 @@ gameFromJSON j = do
   player <- field "player" j >>= playerFromJSON
   levels <- field "levels" j >>= arrayOf levelFromJSON
   items <- field "items" j >>= arrayOf itemFromJSON
+  foundItems <- case field "foundItems" j of
+                  Nothing => pure []
+                  Just v => arrayOf asBits32 v
   nextMonsterId <- field "nextMonsterId" j >>= asBits32
   nextItemId <- field "nextItemId" j >>= asBits32
   knownKinds <- field "knownKinds" j >>= arrayOf (asString >=> itemKindFromText)
@@ -477,7 +482,7 @@ gameFromJSON j = do
   over <- field "over" j >>= maybeGameOverFromJSON
   visible <- field "visible" j >>= asString >>= fromHex
   let g = MkGame seed rng turn quietTurns depth noFood vfHits
-                  player levels items
+                  player levels items foundItems
                   nextMonsterId nextItemId knownKinds appearances
                   messages over visible
   if validGame g then Just g else Nothing

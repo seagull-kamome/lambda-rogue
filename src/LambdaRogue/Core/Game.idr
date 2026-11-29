@@ -1093,25 +1093,34 @@ pickUp st =
                     (PickUpGold it.count)
                     ({ game := g' } st)))
            _ =>
-             if length st.game.player.inventory >= maxPack
-                then say WarningMsg PackFull st
-                else let g = st.game
+             if it.kind == Scroll ScrollScareMonster && itemFound it.id st.game
+                then let g = st.game
                          items' : List Item
-                         items' = map (\i => if i.id == it.id
-                                                then { location := InPack } i
-                                                else i)
-                                      g.items
-                         player' : Player
-                         player' = { inventory := it.id :: g.player.inventory }
-                                     g.player
+                         items' = filter (\i => i.id /= it.id) g.items
                          g' : Game
-                         g' = { items := items', player := player' } g
-                         shown = itemDisplayNameIn g' it
-                         message = if it.kind == Amulet
-                                      then PickUpAmulet
-                                      else PickUpItem shown
-                     in event (ItemPicked it.id)
-                          (consume (say ItemMsg message ({ game := g' } st)))
+                         g' = { items := items' } g
+                     in consume (say ItemMsg ScrollTurnsToDust
+                          ({ game := g' } st))
+                else if length st.game.player.inventory >= maxPack
+                   then say WarningMsg PackFull st
+                   else let g = st.game
+                            items' : List Item
+                            items' = map (\i => if i.id == it.id
+                                                   then { location := InPack } i
+                                                   else i)
+                                         g.items
+                            player' : Player
+                            player' = { inventory := it.id :: g.player.inventory }
+                                        g.player
+                            g' : Game
+                            g' = markItemFound it.id
+                                   ({ items := items', player := player' } g)
+                            shown = itemDisplayNameIn g' it
+                            message = if it.kind == Amulet
+                                         then PickUpAmulet
+                                         else PickUpItem shown
+                        in event (ItemPicked it.id)
+                             (consume (say ItemMsg message ({ game := g' } st)))
 
 ||| Rogue's `spread(n)` duration: the nominal value minus 5%, plus a
 ||| uniform 0..n/10.  For n=850 this gives 808–892 and for n=30 it
