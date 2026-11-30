@@ -143,6 +143,7 @@ gameCode g =
   ++ "|depth:" ++ show g.depth
   ++ "|noFood:" ++ show g.noFood
   ++ "|vfHits:" ++ show g.vfHits
+  ++ "|flytrapHold:" ++ show g.flytrapHold
   ++ "|player:" ++ playerCode g.player
   ++ "|levels:" ++ listCode levelCode g.levels
   ++ "|items:" ++ listCode itemCode g.items

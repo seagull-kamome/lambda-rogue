@@ -429,6 +429,7 @@ gameToJSON g =
     , ("depth", jsonInt g.depth)
     , ("noFood", jsonInt g.noFood)
     , ("vfHits", jsonInt g.vfHits)
+    , ("flytrapHold", JBoolean g.flytrapHold)
     , ("player", playerToJSON g.player)
     , ("levels", JArray (map levelToJSON g.levels))
     , ("items", JArray (map itemToJSON g.items))
@@ -468,6 +469,9 @@ gameFromJSON j = do
   vfHits <- case field "vfHits" j of
               Nothing => pure 0
               Just v => asInt32 v
+  flytrapHold <- case field "flytrapHold" j of
+                   Nothing => pure False
+                   Just v => asBool v
   player <- field "player" j >>= playerFromJSON
   levels <- field "levels" j >>= arrayOf levelFromJSON
   items <- field "items" j >>= arrayOf itemFromJSON
@@ -482,6 +486,7 @@ gameFromJSON j = do
   over <- field "over" j >>= maybeGameOverFromJSON
   visible <- field "visible" j >>= asString >>= fromHex
   let g = MkGame seed rng turn quietTurns depth noFood vfHits
+                  flytrapHold
                   player levels items foundItems
                   nextMonsterId nextItemId knownKinds appearances
                   messages over visible

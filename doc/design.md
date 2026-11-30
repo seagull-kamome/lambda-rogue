@@ -1,6 +1,6 @@
 # lambda-rogue 設計書
 
-- Status: Draft 1.58（M5 スライス 46 完了。トラップの文面）
+- Status: Draft 1.59（M5 スライス 47 完了。flytrap の持続ホールド）
 - Date: 2026-12-01
 - Target: Idris 2 0.8.0 / rc2 backend / termui 0.1.0 / rc2base 0.1.0
 - Reference: Rogue 5.4.4 (Berkeley Rogue) を第一候補とする
@@ -2003,6 +2003,25 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
   熊、睡眠ガス、錆、落とし戸の 9 チェックを追加して全体は 1192
   チェックになった。
 
+#### M5 スライス 47: flytrap の持続ホールド（完了）
+
+- [x] `Game.flytrapHold : Bool` を追加し、venus flytrap の命中では
+  時間制限のある `Held` 状態ではなく、このフラグを立てるようにした。
+  拘束は flytrap の死亡、階の移動、flytrap に当たった杖の光線で解ける。
+- [x] 移動判定は `Held` 状態と `flytrapHold` の両方を見る。拘束中でも
+  モンスターのいるマスへは攻撃できる。
+- [x] `clearPlayerHold` が `flytrapHold` と `Held` 状態の両方を消す。
+  `releaseFlytrap` は死亡時に `vfHits` を戻して解除し、
+  `releaseFlytrapBeam` は `vfHits` を保ったまま解除する。
+- [x] `descendLevel` / `ascendLevel` で `clearPlayerHold` を呼び、原本の
+  `new_level()` と同じく階の移動で拘束を解く。
+- [x] ステータス行は `flytrapHold` のとき `Held` を表示する。
+- [x] セーブに任意フィールド `flytrapHold` を追加し、古いセーブは
+  `False` として読む。`gameCode` にも含める。
+- [x] `M4Test` と `PersistTest` に、持続、teleport away、階の移動、
+  セーブ復元の 4 チェックを追加し、flytrap の死亡チェックを更新して
+  全体は 1196 チェックになった。
+
 ## 10. リスクと未決事項
 
 ### 10.1 リスク
@@ -2159,3 +2178,4 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
 | D90 | 2026-11-29 | `Game.foundItems` に、プレイヤーの pack に入ったことのある物品 ID を記録する。取得済みの scare monster 巻物を拾うと、pack に入れずに塵として消す。 | 原本 `pack.c` の `add_pack` は `obj->o_flags |= ISFOUND` を全物品に立て、`S_SCARE` かつ `ISFOUND` の巻物は pack に入れる前に `discard` して「the scroll turns to dust as you pick it up」と表示する。この判定は pack の空き確認より前にある。`Item` にフラグを足す代わりに Game 側の ID リストにしたのは、既存の `MkItem` 呼び出しを増やさず、古いセーブを空リストで読めるようにするため。 |
 | D91 | 2026-11-29 | `hold monster` は `Chasing` のモンスターだけを対象にし、1 体なら単数、複数なら複数、0 体なら喪失感のメッセージを出す。1 体以上のときだけ巻物を識別する。 | 原本 `scrolls.c` の `S_HOLD` は `on(*obj, ISRUN)` のモンスターだけを `ISHELD` にし、`ch == 1` なら「the monster freezes」、`ch > 1` なら「the monsters around you freeze」、`ch == 0` なら「you feel a strange sense of loss」を出す。`scr_info[S_HOLD].oi_know` は `ch` が 1 以上のときだけ立つ。従来は全モンスターを対象にし、常に複数メッセージを出して無条件に識別していた。`read` は food detection の識別を既に効果側の `addKnown` に任せていたため、hold monster も同じ扱いに揃えた。 |
 | D92 | 2026-12-01 | トラップ発動時は汎用の「You trigger a …」を出さず、種類ごとの原本文面だけを出す。arrow / dart は命中・死亡時に「You take N damage.」を出さず、固有の命中・死亡文の一方だけを出す。 | 原本 `move.c` の `be_trapped` は `T_ARROW` なら「oh no! An arrow shot you」/「an arrow shoots past you」、`T_DART` なら「a small dart just hit you in the shoulder」/「a small dart whizzes by your ear and vanishes」、`T_BEAR` なら「you are caught in a bear trap」、`T_SLEEP` なら「a strange white mist envelops you and you fall asleep」、`T_RUST` なら「a gush of water hits you on the head」、`T_DOOR` なら「you fell into a trap!」を出す。死亡時は `death('a')` / `death('d')` が「an arrow killed you」「a poisoned dart killed you」を表示する。汎用メッセージと「You take N damage.」は lambda-rogue の追加で、トラップの種類と効果が原本より読み取りやすくなる代わりに忠実性を損なっていた。落とし戸後の「You descend to level N.」と錆の防具リード文は、既存の UI 補助として残す。 |
+| D93 | 2026-12-01 | venus flytrap のホールドは時間制限のある `Held` 状態ではなく `Game.flytrapHold` で保持する。解除は flytrap の死亡、階の移動、flytrap に当たった杖の光線（polymorph / teleport away / cancellation）で行う。拘束中もモンスターのいるマスへは攻撃できる。 | 原本 `fight.c` は flytrap の命中ごとに `player.t_flags |= ISHELD` を立て、`killed()` で解除する。`move.c` は `ISHELD` の間 `ch != 'F'` の移動を拒否するため、プレイヤーは flytrap を攻撃できる。`new_level()` は `ISHELD` を消し、`sticks.c` は beam が flytrap に当たったとき `ISHELD` を消す。従来の `Held 3` は 3 ターンで切れ、flytrap が生きていても拘束が解けてしまうため、ターン経過で減らないフラグに改めた。D77 の「死亡時に `Held` を除去する」部分はこの決定で置き換える。 |

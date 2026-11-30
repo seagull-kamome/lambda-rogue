@@ -198,13 +198,17 @@ equippedName m g (Just iid) =
 
 statusLine : Model -> Player -> String
 statusLine m p =
-  if null p.statuses
+  let timed = map (\s => statusName m.language s.statusKind
+                         ++ "(" ++ show s.remaining ++ ")")
+                  p.statuses
+      held = if m.game.flytrapHold && not (hasStatus Held p)
+                then [statusName m.language Held]
+                else []
+      parts = held ++ timed
+  in if null parts
      then t m StatusNone
      else t m LabelStatus ++ ": "
-          ++ concat (intersperse ", "
-            (map (\s => statusName m.language s.statusKind
-                        ++ "(" ++ show s.remaining ++ ")")
-                 p.statuses))
+          ++ concat (intersperse ", " parts)
 
 sidebarLines : Model -> List (Node Msg)
 sidebarLines m =

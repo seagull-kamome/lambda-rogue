@@ -473,7 +473,8 @@ beamTarget g d = go (beamCells g d)
 ||| every hold source, so a single release frees the player completely.
 clearPlayerHold : Game -> Game
 clearPlayerHold g =
-  { player :=
+  { flytrapHold := False
+  , player :=
       { statuses := filter (\s => s.statusKind /= Held)
                            g.player.statuses
       } g.player
@@ -487,6 +488,13 @@ releaseFlytrap m g =
   if m.kind == VenusFlytrap
      then { vfHits := 0 } (clearPlayerHold g)
      else g
+
+||| A wand beam that hits a venus flytrap frees the player without
+||| resetting the flytrap damage counter.  The original does this before
+||| applying polymorph, teleport away or cancellation.
+releaseFlytrapBeam : Monster -> Game -> Game
+releaseFlytrapBeam m g =
+  if m.kind == VenusFlytrap then clearPlayerHold g else g
 
 damageMonster : Monster -> Int32 -> AttackLead -> Step -> Step
 damageMonster m dmg lead st =
@@ -817,10 +825,12 @@ descendLevel st =
                          , levels := existing :: rest
                          , player := player'
                          } g
-                in event (LevelChanged g'.depth)
+                    g'' : Game
+                    g'' = clearPlayerHold g'
+                in event (LevelChanged g''.depth)
                      (consume (say SystemMsg
-                       (DescendLevel g'.depth)
-                       ({ game := g' } st)))
+                       (DescendLevel g''.depth)
+                       ({ game := g'' } st)))
               Nothing =>
                 let gen = generateLevelWithFood (g.depth + 1) g.nextMonsterId
                                         g.nextItemId g.noFood g.rng
@@ -837,10 +847,12 @@ descendLevel st =
                          , nextItemId := gen.nextItemId
                          , player := player'
                          } g
-                in event (LevelChanged g'.depth)
+                    g'' : Game
+                    g'' = clearPlayerHold g'
+                in event (LevelChanged g''.depth)
                      (consume (say SystemMsg
-                       (DescendLevel g'.depth)
-                       ({ game := g' } st)))
+                       (DescendLevel g''.depth)
+                       ({ game := g'' } st)))
 
 winGame : Step -> Step
 winGame st =
@@ -871,10 +883,12 @@ ascendLevel st =
                                   , levels := levels'
                                   , player := player'
                                   } g
-                             st1 = event (LevelChanged g'.depth)
+                             g'' : Game
+                             g'' = clearPlayerHold g'
+                             st1 = event (LevelChanged g''.depth)
                                      (consume (say SystemMsg
-                                       (AscendLevel g'.depth)
-                                       ({ game := g' } st)))
+                                       (AscendLevel g''.depth)
+                                       ({ game := g'' } st)))
                          in st1
                        Nothing => say WarningMsg WayUpBlocked st
 
@@ -1049,7 +1063,7 @@ playerMove d st =
       st0 = { game := g } st
       target = add g.player.pos (delta d')
       lvl = currentLevel g
-  in if hasStatus Held g.player
+  in if (hasStatus Held g.player || g.flytrapHold)
         && isNothing (monsterAt lvl target)
         then consume (say WarningMsg HeldInPlace st0)
         else if not (inBounds target)
@@ -1685,9 +1699,7 @@ applyWand WandPolymorph dir st =
                  g0 = { rng := rng2 }
                         (updateCurrentLevel (const lvl') st.game)
                  g : Game
-                 g = if m.kind == VenusFlytrap
-                        then clearPlayerHold g0
-                        else g0
+                 g = releaseFlytrapBeam m g0
                  -- The original identifies the wand only when the player
                  -- can see the monster that changed.
                  g' : Game
@@ -1743,7 +1755,8 @@ applyWand WandNothing dir st =
 applyWand WandTeleportAway dir st =
   case beamTarget st.game dir of
     Nothing => say WarningMsg BeamFizzles st
-    Just (_, m) => teleportMonster m st
+    Just (_, m) => teleportMonster m
+                     ({ game := releaseFlytrapBeam m st.game } st)
 applyWand WandTeleportTo dir st =
   teleportPlayer (say ItemMsg (Teleported st.game.player.pos) st)
 applyWand WandCancellation dir st =
@@ -1760,7 +1773,8 @@ applyWand WandCancellation dir st =
           lvl' = updateMonster m.id
                    (\mm => { statuses := statuses' } mm) lvl
           g : Game
-          g = updateCurrentLevel (const lvl') st.game
+          g = releaseFlytrapBeam m
+                (updateCurrentLevel (const lvl') st.game)
       in say ItemMsg (MonsterOrdinary m.kind)
            ({ game := g } st)
 
@@ -2115,7 +2129,7 @@ monsterAbilityOnHit m st =
      else if hasAbility HoldingAttack m.kind
              then say WarningMsg
                     (MonsterHoldsYou m.kind)
-                    (setPlayer (addStatus Held 3 st.game.player) st)
+                    ({ game := { flytrapHold := True } st.game } st)
      else if hasAbility DrainLife m.kind
              then let (amount, rng') = roll 1 5 st.game.rng
                       p = st.game.player

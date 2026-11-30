@@ -125,6 +125,7 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
     "depth": 7,
     "noFood": 1,
     "vfHits": 0,
+    "flytrapHold": false,
     "player": {
       "pos": { "x": 12, "y": 7 },
       "hp": 12, "maxHp": 20,
@@ -225,6 +226,7 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
 | `depth` | integer | 現在の階層。1..26 |
 | `noFood` | integer | 食料なしで生成した連続階数。0 以上。古いセーブで省略時は 0 |
 | `vfHits` | integer | venus flytrap の共有ダメージカウンタ。0 以上。古いセーブで省略時は 0 |
+| `flytrapHold` | boolean | venus flytrap に拘束されているか。古いセーブで省略時は false |
 | `player` | object | 3.4 |
 | `levels` | array | 訪問済みの階層。3.6 |
 | `items` | array | ラン全体のアイテム。3.7 |
@@ -245,6 +247,8 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
   `gameDigest` にも含める。
 - `vfHits` もスキーマ v1 の任意フィールドで、省略時は 0。負値は拒否する。
   venus flytrap の追加ダメージを決めるため、`gameDigest` に含める。
+- `flytrapHold` もスキーマ v1 の任意フィールドで、省略時は false。
+  flytrap の拘束はターンで解けないため、`gameDigest` に含める。
 - `foundItems` もスキーマ v1 の任意フィールドで、省略時は空リスト。
   pack に入ったことのある ID を保持し、scare monster 巻物の再取得判定と
   `gameDigest` に使う。各 ID は `nextItemId` 未満でなければならない。

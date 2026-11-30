@@ -1311,6 +1311,11 @@ record Game where
   ||| flytrap resets it.  It is shared by all flytraps, matching the
   ||| original damage-string rewrite on the monster template.
   vfHits : Int32
+  ||| The original `ISHELD` flag raised by a venus flytrap.  Unlike the
+  ||| timed `Held` status, it has no duration: it lasts until the flytrap
+  ||| dies, the player reaches a new level, or a wand beam hits the
+  ||| flytrap.  The player can still attack the flytrap while held.
+  flytrapHold : Bool
   player : Player
   levels : List Level
   items : List Item

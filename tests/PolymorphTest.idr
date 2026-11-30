@@ -147,11 +147,12 @@ run = do
   let flytrap = MkMonster 1 VenusFlytrap (MkCoord 6 5) 8 8 Chasing []
       heldPlayer = setPlayerStats
                      (\p => { statuses := [MkStatus Held 5] } p) base
-      gFlytrap = { rng := fromSeed 15, vfHits := 3 }
+      gFlytrap = { rng := fromSeed 15, vfHits := 3, flytrapHold := True }
                    (setMonster flytrap
                      (addToPack [wand 422 WandPolymorph 5] heldPlayer))
       outFlytrap = step (Zap 422 E) gFlytrap
   check "polymorph releases a player held by a flytrap"
-    (not (hasStatus Held outFlytrap.game.player))
+    (not outFlytrap.game.flytrapHold
+     && not (hasStatus Held outFlytrap.game.player))
   check "polymorph leaves the flytrap damage counter alone"
     (outFlytrap.game.vfHits == 3)

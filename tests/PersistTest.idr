@@ -391,6 +391,11 @@ run = do
        Just saved => saved.kind == Manual && saved.savedAt == stamp
                      && gameDigest saved.game == g0Digest
        Nothing => False)
+  let gHeld = { flytrapHold := True } (newGame 43)
+  check "a save keeps a venus flytrap hold"
+    (case saveFromJSON (saveToJSON Manual stamp gHeld) of
+       Just saved => saved.game.flytrapHold
+       Nothing => False)
   check "an autosave round-trips through text"
     (case saveFromText (saveToText Autosave stamp g0) of
        Just saved => saved.kind == Autosave

@@ -1004,7 +1004,8 @@ monsterAbilityTests = do
         (vulnerablePlayer
           (setMonster (adjacent 12 VenusFlytrap 20) base))
   check "a venus flytrap holds on a hit"
-    (hasStatus Held outHold.game.player)
+    (outHold.game.flytrapHold
+     && not (hasStatus Held outHold.game.player))
 
   let outDrain = step Wait
         (vulnerablePlayer
@@ -1114,6 +1115,24 @@ monsterAbilityTests = do
   check "a venus flytrap hit escalates"
     (outSecond.game.player.hp == 97 && outSecond.game.vfHits == 2)
 
+  let heldGame = { flytrapHold := True } base
+      heldMoves = [Move E, Move E, Move E, Move E, Move E]
+      outHeldMoves = foldl (\gg, c => (step c gg).game) heldGame heldMoves
+  check "a venus flytrap hold outlasts the old three-turn timer"
+    (outHeldMoves.flytrapHold
+     && outHeldMoves.player.pos == base.player.pos
+     && outHeldMoves.turn == 5)
+
+  let awayFlytrap = MkMonster 26 VenusFlytrap (MkCoord 6 5) 20 20 Chasing []
+      gAwayFlytrap = { flytrapHold := True }
+                       (setMonster awayFlytrap
+                         (addToPack [wand 414 WandTeleportAway 5] base))
+      outAwayFlytrap = step (Zap 414 E) gAwayFlytrap
+  check "teleporting the flytrap away releases the hold"
+    (not outAwayFlytrap.game.flytrapHold
+     && maybe False (\m => m.pos /= MkCoord 6 5)
+          (monsterById 26 outAwayFlytrap.game))
+
   let lowArmor : Game
       lowArmor =
         setPlayerStats (\p => { hp := 100, maxHp := 100, armor := 0 } p)
@@ -1129,16 +1148,25 @@ monsterAbilityTests = do
                            && o.game.vfHits == 3)
                   missOutcomes))
 
-  let gKillFlytrap = withStatus Held 5
-        (setPlayerStats (\p => { strength := 100, level := 100 } p)
-          ({ vfHits := 2 }
-            (setMonster (MkMonster 25 VenusFlytrap (MkCoord 5 5)
-                                    1 1 Chasing []) base)))
+  let gKillFlytrap = { flytrapHold := True }
+        (withStatus Held 5
+          (setPlayerStats (\p => { strength := 100, level := 100 } p)
+            ({ vfHits := 2 }
+              (setMonster (MkMonster 25 VenusFlytrap (MkCoord 5 5)
+                                      1 1 Chasing []) base))))
       outKillFlytrap = step (Move E) gKillFlytrap
   check "killing a venus flytrap resets its damage counter"
     (outKillFlytrap.game.vfHits == 0)
   check "killing a venus flytrap releases the player"
-    (not (hasStatus Held outKillFlytrap.game.player))
+    (not outKillFlytrap.game.flytrapHold
+     && not (hasStatus Held outKillFlytrap.game.player))
+
+  let gDescendHold = { flytrapHold := True }
+        (setPlayerStats (\p => { pos := MkCoord 47 8 } p) base)
+      outDescendHold = step Descend gDescendHold
+  check "descending releases a venus flytrap hold"
+    (outDescendHold.game.depth == 2
+     && not outDescendHold.game.flytrapHold)
 
 playerStatusTests : IO ()
 playerStatusTests = do
