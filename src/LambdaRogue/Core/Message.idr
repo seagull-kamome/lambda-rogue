@@ -56,11 +56,15 @@ data Msg
   | KillMonsterPlain MonsterKind
   | FoundSecretDoor
   | OpenDoor
-  | TriggerTrap TrapKind
+  | FellIntoPit
   | ArrowShot
+  | ArrowKilledYou
   | ArrowShootsPast
   | DartHits
+  | DartKilledYou
   | DartWhizzesBy
+  | SleepingGas
+  | RustWater
   | TeleportFizzles
   | Teleported Coord
   | CannotDescend
@@ -336,11 +340,16 @@ msgEn (HitMonster kind dmg confused) =
 msgEn (KillMonsterPlain kind) = "You kill the " ++ monsterName kind ++ "."
 msgEn FoundSecretDoor = "You found a secret door."
 msgEn OpenDoor = "You open the door."
-msgEn (TriggerTrap kind) = "You trigger a " ++ show kind ++ "."
+msgEn FellIntoPit = "You fell into a trap!"
 msgEn ArrowShot = "oh no! An arrow shot you"
+msgEn ArrowKilledYou = "An arrow killed you"
 msgEn ArrowShootsPast = "an arrow shoots past you"
 msgEn DartHits = "a small dart just hit you in the shoulder"
+msgEn DartKilledYou = "A poisoned dart killed you"
 msgEn DartWhizzesBy = "a small dart whizzes by your ear and vanishes"
+msgEn SleepingGas =
+  "A strange white mist envelops you and you fall asleep"
+msgEn RustWater = "A gush of water hits you on the head"
 msgEn TeleportFizzles = "The teleport trap fizzles."
 msgEn (Teleported c) = "You are teleported to " ++ show c ++ "."
 msgEn CannotDescend = "You cannot descend further."
@@ -351,7 +360,7 @@ msgEn (AscendLevel level) = "You ascend to level " ++ show level ++ "."
 msgEn WayUpBlocked = "The way up is blocked."
 msgEn StrengthHolds = "You feel weak, but your strength holds."
 msgEn FeelWeaker = "You feel weaker."
-msgEn BearTrap = "The bear trap snaps shut on your leg!"
+msgEn BearTrap = "You are caught in a bear trap"
 msgEn FallAsleep = "You fall asleep."
 msgEn FloatOverTrap = "You float over a trap."
 msgEn MysteriousParallelDimension =
@@ -550,11 +559,15 @@ msgKey (HitMonster _ _ _) = "hit-monster"
 msgKey (KillMonsterPlain _) = "kill-monster-plain"
 msgKey FoundSecretDoor = "found-secret-door"
 msgKey OpenDoor = "open-door"
-msgKey (TriggerTrap _) = "trigger-trap"
+msgKey FellIntoPit = "fell-into-pit"
 msgKey ArrowShot = "arrow-shot"
+msgKey ArrowKilledYou = "arrow-killed-you"
 msgKey ArrowShootsPast = "arrow-shoots-past"
 msgKey DartHits = "dart-hits"
+msgKey DartKilledYou = "dart-killed-you"
 msgKey DartWhizzesBy = "dart-whizzes-by"
+msgKey SleepingGas = "sleeping-gas"
+msgKey RustWater = "rust-water"
 msgKey TeleportFizzles = "teleport-fizzles"
 msgKey (Teleported _) = "teleported"
 msgKey CannotDescend = "cannot-descend"
@@ -733,11 +746,15 @@ msgArgs (HitMonster kind dmg confused) =
 msgArgs (KillMonsterPlain kind) = [monsterName kind]
 msgArgs FoundSecretDoor = []
 msgArgs OpenDoor = []
-msgArgs (TriggerTrap kind) = [show kind]
+msgArgs FellIntoPit = []
 msgArgs ArrowShot = []
+msgArgs ArrowKilledYou = []
 msgArgs ArrowShootsPast = []
 msgArgs DartHits = []
+msgArgs DartKilledYou = []
 msgArgs DartWhizzesBy = []
+msgArgs SleepingGas = []
+msgArgs RustWater = []
 msgArgs TeleportFizzles = []
 msgArgs (Teleported c) = [show c.x, show c.y]
 msgArgs CannotDescend = []
@@ -928,11 +945,15 @@ sampleMessages =
   , KillMonsterPlain Orc
   , FoundSecretDoor
   , OpenDoor
-  , TriggerTrap Bear
+  , FellIntoPit
   , ArrowShot
+  , ArrowKilledYou
   , ArrowShootsPast
   , DartHits
+  , DartKilledYou
   , DartWhizzesBy
+  , SleepingGas
+  , RustWater
   , TeleportFizzles
   , Teleported (MkCoord 3 4)
   , CannotDescend

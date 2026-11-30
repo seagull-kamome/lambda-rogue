@@ -704,6 +704,23 @@ trapDamage kind n sides st =
       g = { rng := rng' } st.game
   in trapDamageWith kind dmg ({ game := g } st)
 
+||| Arrow and dart traps print only their own hit or kill sentence, as the
+||| original does.  They do not add the generic "You take N damage." line.
+trapStrike : TrapKind -> Msg -> Msg -> Int32 -> Step -> Step
+trapStrike kind hitMsg killMsg dmg st =
+  let g = st.game
+      hp' = max 0 (g.player.hp - dmg)
+      player' : Player
+      player' = { hp := hp' } g.player
+      g1 : Game
+      g1 = { player := player' } g
+  in if hp' <= 0
+       then let g2 : Game
+                g2 = { over := Just (Dead (KilledByTrap kind)) } g1
+            in event PlayerDied
+                 (say WarningMsg killMsg ({ game := g2 } st))
+       else say WarningMsg hitMsg ({ game := g1 } st)
+
 ||| An arrow trap uses `swing(level - 1, armor, 1)`.  A miss drops one
 ||| arrow on the floor; a hit deals 1d6 damage.
 arrowTrap : Step -> Step
@@ -723,8 +740,8 @@ arrowTrap st =
        else let (dmg, rng2) = roll 1 6 g1.rng
                 g2 : Game
                 g2 = { rng := rng2 } g1
-            in trapDamageWith ArrowTrap dmg
-                 (say WarningMsg ArrowShot ({ game := g2 } st))
+            in trapStrike ArrowTrap ArrowShot ArrowKilledYou dmg
+                 ({ game := g2 } st)
 
 ||| A dart trap uses `swing(level + 1, armor, 1)`.  A miss leaves
 ||| nothing behind; a hit deals 1d4 damage and poisons the player unless
@@ -742,8 +759,8 @@ dartTrap st =
                 g2 : Game
                 g2 = { rng := rng2 } g1
                 st1 : Step
-                st1 = trapDamageWith DartTrap dmg
-                        (say WarningMsg DartHits ({ game := g2 } st))
+                st1 = trapStrike DartTrap DartHits DartKilledYou dmg
+                        ({ game := g2 } st)
             in if isJust st1.game.over
                   then st1
                   else if hasRing RingSustainStrength st1.game
@@ -892,9 +909,10 @@ applyTrap : Trap -> Step -> Step
 applyTrap trap st =
   case trap.kind of
     TrapDoor =>
-      if st.game.depth < 26
-         then descendLevel st
-         else trapDamage TrapDoor 1 6 st
+      let st1 = say SystemMsg FellIntoPit st
+      in if st.game.depth < 26
+            then descendLevel st1
+            else trapDamage TrapDoor 1 6 st1
     ArrowTrap => arrowTrap st
     DartTrap => dartTrap st
     Bear =>
@@ -902,9 +920,9 @@ applyTrap trap st =
         (setPlayer (addStatus Held 4 st.game.player) st)
     Teleport => teleportPlayer st
     Sleep =>
-      say WarningMsg FallAsleep
+      say WarningMsg SleepingGas
         (setPlayer (addStatus Sleeping 6 st.game.player) st)
-    Rust => rustPlayerArmor RustTrap st
+    Rust => rustPlayerArmor RustTrap (say SystemMsg RustWater st)
     Mysterious => mysteriousTrap st
 
 triggerTrap : Coord -> Step -> Step
@@ -924,8 +942,7 @@ triggerTrap c st =
                      g' : Game
                      g' = updateCurrentLevel (const lvl') st.game
                      st1 = event (TrapTriggered trap.kind c)
-                             (say SystemMsg (TriggerTrap trap.kind)
-                                 ({ game := g' } st))
+                             ({ game := g' } st)
                  in applyTrap trap st1
 
 ||| Searching is less reliable when blind or hallucinating, mirroring the

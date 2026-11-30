@@ -1174,7 +1174,8 @@ trapEffectTests = do
       outSleep = step (Move E) gSleep
   check "a sleep trap puts the player to sleep"
     (hasStatus Sleeping outSleep.game.player
-     && hasMessage "You fall asleep." outSleep)
+     && hasMessage "A strange white mist envelops you and you fall asleep"
+          outSleep)
   check "a triggered sleep trap is revealed"
     (case (currentLevel outSleep.game).traps of
        [t] => t.revealed
@@ -1191,7 +1192,7 @@ trapEffectTests = do
       outDart = step (Move E) gDart
   check "a dart trap damages the player"
     (outDart.game.player.hp < base.player.hp
-     && hasMessageContaining "You trigger a dart trap." outDart)
+     && not (hasMessageContaining "You take" outDart))
   check "a dart hit reports the shoulder wound"
     (hasMessage "a small dart just hit you in the shoulder" outDart)
 

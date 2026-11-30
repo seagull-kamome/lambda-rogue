@@ -1,7 +1,7 @@
 # lambda-rogue 設計書
 
-- Status: Draft 1.57（M5 スライス 45 完了。hold monster の対象と識別）
-- Date: 2026-11-29
+- Status: Draft 1.58（M5 スライス 46 完了。トラップの文面）
+- Date: 2026-12-01
 - Target: Idris 2 0.8.0 / rc2 backend / termui 0.1.0 / rc2base 0.1.0
 - Reference: Rogue 5.4.4 (Berkeley Rogue) を第一候補とする
 - 関連: `doc/core-api.md`, `doc/rogue-reference.md`, `doc/persistence.md`
@@ -1991,6 +1991,18 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
   対象なしの未識別、複数メッセージの 5 チェックを追加して全体は 1183
   チェックになった。
 
+#### M5 スライス 46: トラップの文面（完了）
+
+- [x] 汎用の「You trigger a …」メッセージ `TriggerTrap` を廃止し、
+  トラップごとの原本文面を出すようにした。落とし戸、睡眠ガス、錆、
+  arrow / dart の死亡文を追加し、熊の文面を変更した。
+- [x] `trapStrike` を追加し、arrow / dart の命中・死亡では
+  「You take N damage.」を出さず、命中文か死亡文の一方だけを出す。
+  乱数の消費順と `KilledByTrap` の記録は変えていない。
+- [x] `TrapMessageTest` に、arrow の命中・外れ・死亡、dart の命中・死亡、
+  熊、睡眠ガス、錆、落とし戸の 9 チェックを追加して全体は 1192
+  チェックになった。
+
 ## 10. リスクと未決事項
 
 ### 10.1 リスク
@@ -2146,3 +2158,4 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
 | D89 | 2026-11-28 | polymorph の杖は、変身後の対象が `monsterVisible` のときだけ識別する。`monsterVisible` は盲目でなく視界内かつ `monsterConcealed` でないことを表し、`monsterConcealed` は透明モンスターの秘匿条件を UI と共有する。 | 原本 `WS_POLYMORPH` は `ws_info[WS_POLYMORPH].oi_know |= see_monst(tp)` を `new_monster` の後に評価する。`see_monst` は盲目・透明・視界・部屋の明るさを見るため、見えない対象を変身させても杖は識別されない。従来は `zap` が全杖を一律に識別しており、この条件を無視していた。 |
 | D90 | 2026-11-29 | `Game.foundItems` に、プレイヤーの pack に入ったことのある物品 ID を記録する。取得済みの scare monster 巻物を拾うと、pack に入れずに塵として消す。 | 原本 `pack.c` の `add_pack` は `obj->o_flags |= ISFOUND` を全物品に立て、`S_SCARE` かつ `ISFOUND` の巻物は pack に入れる前に `discard` して「the scroll turns to dust as you pick it up」と表示する。この判定は pack の空き確認より前にある。`Item` にフラグを足す代わりに Game 側の ID リストにしたのは、既存の `MkItem` 呼び出しを増やさず、古いセーブを空リストで読めるようにするため。 |
 | D91 | 2026-11-29 | `hold monster` は `Chasing` のモンスターだけを対象にし、1 体なら単数、複数なら複数、0 体なら喪失感のメッセージを出す。1 体以上のときだけ巻物を識別する。 | 原本 `scrolls.c` の `S_HOLD` は `on(*obj, ISRUN)` のモンスターだけを `ISHELD` にし、`ch == 1` なら「the monster freezes」、`ch > 1` なら「the monsters around you freeze」、`ch == 0` なら「you feel a strange sense of loss」を出す。`scr_info[S_HOLD].oi_know` は `ch` が 1 以上のときだけ立つ。従来は全モンスターを対象にし、常に複数メッセージを出して無条件に識別していた。`read` は food detection の識別を既に効果側の `addKnown` に任せていたため、hold monster も同じ扱いに揃えた。 |
+| D92 | 2026-12-01 | トラップ発動時は汎用の「You trigger a …」を出さず、種類ごとの原本文面だけを出す。arrow / dart は命中・死亡時に「You take N damage.」を出さず、固有の命中・死亡文の一方だけを出す。 | 原本 `move.c` の `be_trapped` は `T_ARROW` なら「oh no! An arrow shot you」/「an arrow shoots past you」、`T_DART` なら「a small dart just hit you in the shoulder」/「a small dart whizzes by your ear and vanishes」、`T_BEAR` なら「you are caught in a bear trap」、`T_SLEEP` なら「a strange white mist envelops you and you fall asleep」、`T_RUST` なら「a gush of water hits you on the head」、`T_DOOR` なら「you fell into a trap!」を出す。死亡時は `death('a')` / `death('d')` が「an arrow killed you」「a poisoned dart killed you」を表示する。汎用メッセージと「You take N damage.」は lambda-rogue の追加で、トラップの種類と効果が原本より読み取りやすくなる代わりに忠実性を損なっていた。落とし戸後の「You descend to level N.」と錆の防具リード文は、既存の UI 補助として残す。 |

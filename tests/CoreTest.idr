@@ -344,7 +344,8 @@ run = do
        _ => False)
   check "a trap is reported"
     (hasTrapTriggered outTrap
-     && hasMessageContaining "You trigger a arrow trap." outTrap)
+     && hasMessage "oh no! An arrow shot you" outTrap
+     && not (hasMessageContaining "You take" outTrap))
 
   let gMiss : Game
       gMiss = { rng := fromSeed arrowMissSeed }
@@ -367,7 +368,7 @@ run = do
   check "a trapdoor drops the player to the next level"
     (outTrapDoor.game.depth == 2
      && length outTrapDoor.game.levels == 2
-     && hasMessageContaining "You trigger a trapdoor." outTrapDoor)
+     && hasMessage "You fell into a trap!" outTrapDoor)
 
   let gTeleport = setTraps [MkTrap (MkCoord 5 5) Teleport False]
                     (setPlayer (MkCoord 4 5) (withoutMonsters g0))

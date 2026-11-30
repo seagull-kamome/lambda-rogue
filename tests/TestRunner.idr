@@ -27,6 +27,7 @@ import RngTest
 import StartupTest
 import SubsTest
 import ThemeTest
+import TrapMessageTest
 import ViewTest
 
 %default covering
@@ -54,6 +55,7 @@ main = do
   SubsTest.run
   ViewTest.run
   ThemeTest.run
+  TrapMessageTest.run
   StartupTest.run
   PerfTest.run
   PlaybackTest.run

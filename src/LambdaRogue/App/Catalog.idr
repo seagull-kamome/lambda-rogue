@@ -255,7 +255,6 @@ adjustArgs "hit-monster" (kind :: dmg :: confused :: _) =
 adjustArgs "throw-item" (name :: shatters :: _) =
   [name, if shatters == "yes" then "それは砕けた。" else ""]
 adjustArgs "found-trap" (kind :: _) = [trapNameJa kind]
-adjustArgs "trigger-trap" (kind :: _) = [trapNameJa kind]
 adjustArgs "not-on-stairs" (dir :: _) = [stairNameJa dir]
 adjustArgs "no-unidentified" (what :: _) = [identifyGroupJa what]
 adjustArgs "status-expires" (status :: _) = [statusExpiryJa status]
@@ -286,11 +285,15 @@ messageTemplatesJa =
   , ("kill-monster-plain", "あなたは{}を倒した。")
   , ("found-secret-door", "隠し扉を見つけた。")
   , ("open-door", "扉を開けた。")
-  , ("trigger-trap", "{}を作動させてしまった。")
+  , ("fell-into-pit", "落とし穴に落ちた！")
   , ("arrow-shot", "あっ！矢が当たった。")
+  , ("arrow-killed-you", "矢に射抜かれて死んだ。")
   , ("arrow-shoots-past", "矢がかすめて飛んでいった。")
   , ("dart-hits", "小さな矢が肩に突き刺さった。")
+  , ("dart-killed-you", "毒矢に射抜かれて死んだ。")
   , ("dart-whizzes-by", "小さな矢が耳元をかすめて消えた。")
+  , ("sleeping-gas", "不思議な白い霧に包まれ、あなたは眠りに落ちた。")
+  , ("rust-water", "頭に水が降り注いだ。")
   , ("teleport-fizzles", "テレポートの罠は不発だった。")
   , ("teleported", "あなたは({}, {})へテレポートした。")
   , ("cannot-descend", "これ以上下へは進めない。")
@@ -301,7 +304,7 @@ messageTemplatesJa =
   , ("way-up-blocked", "上への道は塞がれている。")
   , ("strength-holds", "弱ったが、力は保たれている。")
   , ("feel-weaker", "弱くなった気がする。")
-  , ("bear-trap", "熊罠が足に食い込んだ！")
+  , ("bear-trap", "熊の罠にかかった。")
   , ("fall-asleep", "あなたは眠りに落ちた。")
   , ("float-over-trap", "あなたは罠の上を浮かんで通過した。")
   , ("mysterious-parallel-dimension", "突然、平行世界に飛ばされた。")
