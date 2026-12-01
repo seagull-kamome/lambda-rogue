@@ -303,7 +303,17 @@ cellForWith theme hovered g c t =
                                                && not (monsterHidden g m)
                                                then Just (monsterCellIn theme True m)
                                                else Nothing
-                                  Nothing => Nothing
+                                  Nothing =>
+                                    case itemAt g c of
+                                      Just i =>
+                                        if (hasStatus DetectMagic g.player
+                                            && isMagicalItem i)
+                                           || (hasStatus DetectFood g.player
+                                               && isFood i.kind)
+                                           then Just (MkCell (itemGlyph i.kind)
+                                                             (detectedItemStyleIn theme))
+                                           else Nothing
+                                      Nothing => Nothing
   in map (highlightCell c hovered) base
 
 public export

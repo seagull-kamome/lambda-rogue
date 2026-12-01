@@ -1,6 +1,6 @@
 # lambda-rogue 設計書
 
-- Status: Draft 1.60（M5 スライス 48 完了。hold monster の永続化）
+- Status: Draft 1.61（M5 スライス 49 完了。感知は地形を暴かない）
 - Date: 2026-12-01
 - Target: Idris 2 0.8.0 / rc2 backend / termui 0.1.0 / rc2base 0.1.0
 - Reference: Rogue 5.4.4 (Berkeley Rogue) を第一候補とする
@@ -1643,6 +1643,7 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
 - [x] `MapViewTest` に、状態なしでは隠れること、状態ありではポーションが
   見えること、普通の武器は見えないことの 3 チェックを追加した。
   全体は 1074 チェックになった。
+- この節の探索済みマスへの記録はスライス 49 で廃止した（D95）。
 
 #### ビルドのメモリ対策: テストの Model 構築（完了）
 
@@ -2040,6 +2041,21 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
   aggravate による解除を追加した。`HoldScrollTest` に再詠唱の除外を
   追加し、全体は 1199 チェックになった。
 
+#### M5 スライス 49: 感知は地形を暴かない（完了）
+
+- [x] 魔法感知と食料感知が対象マスを `explored` にする処理を削除した。
+  感知中だけ `DetectMagic` / `DetectFood` 状態を付け、対象の物品記号を
+  表示する。
+- [x] `MapView.cellForWith` の未探索マス分岐で、感知状態にある魔法物品・
+  食料を物品記号と `detectedItemStyle` で返す。状態が切れると未探索マスは
+  再び何も描かれず、地形も探索済みにならない。
+- [x] 探索済みだが視界外のマスでは、従来どおり感知状態の間だけ対象を表示
+  する。モンスターが所持する魔法物品の `$` 表示も変えない。
+- [x] 不要になった `revealCells` を削除した。乱数の消費は変わらない。
+- [x] `M4Test` の食料感知・魔法感知を「探索済みにしない」に更新し、
+  `MapViewTest` に未探索マスの魔法物品・食料・普通の武器の表示を追加して
+  全体は 1201 チェックになった。
+
 ## 10. リスクと未決事項
 
 ### 10.1 リスク
@@ -2198,3 +2214,4 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
 | D92 | 2026-12-01 | トラップ発動時は汎用の「You trigger a …」を出さず、種類ごとの原本文面だけを出す。arrow / dart は命中・死亡時に「You take N damage.」を出さず、固有の命中・死亡文の一方だけを出す。 | 原本 `move.c` の `be_trapped` は `T_ARROW` なら「oh no! An arrow shot you」/「an arrow shoots past you」、`T_DART` なら「a small dart just hit you in the shoulder」/「a small dart whizzes by your ear and vanishes」、`T_BEAR` なら「you are caught in a bear trap」、`T_SLEEP` なら「a strange white mist envelops you and you fall asleep」、`T_RUST` なら「a gush of water hits you on the head」、`T_DOOR` なら「you fell into a trap!」を出す。死亡時は `death('a')` / `death('d')` が「an arrow killed you」「a poisoned dart killed you」を表示する。汎用メッセージと「You take N damage.」は lambda-rogue の追加で、トラップの種類と効果が原本より読み取りやすくなる代わりに忠実性を損なっていた。落とし戸後の「You descend to level N.」と錆の防具リード文は、既存の UI 補助として残す。 |
 | D93 | 2026-12-01 | venus flytrap のホールドは時間制限のある `Held` 状態ではなく `Game.flytrapHold` で保持する。解除は flytrap の死亡、階の移動、flytrap に当たった杖の光線（polymorph / teleport away / cancellation）で行う。拘束中もモンスターのいるマスへは攻撃できる。 | 原本 `fight.c` は flytrap の命中ごとに `player.t_flags |= ISHELD` を立て、`killed()` で解除する。`move.c` は `ISHELD` の間 `ch != 'F'` の移動を拒否するため、プレイヤーは flytrap を攻撃できる。`new_level()` は `ISHELD` を消し、`sticks.c` は beam が flytrap に当たったとき `ISHELD` を消す。従来の `Held 3` は 3 ターンで切れ、flytrap が生きていても拘束が解けてしまうため、ターン経過で減らないフラグに改めた。D77 の「死亡時に `Held` を除去する」部分はこの決定で置き換える。 |
 | D94 | 2026-12-01 | 巻物の `hold monster` が付与するモンスターの `Held` は時間制限なしとし、プレイヤーの攻撃では解けない。解除は `aggravate` やモンスターを起こす杖の光線など `runto()` 相当の経路だけで行う。既に `Held` のモンスターは再詠唱の対象外とする。 | 原本 `scrolls.c` の `S_HOLD` は `ISRUN` のモンスターに `ISHELD` を立てるだけで、`ISHELD` は `misc.c` の `runto()` が消すまで残る。プレイヤーの攻撃は `ISHELD` を消さない。従来の `Held 10` と攻撃時の解除は D60 の簡略化だったが、拘束が 9 行動で切れる点と、攻撃で解ける点が原本と異なっていた。D60 の射程（距離 2 以内）は維持し、持続と解除条件だけを原本に合わせる。 |
+| D95 | 2026-12-01 | 魔法感知・食料感知は対象マスを `explored` にしない。感知状態の間だけ、未探索マスを含めて対象の物品記号を表示する。D80 と D83 の「探索済みマスへの記録」を置き換える。 | 原本の `P_MAGIC` / `S_FOOD` は `--More--` 付きの即時表示で、地形を記憶しない。従来は対象マスを探索済みにしていたため、感知が切れた後も地形と対象マスの存在が地図に残り、原本より情報が多かった。マップ上の記号表示は lambda-rogue の UI 簡略化として残すが、恒久的な地形の開示はやめる。 |

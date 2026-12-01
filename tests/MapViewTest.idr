@@ -236,6 +236,47 @@ run = do
        Just c => c.glyph == '.'
        Nothing => False)
 
+  let deepPotionItem = newItem 30 (Potion PotionHealing)
+                                (OnFloor 1 unexploredPos)
+      gDeepPotion : Game
+      gDeepPotion = { items := [deepPotionItem] } gRoom
+  check "an unexplored magic item is hidden without detection"
+    (isNothing (cellFor gDeepPotion unexploredPos Floor))
+  let pDeepMagic : Player
+      pDeepMagic = { statuses := [MkStatus DetectMagic 5] }
+                     gDeepPotion.player
+      gDeepMagic : Game
+      gDeepMagic = { player := pDeepMagic } gDeepPotion
+  check "detect magic reveals magic items in unexplored cells"
+    (case cellFor gDeepMagic unexploredPos Floor of
+       Just c => c.glyph == '!' && c.style == detectedItemStyle
+       Nothing => False)
+
+  let deepFoodItem = newItem 31 (Food FoodRation)
+                              (OnFloor 1 unexploredPos)
+      gDeepFood : Game
+      gDeepFood = { items := [deepFoodItem] } gRoom
+      pDeepFood : Player
+      pDeepFood = { statuses := [MkStatus DetectFood 5] }
+                    gDeepFood.player
+      gDeepFoodDetect : Game
+      gDeepFoodDetect = { player := pDeepFood } gDeepFood
+  check "detect food reveals food in unexplored cells"
+    (case cellFor gDeepFoodDetect unexploredPos Floor of
+       Just c => c.glyph == '%' && c.style == detectedItemStyle
+       Nothing => False)
+
+  let deepDagger = newItem 32 (Weapon Dagger) (OnFloor 1 unexploredPos)
+      gDeepDagger : Game
+      gDeepDagger = { items := [deepDagger] } gRoom
+      pDeepDagger : Player
+      pDeepDagger = { statuses := [MkStatus DetectMagic 5] }
+                      gDeepDagger.player
+      gDeepDaggerDetect : Game
+      gDeepDaggerDetect = { player := pDeepDagger } gDeepDagger
+  check "detect magic does not reveal ordinary items in unexplored cells"
+    (isNothing (cellFor gDeepDaggerDetect unexploredPos Floor))
+
   let magicCarrier = MkMonster 11 Orc monsterPos 10 10 Asleep []
       carriedPotion = newItem 22 (Potion PotionHealing) (CarriedBy 11)
       lvlCarrier : Level

@@ -315,8 +315,8 @@ scrollTests = do
     (statusTurns DetectFood outFood.game.player == 1)
   check "food detection identifies itself when food is present"
     (elem (Scroll ScrollFoodDetection) outFood.game.knownKinds)
-  check "food detection marks the food cell explored"
-    (getBit 60 15 (currentLevel outFood.game).explored)
+  check "food detection leaves the food cell unexplored"
+    (not (getBit 60 15 (currentLevel outFood.game).explored))
 
   let gNoFood0 = addToPack [scroll 321 ScrollFoodDetection]
                    (setItems [] base)
@@ -502,16 +502,11 @@ potionDetectionTests = do
       cleared = updateCurrentLevel (\l => { explored := empty } l) gItems
       outMagic = step (Quaff 609) cleared
       ex = currentLevel outMagic.game
-      at : Int32 -> Bool
-      at x = getBit x 15 ex.explored
-  check "magic detection reveals potions, scrolls, rings and wands"
-    (at 60 && at 61 && at 62 && at 63)
-  check "magic detection reveals enchanted and rusty equipment"
-    (at 65 && at 66)
-  check "magic detection hides ordinary loot"
-    (not (at 64) && not (at 67) && not (at 68))
-  check "magic detection reveals the amulet"
-    (at 69)
+  check "magic detection leaves detected cells unexplored"
+    (not (any (\x => getBit x 15 ex.explored)
+              [60, 61, 62, 63, 65, 66, 69]))
+  check "magic detection adds a one-action status"
+    (statusTurns DetectMagic outMagic.game.player == 1)
   check "magic detection identifies itself when it finds magic"
     (elem (Potion PotionMagicDetection) outMagic.game.knownKinds)
 

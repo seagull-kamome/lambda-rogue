@@ -1270,24 +1270,11 @@ applyPotion PotionDetectMonsters st =
                   (setPlayer p' ({ game := g0 } st))
 applyPotion PotionMagicDetection st =
   let g0 = st.game
-      magicCells = mapMaybe
-                     (\i => case i.location of
-                              OnFloor d c =>
-                                if d == g0.depth && isMagicalItem i
-                                   then Just c else Nothing
-                              _ => Nothing)
-                     g0.items
   in if not (detectionHasTarget PotionMagicDetection g0)
         then say ItemMsg (noTargetFeeling g0) st
         else let p' = addStatus DetectMagic 2 g0.player
-                 g1 : Game
-                 g1 = updateCurrentLevel
-                        (\l => { explored :=
-                                   foldl (\bs, c => setBit c.x c.y bs)
-                                         l.explored magicCells } l) g0
-                 g : Game
-                 g = { player := p' } g1
-             in say ItemMsg SenseMagic ({ game := g } st)
+             in say ItemMsg SenseMagic
+                  (setPlayer p' ({ game := g0 } st))
 applyPotion PotionHasteSelf st =
   if hasStatus Hasted st.game.player
      then let (extra, rng') = uniform 8 st.game.rng
@@ -1467,12 +1454,6 @@ floorFoodCells g =
                     _ => Nothing)
            g.items
 
-revealCells : List Coord -> Game -> Game
-revealCells cells g =
-  updateCurrentLevel
-    (\l => { explored :=
-               foldl (\bs, c => setBit c.x c.y bs) l.explored cells } l) g
-
 applyScroll : ScrollKind -> Step -> Step
 applyScroll ScrollConfuseMonster st =
   let p : Player
@@ -1547,7 +1528,7 @@ applyScroll ScrollFoodDetection st =
         else let p' = addStatus DetectFood 2 g0.player
                  g : Game
                  g = addKnown (Scroll ScrollFoodDetection)
-                       (revealCells cells ({ player := p' } g0))
+                       ({ player := p' } g0)
              in say ItemMsg SenseFood ({ game := g } st)
 applyScroll ScrollTeleportation st =
   teleportPlayer (say ItemMsg (Teleported st.game.player.pos) st)
