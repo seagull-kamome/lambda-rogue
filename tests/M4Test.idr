@@ -140,9 +140,9 @@ missedAgainst i out =
                     PlayerAttacked j d => j == i && d == 0
                     _ => False) out
 
-lostHold : MonsterId -> Outcome -> Bool
-lostHold i out =
-  maybe False (\m => not (monsterHas Held m)) (monsterById i out.game)
+keptHold : MonsterId -> Outcome -> Bool
+keptHold i out =
+  maybe False (monsterHas Held) (monsterById i out.game)
 
 scroll : ItemId -> ScrollKind -> Item
 scroll iid k = MkItem iid (Scroll k) InPack 1 0 False 0 False
@@ -448,10 +448,10 @@ scrollTests = do
                      (the (List Bits64) [1 .. 50])
       misses = filter (missedAgainst 4) attempts
       hits = filter (not . missedAgainst 4) attempts
-  check "attacking a held monster ends the hold on a miss"
-    (not (null misses) && all (lostHold 4) misses)
-  check "attacking a held monster ends the hold on a hit"
-    (not (null hits) && all (lostHold 4) hits)
+  check "attacking a held monster keeps the hold on a miss"
+    (not (null misses) && all (keptHold 4) misses)
+  check "attacking a held monster keeps the hold on a hit"
+    (not (null hits) && all (keptHold 4) hits)
 
   let gSleep = setMonster rat (addToPack [scroll 320 ScrollSleep] base)
       outSleep = step (Read 320) gSleep
@@ -939,6 +939,20 @@ monsterStatusTests = do
   check "the held status is still active"
     (maybe False (monsterHas Held) (monsterById 1 outHeld.game))
 
+  let longHeld = ratAt (MkCoord 6 5) Chasing [MkStatus Held 1]
+      outLongHeld = foldl (\gg, _ => (step Wait gg).game)
+                      (setMonster longHeld base) [1, 2, 3, 4, 5]
+  check "a held monster stays held past the old timer"
+    (maybe False (\m => m.pos == MkCoord 6 5 && monsterHas Held m)
+       (monsterById 1 outLongHeld))
+
+  let gAggHeld = setMonster longHeld
+                   (addToPack [scroll 324 ScrollAggravateMonsters] base)
+      outAggHeld = step (Read 324) gAggHeld
+  check "aggravate releases a held monster"
+    (maybe False (\m => m.state == Chasing && not (monsterHas Held m))
+       (monsterById 1 outAggHeld.game))
+
   let confused = ratAt (MkCoord 6 5) Chasing [MkStatus Confused 10]
       outConfused = step Wait (setMonster confused base)
   check "a confused monster moves randomly"
@@ -976,10 +990,10 @@ monsterStatusTests = do
     (maybe False (\m => m.pos == MkCoord 8 5)
        (monsterById 1 outInvisible.game))
 
-  let shortHeld = ratAt (MkCoord 6 5) Chasing [MkStatus Held 1]
-      outExpired = step Wait (setMonster shortHeld base)
+  let shortConfused = ratAt (MkCoord 8 5) Chasing [MkStatus Confused 1]
+      outExpired = step Wait (setMonster shortConfused base)
   check "monster statuses expire"
-    (maybe False (\m => not (monsterHas Held m))
+    (maybe False (\m => not (monsterHas Confused m))
        (monsterById 1 outExpired.game))
 
 vulnerablePlayer : Game -> Game

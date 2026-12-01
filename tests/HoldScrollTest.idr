@@ -80,6 +80,14 @@ run = do
     (hasMessage "You feel a strange sense of loss." onlyFar
      && not (elem (Scroll ScrollHoldMonster) onlyFar.game.knownKinds))
 
+  let preHeld = MkMonster 5 Emu (MkCoord 5 5) 4 4 Chasing
+                  [MkStatus Held 1]
+      reheld = step (Read 803)
+                 (addToPack [scroll 803]
+                   (setMonsters [preHeld] base))
+  check "hold monster ignores an already held monster"
+    (hasMessage "You feel a strange sense of loss." reheld)
+
   let other = MkMonster 4 Emu (MkCoord 3 5) 4 4 Chasing []
       both = step (Read 802)
                (addToPack [scroll 802]

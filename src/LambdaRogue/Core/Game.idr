@@ -420,10 +420,13 @@ addMonsterStatus k turns m =
                 :: filter (\s => s.statusKind /= k) m.statuses } m
 
 ||| Aggravation wakes sleeping monsters and sends them after the player.
+||| The original `aggravate()` calls `runto()`, which also clears the
+||| monster's `ISHELD` flag, so a held monster starts running again.
 aggravateMonster : Monster -> Monster
 aggravateMonster m =
   { state := Chasing
-  , statuses := filter (\s => s.statusKind /= Sleeping) m.statuses } m
+  , statuses := filter (\s => s.statusKind /= Sleeping
+                              && s.statusKind /= Held) m.statuses } m
 
 tickMonsterStatuses : Monster -> Monster
 tickMonsterStatuses m =
@@ -432,6 +435,7 @@ tickMonsterStatuses m =
     tickOne : Status -> Maybe Status
     tickOne s =
       if s.statusKind == Mimicking || s.statusKind == Cancelled
+         || s.statusKind == Held
          then Just s
          else if s.remaining > 1
                  then Just ({ remaining := s.remaining - 1 } s)
@@ -621,22 +625,16 @@ attackMonster m st =
       g1 : Game
       g1 = { rng := rng' } g
       lvl = currentLevel g1
-      baseStatuses = filter (\s => s.statusKind /= Held) m.statuses
   in case result of
        Miss =>
-         let lvl' : Level
-             lvl' = updateMonster m.id
-                      (\mm => { statuses := baseStatuses } mm) lvl
-             g1' : Game
-             g1' = updateCurrentLevel (const lvl') g1
-         in event (PlayerAttacked m.id 0)
-              (consume (say CombatMsg (MissMonster m.kind)
-                          ({ game := revealMimic m.id g1' } st)))
+         event (PlayerAttacked m.id 0)
+           (consume (say CombatMsg (MissMonster m.kind)
+                       ({ game := revealMimic m.id g1 } st)))
        Hit dmg =>
          let confuse = hasStatus ConfuseNext g1.player
              monsterStatuses = if confuse
-                                 then MkStatus Confused 20 :: baseStatuses
-                                 else baseStatuses
+                                 then MkStatus Confused 20 :: m.statuses
+                                 else m.statuses
              player' : Player
              player' = if confuse
                           then { statuses := filter
@@ -1488,13 +1486,14 @@ applyScroll ScrollHoldMonster st =
   let inRange : Monster -> Bool
       inRange m =
         m.state == Chasing
+        && not (monsterHasStatus Held m)
         && chebyshev m.pos st.game.player.pos <= 2
       count = length (filter inRange (currentLevel st.game).monsters)
       g : Game
       g = updateCurrentLevel
             (\l => { monsters := map
                        (\m => if inRange m
-                                 then addMonsterStatus Held 10 m
+                                 then addMonsterStatus Held 1 m
                                  else m)
                        l.monsters } l)
             st.game
