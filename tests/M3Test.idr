@@ -402,6 +402,20 @@ foodTests = do
   check "a lost faint turn says so"
     (hasMessage "You faint from lack of food." outFainted)
 
+  let faintDurations = map (\s => fst (hungerFaintTurns (fromSeed s)))
+                           (the (List Bits64) [1 .. 50])
+  check "a hunger faint lasts four to eleven turns"
+    (all (\d => d >= 4 && d <= 11) faintDurations)
+  check "a hunger faint can reach both ends"
+    (elem 4 faintDurations && elem 11 faintDurations)
+
+  let sleepingStarving = setPlayerStats
+                           (\p => { hunger := -1
+                                  , statuses := [MkStatus Sleeping 5] } p) base
+      outSleepingStarving = step Wait sleepingStarving
+  check "a sleeping starving player does not faint"
+    (not (hasStatus Fainted outSleepingStarving.game.player))
+
   let poisonedPlayer = { statuses := [MkStatus Poisoned 2], hp := 10 }
                          base.player
       rPoison1 = tickSurvival poisonedPlayer

@@ -2575,6 +2575,21 @@ healAmount : Int32 -> Player -> Player
 healAmount n p =
   if n <= 0 then p else { hp := min p.maxHp (p.hp + n) } p
 
+||| The original `stomach()` faints with `no_command += rnd(8) + 4`.
+||| `no_command` is decremented at the start of each lost turn, so the
+||| player loses 4..11 actions.
+public export
+hungerFaintTurns : Rng -> (Int32, Rng)
+hungerFaintTurns g =
+  let (extra, g') = uniform 8 g
+  in (cast extra + 4, g')
+
+hungerCanFaint : Player -> Bool
+hungerCanFaint p =
+  not (hasStatus Fainted p)
+  && not (hasStatus Sleeping p)
+  && not (hasStatus Paralyzed p)
+
 ||| Advance status timers, poison, natural healing and hunger after the
 ||| monster turn.  A ring of regeneration heals one HP per turn (two rings
 ||| heal two); a single ring of slow digestion halves hunger, and two stop
@@ -2620,15 +2635,20 @@ survivalTurn st =
                      then { hunger := min hungerMax (p2.hunger + digestRecovery) } p2
                      else p2
              faintRoll = if p3.hunger <= starvingAt
-                            && not (hasStatus Fainted p3)
+                            && hungerCanFaint p3
                             then chance 20 rng1
                             else (False, rng1)
              fainted = fst faintRoll
              rng2 = snd faintRoll
+             faintTurnsRoll = if fainted
+                                 then hungerFaintTurns rng2
+                                 else (0, rng2)
+             faintTurns = fst faintTurnsRoll
+             rng3 = snd faintTurnsRoll
              p4 : Player
-             p4 = if fainted then addStatus Fainted 2 p3 else p3
+             p4 = if fainted then addStatus Fainted faintTurns p3 else p3
              g2 : Game
-             g2 = { player := p4, rng := rng2, quietTurns := quiet1 } g1
+             g2 = { player := p4, rng := rng3, quietTurns := quiet1 } g1
              teleportRoll = if hasRing RingTeleportation g2
                                then chance 2 g2.rng
                                else (False, g2.rng)
