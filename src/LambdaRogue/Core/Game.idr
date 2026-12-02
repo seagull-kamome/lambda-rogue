@@ -1455,6 +1455,17 @@ floorFoodCells g =
                     _ => Nothing)
            g.items
 
+||| The original `S_SLEEP` adds `rnd(SLEEPTIME) + 4` to `no_command`,
+||| where `SLEEPTIME` is `spread(5)` and evaluates to 5, so the reader
+||| loses 4..8 actions.  `no_command` is decremented at the start of each
+||| lost turn, so the status must last one turn longer than the number of
+||| lost actions.
+public export
+sleepScrollTurns : Rng -> (Int32, Rng)
+sleepScrollTurns g =
+  let (extra, g') = uniform 5 g
+  in (cast extra + 5, g')
+
 applyScroll : ScrollKind -> Step -> Step
 applyScroll ScrollConfuseMonster st =
   let p : Player
@@ -1489,9 +1500,11 @@ applyScroll ScrollHoldMonster st =
                (if count == 1 then MonsterFreezes else MonstersFreeze)
                ({ game := g' } st)
 applyScroll ScrollSleep st =
-  let p : Player
-      p = addStatus Sleeping 6 st.game.player
-  in say WarningMsg FallAsleep ({ game := { player := p } st.game } st)
+  let (turns, rng') = sleepScrollTurns st.game.rng
+      p : Player
+      p = addStatus Sleeping turns st.game.player
+  in say WarningMsg FallAsleep
+       ({ game := { player := p, rng := rng' } st.game } st)
 applyScroll ScrollEnchantArmor st =
   case st.game.player.worn of
     Nothing => say WarningMsg NotWearingArmor st
