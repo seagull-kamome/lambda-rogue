@@ -366,9 +366,9 @@ run = do
      && hasAbility Greedy Orc
      && hasAbility MimicObject Xeroc
      && hasAbility Erratic Bat
-     && hasAbility Fast Bat
-     && hasAbility Fast Kestrel
-     && hasAbility Fast Griffin)
+     && hasAbility Flying Bat
+     && hasAbility Flying Kestrel
+     && hasAbility Flying Griffin)
   checkAll "monster specs are sane"
     (\k => let s = monsterSpec k
            in s.level > 0 && s.exp > 0

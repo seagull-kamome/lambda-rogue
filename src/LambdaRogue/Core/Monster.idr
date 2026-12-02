@@ -29,7 +29,7 @@ data MonsterAbility
   | Invisible
   | Erratic
   | Immobile
-  | Fast
+  | Flying
   | Greedy
   | UsuallyAsleep
   | MimicObject
@@ -49,7 +49,7 @@ Eq MonsterAbility where
   Invisible == Invisible = True
   Erratic == Erratic = True
   Immobile == Immobile = True
-  Fast == Fast = True
+  Flying == Flying = True
   Greedy == Greedy = True
   UsuallyAsleep == UsuallyAsleep = True
   MimicObject == MimicObject = True
@@ -70,7 +70,7 @@ Show MonsterAbility where
   show Invisible = "invisible"
   show Erratic = "erratic"
   show Immobile = "immobile"
-  show Fast = "fast"
+  show Flying = "flying"
   show Greedy = "greedy"
   show UsuallyAsleep = "usually asleep"
   show MimicObject = "mimics objects"
@@ -97,7 +97,7 @@ monsterSpec : MonsterKind -> MonsterSpec
 monsterSpec Aquator =
   MkMonsterSpec 'A' "aquator" 5 [(0, 0), (0, 0)] 2 20 9 18 [RustArmor]
 monsterSpec Bat =
-  MkMonsterSpec 'B' "bat" 1 [(1, 2)] 3 1 1 8 [Erratic, Fast]
+  MkMonsterSpec 'B' "bat" 1 [(1, 2)] 3 1 1 8 [Erratic, Flying]
 monsterSpec Centaur =
   MkMonsterSpec 'C' "centaur" 4 [(1, 2), (1, 5), (1, 5)] 4 17 7 16 []
 monsterSpec Dragon =
@@ -110,7 +110,7 @@ monsterSpec VenusFlytrap =
     [HoldingAttack, Immobile]
 monsterSpec Griffin =
   MkMonsterSpec 'G' "griffin" 13 [(4, 3), (3, 5)] 2 2000 20 26
-    [Regenerate, Fast]
+    [Regenerate, Flying]
 monsterSpec Hobgoblin =
   MkMonsterSpec 'H' "hobgoblin" 1 [(1, 8)] 5 3 1 10 []
 monsterSpec IceMonster =
@@ -119,7 +119,7 @@ monsterSpec IceMonster =
 monsterSpec Jabberwock =
   MkMonsterSpec 'J' "jabberwock" 15 [(2, 12), (2, 4)] 6 3000 21 26 []
 monsterSpec Kestrel =
-  MkMonsterSpec 'K' "kestrel" 1 [(1, 4)] 7 1 1 6 [Fast]
+  MkMonsterSpec 'K' "kestrel" 1 [(1, 4)] 7 1 1 6 [Flying]
 monsterSpec Leprechaun =
   MkMonsterSpec 'L' "leprechaun" 3 [(1, 1)] 8 10 6 15
     [StealGold, UsuallyAsleep]

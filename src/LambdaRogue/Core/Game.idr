@@ -2509,6 +2509,42 @@ monsterTurn st =
          then { game := revealMimic before.id st2.game } st2
          else st2
 
+    doAct : MonsterId -> Step -> Step
+    doAct mid acc =
+      case monsterById mid (currentLevel acc.game) of
+        Just mm => revealIfActed mm acc (monsterAct mm acc)
+        Nothing => acc
+
+    ||| One `move_monst` from the original: the ordinary action, then a
+    ||| second action for a hasted monster.  Statuses are only ticked once
+    ||| per monster turn, before the first action.
+    oneMove : MonsterId -> Step -> Step
+    oneMove mid acc =
+      let acc1 = doAct mid acc
+      in if isJust acc1.game.over
+            then acc1
+            else case monsterById mid (currentLevel acc1.game) of
+                   Just mm =>
+                     if monsterHasStatus Hasted mm
+                        then doAct mid acc1
+                        else acc1
+                   Nothing => acc1
+
+    ||| The original `runners` lets a flying monster make another whole
+    ||| `move_monst` when `dist_cp` (squared Euclidean distance) is at
+    ||| least 3, which is the same as "not adjacent" after the first move.
+    flyingMove : MonsterId -> Step -> Step
+    flyingMove mid acc =
+      if isJust acc.game.over
+         then acc
+         else case monsterById mid (currentLevel acc.game) of
+                Just mm =>
+                  if hasAbility Flying mm.kind
+                     && distanceSquared mm.pos acc.game.player.pos >= 3
+                     then oneMove mid acc
+                     else acc
+                Nothing => acc
+
     act : Step -> Monster -> Step
     act acc m =
       if isJust acc.game.over
@@ -2524,15 +2560,7 @@ monsterTurn st =
                   lvl' = updateMonster m.id (const m'') lvl
                   acc1 : Step
                   acc1 = { game := updateCurrentLevel (const lvl') acc.game } acc
-                  acc2 = revealIfActed m'' acc1 (monsterAct m'' acc1)
-              in if (hasAbility Fast m''.kind
-                     || monsterHasStatus Hasted m'')
-                    && not (isJust acc2.game.over)
-                    then case monsterById m.id (currentLevel acc2.game) of
-                           Just m2 => revealIfActed m2 acc2
-                                        (monsterAct m2 acc2)
-                           Nothing => acc2
-                    else acc2
+              in flyingMove m.id (oneMove m.id acc1)
 
 ||| Number of worn rings of the given kind, 0, 1 or 2.
 countRing : RingKind -> Game -> Int32

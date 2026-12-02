@@ -53,6 +53,14 @@ chebyshev : Coord -> Coord -> Int32
 chebyshev (MkCoord x y) (MkCoord x' y') =
   max (abs (x - x')) (abs (y - y'))
 
+||| Squared Euclidean distance, matching the original `dist()` helper.
+public export
+distanceSquared : Coord -> Coord -> Int32
+distanceSquared (MkCoord x y) (MkCoord x' y') =
+  let dx = x - x'
+      dy = y - y'
+  in dx * dx + dy * dy
+
 public export
 adjacent : Coord -> Coord -> Bool
 adjacent a b = a /= b && chebyshev a b <= 1
