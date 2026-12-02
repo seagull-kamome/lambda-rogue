@@ -17,6 +17,7 @@ import LambdaRogue.Core.Geometry
 import LambdaRogue.Core.Item
 import LambdaRogue.Core.Message
 import LambdaRogue.Core.Monster
+import LambdaRogue.Core.Passage
 import LambdaRogue.Core.Rng
 import LambdaRogue.Core.Survival
 import LambdaRogue.Core.Types
@@ -1635,16 +1636,20 @@ beamDamage savedMsg wakes reflects n sides lead dir st =
                              g = { rng := rng2 } g1
                          in damageMonster m dmg lead ({ game := g } st)
 
-||| The original drain life spreads damage among every monster in the
-||| player's room.  In a corridor it reaches only adjacent monsters; the
-||| original also reaches the room behind a door, which lambda-rogue
-||| approximates with adjacency.
+||| The original `drain()` reaches every monster in the hero's room.
+||| When the hero is in a passage it reaches the monsters in the same
+||| numbered passageway, which is a connected corridor/door component.
+||| A player standing on a door is treated as being in the passage; the
+||| original also keeps the room they came from in `proom`, which
+||| lambda-rogue does not track.
 drainTargets : Game -> List Monster
 drainTargets g =
   let lvl = currentLevel g
   in case roomAt lvl g.player.pos of
        Just r => filter (\m => roomContains r m.pos) lvl.monsters
-       Nothing => filter (\m => adjacent g.player.pos m.pos) lvl.monsters
+       Nothing =>
+         let passage = passageCells lvl g.player.pos
+         in filter (\m => elem m.pos passage) lvl.monsters
 
 applyWand : WandKind -> Dir -> Step -> Step
 applyWand WandLight dir st =

@@ -8,6 +8,7 @@ import AnimationTest
 import CatalogTest
 import CombatTest
 import CoreTest
+import DrainTest
 import DungeonTest
 import FuzzTest
 import HoldScrollTest
@@ -42,6 +43,7 @@ main = do
   CombatTest.run
   FuzzTest.run
   HoldScrollTest.run
+  DrainTest.run
   M3Test.run
   M4Test.run
   M5Test.run
