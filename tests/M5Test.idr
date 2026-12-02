@@ -450,8 +450,15 @@ regenTests = do
 
 scoreTests : IO ()
 scoreTests = do
-  check "a death score is only the purse"
-    (finalScore (setGold 123 base) == 123)
+  let dead : DeathCause -> Int32 -> Game
+      dead cause gold =
+        { over := Just (Dead cause) } (setGold gold base)
+  check "a death score loses a tenth of the purse"
+    (finalScore (dead (KilledBy Orc) 123) == 111)
+  check "a death score rounds the lost tenth down"
+    (finalScore (dead Starved 19) == 18)
+  check "a purse below ten loses nothing"
+    (finalScore (dead Starved 9) == 9)
   let win : List Item -> Game
       win its = { over := Just Won } (setGold 10 (addToPack its base))
       dagger = MkItem 900 (Weapon Dagger) InPack 1 2 False 0 False

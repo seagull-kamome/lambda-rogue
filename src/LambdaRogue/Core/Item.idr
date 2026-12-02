@@ -683,14 +683,18 @@ public export
 packWorth : Game -> Int32
 packWorth g = itemsWorth g.knownKinds (packItems g)
 
-||| The number recorded in the top-ten list.  A death scores the purse;
-||| escaping with the Amulet adds the sale value of every carried item.
+||| The number recorded in the top-ten list.  The original `death()`
+||| first takes a tenth of the purse (`purse -= purse / 10`) and then
+||| scores what is left.  Escaping with the Amulet instead adds the sale
+||| value of every carried item and keeps the whole purse.
 public export
 finalScore : Game -> Int32
 finalScore g =
   case g.over of
     Just Won => g.player.gold + packWorth g
-    _ => g.player.gold
+    Just (Dead _) => let gold = g.player.gold
+                     in gold - gold `div` 10
+    Nothing => g.player.gold
 
 public export
 findPackItem : Game -> ItemId -> Maybe Item
