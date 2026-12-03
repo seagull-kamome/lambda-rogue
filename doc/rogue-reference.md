@@ -165,7 +165,7 @@ HP は `レベル d8`（**導出**）。攻撃は `個数 d 面` の並び。
 | アイテム窃取 (StealItem) | nymph | 所持品を 1 個奪ってテレポートする |
 | 再生 (Regenerate) | griffin、troll、vampire | 自分の手番ごとに HP を 1 回復（最大まで） |
 | 透明 (Invisible) | phantom | 遠距離からは見えない。隣接時のみ攻撃される。see invisible で無効化 |
-| 不規則移動 (Erratic) | bat、phantom | 隣接時は攻撃、それ以外はランダム移動 |
+| 不規則移動 (Erratic) | bat、phantom | phantom は rnd(5)==0 で、bat は rnd(2)==0 でランダム移動。それ以外は通常の追跡・攻撃 |
 | 不動 (Immobile) | venus flytrap | 移動しない。隣接時のみ攻撃 |
 | 追加ダメージ (HoldingAttack) | venus flytrap | 命中するたびに `vf_hit` を 1 増やし、次の命中ダメージを `vf_hit + 1` にする。外れても現在の `vf_hit` ダメージを与える。倒すと `vf_hit` は 0 に戻り、プレイヤーのホールドも解ける |
 | 飛行 (Flying) | bat、kestrel、griffin | 行動後もプレイヤーに隣接していなければ、もう 1 回行動する |

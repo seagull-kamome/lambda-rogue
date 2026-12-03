@@ -13,6 +13,7 @@ import DungeonTest
 import FlyingTest
 import SleepTest
 import ConfuseTest
+import ErraticTest
 import FuzzTest
 import HoldScrollTest
 import M3Test
@@ -50,6 +51,7 @@ main = do
   FlyingTest.run
   SleepTest.run
   ConfuseTest.run
+  ErraticTest.run
   M3Test.run
   M4Test.run
   M5Test.run

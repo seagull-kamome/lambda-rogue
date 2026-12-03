@@ -2407,19 +2407,11 @@ randomMove m st =
   let options = filter (free st.game m.pos) (neighborCells m.pos)
       (targetOpt, rng') = pick options st.game.rng
   in case targetOpt of
-       Nothing => if adjacent m.pos st.game.player.pos
-                     then monsterStrike m st
-                     else st
+       Nothing => st
        Just target =>
          let g : Game
              g = { rng := rng' } st.game
          in moveMonsterTo m target ({ game := g } st)
-
-erraticAct : Monster -> Step -> Step
-erraticAct m st =
-  if adjacent m.pos st.game.player.pos
-     then monsterStrike m st
-     else randomMove m st
 
 canRanged : Monster -> Game -> Bool
 canRanged m g =
@@ -2501,11 +2493,8 @@ greedyAct m st =
 soberAct : Monster -> Step -> Step
 soberAct m st =
   if (m.state == Awake || m.state == Chasing)
-     && hasAbility Erratic m.kind
-     then erraticAct m st
-  else if (m.state == Awake || m.state == Chasing)
-          && hasAbility Greedy m.kind
-          then greedyAct m st
+     && hasAbility Greedy m.kind
+     then greedyAct m st
   else case m.state of
             Asleep =>
               let lvl = currentLevel st.game
@@ -2538,23 +2527,42 @@ soberAct m st =
             Awake => rangedOrChase m st
             Chasing => rangedOrChase m st
 
-||| One confusion check from `chase.c`: four times in five the monster
-||| makes a random move, and after that move a 1-in-20 roll clears
-||| `ISHUH`.  On the remaining fifth it uses its normal chase behaviour.
-confusedAct : Monster -> Step -> Step
-confusedAct m st =
-  let (roll, rng') = uniform 5 st.game.rng
+||| `chase.c` also treats phantoms ('P') and bats ('B') as intrinsically
+||| confused: a phantom wanders on `rnd(5) == 0`, a bat on
+||| `rnd(2) == 0`.  The order matters because the original short-circuits
+||| the `ISHUH` roll before these checks.
+intrinsicWander : MonsterKind -> Rng -> (Bool, Rng)
+intrinsicWander Phantom g =
+  let (v, g') = uniform 5 g in (v == 0, g')
+intrinsicWander Bat g =
+  let (v, g') = uniform 2 g in (v == 0, g')
+intrinsicWander _ g = (False, g)
+
+wantsRandomMove : Monster -> Rng -> (Bool, Rng)
+wantsRandomMove m g =
+  if monsterHasStatus Confused m
+     then let (v, g') = uniform 5 g
+          in if v /= 0 then (True, g') else intrinsicWander m.kind g'
+     else intrinsicWander m.kind g
+
+||| One random-move check from `chase.c`.  A confused monster wanders on
+||| four rolls in five; an intrinsic wanderer uses its own chance.  After
+||| a random move a 1-in-20 roll clears `ISHUH` (a no-op when the monster
+||| has no such status, but the original still consumes the roll).
+randomChaseAct : Monster -> Step -> Step
+randomChaseAct m st =
+  let (wander, rng') = wantsRandomMove m st.game.rng
       st1 : Step
       st1 = { game := { rng := rng' } st.game } st
-  in if roll == 0
-       then soberAct m st1
-       else let st2 = randomMove m st1
+  in if wander
+       then let st2 = randomMove m st1
                 (clear, rng'') = uniform 20 st2.game.rng
                 g2 : Game
                 g2 = { rng := rng'' } st2.game
             in if clear == 0
                   then { game := clearMonsterConfused m.id g2 } st2
                   else { game := g2 } st2
+       else soberAct m st1
 
 monsterAct : Monster -> Step -> Step
 monsterAct m st =
@@ -2574,8 +2582,9 @@ monsterAct m st =
                      then monsterStrike m st
                      else st
      else if (m.state == Awake || m.state == Chasing)
-             && monsterHasStatus Confused m
-             then confusedAct m st
+             && (monsterHasStatus Confused m
+                 || hasAbility Erratic m.kind)
+             then randomChaseAct m st
      else soberAct m st
 
 monsterTurn : Step -> Step
