@@ -64,6 +64,24 @@ monsterById i g = find (\m => m.id == i) (currentLevel g).monsters
 monsterHas : StatusKind -> Monster -> Bool
 monsterHas k m = any (\s => s.statusKind == k) m.statuses
 
+statusRemaining : StatusKind -> Monster -> Maybe Int32
+statusRemaining k m = map (.remaining) (find (\s => s.statusKind == k) m.statuses)
+
+confusedMonster : Coord -> List Status -> Game
+confusedMonster c ss =
+  setMonster (MkMonster 1 Emu c 100 100 Chasing ss)
+    (withoutMonsters sampleGame)
+
+stepWithSeed : Bits64 -> Coord -> List Status -> Outcome
+stepWithSeed s c ss =
+  step Wait ({ rng := fromSeed s } (confusedMonster c ss))
+
+firstSeedWhere : (Bits64 -> Bool) -> Bits64
+firstSeedWhere p = go 0
+  where
+    go : Bits64 -> Bits64
+    go s = if p s then s else go (s + 1)
+
 missedAgainst : MonsterId -> Outcome -> Bool
 missedAgainst i out =
   any (\e => case e of
@@ -122,3 +140,57 @@ run = do
       outPotion = step (Throw 702 E) gPotion
   check "a thrown potion leaves the hands glowing"
     (hasStatus ConfuseNext outPotion.game.player)
+
+  let heldConfused =
+        confusedMonster (MkCoord 6 5)
+          [MkStatus Held 1, MkStatus Confused 0]
+      waitedHeld = waitTimes 60 heldConfused
+  check "a permanent monster confusion does not count down"
+    (maybe False (\m => statusRemaining Confused m == Just 0)
+       (monsterById 1 waitedHeld))
+
+  let clearSeed = firstSeedWhere
+        (\s => case monsterById 1
+                        (stepWithSeed s (MkCoord 8 5)
+                          [MkStatus Confused 0]).game of
+                  Just m => not (monsterHas Confused m)
+                  Nothing => False)
+      cleared = stepWithSeed clearSeed (MkCoord 8 5)
+                  [MkStatus Confused 0]
+  check "a random move can clear a permanent confusion"
+    (maybe False (\m => not (monsterHas Confused m))
+       (monsterById 1 cleared.game))
+
+  let keepSeed = firstSeedWhere
+        (\s => case monsterById 1
+                        (stepWithSeed s (MkCoord 8 5)
+                          [MkStatus Confused 0]).game of
+                  Just m => monsterHas Confused m
+                  Nothing => False)
+      kept = stepWithSeed keepSeed (MkCoord 8 5) [MkStatus Confused 0]
+  check "an uncleared confusion keeps its permanent marker"
+    (maybe False (\m => statusRemaining Confused m == Just 0)
+       (monsterById 1 kept.game))
+
+  let chaseSeed = firstSeedWhere
+        (\s => fst (uniform 5 (fromSeed s)) == 0
+               && maybe False (\m => m.pos == MkCoord 7 5)
+                    (monsterById 1
+                      (stepWithSeed s (MkCoord 8 5)
+                        [MkStatus Confused 0]).game))
+      chased = stepWithSeed chaseSeed (MkCoord 8 5) [MkStatus Confused 0]
+  check "a confused monster chases on the one-in-five roll"
+    (maybe False (\m => m.pos == MkCoord 7 5)
+       (monsterById 1 chased.game))
+
+  let randomSeed = firstSeedWhere
+        (\s => fst (uniform 5 (fromSeed s)) /= 0
+               && maybe False (\m => m.pos /= MkCoord 7 5)
+                    (monsterById 1
+                      (stepWithSeed s (MkCoord 8 5)
+                        [MkStatus Confused 0]).game))
+      wandered = stepWithSeed randomSeed (MkCoord 8 5)
+                  [MkStatus Confused 0]
+  check "a confused monster usually moves randomly"
+    (maybe False (\m => m.pos /= MkCoord 7 5)
+       (monsterById 1 wandered.game))

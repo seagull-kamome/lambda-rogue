@@ -437,6 +437,7 @@ tickMonsterStatuses m =
     tickOne s =
       if s.statusKind == Mimicking || s.statusKind == Cancelled
          || s.statusKind == Held
+         || (s.statusKind == Confused && s.remaining <= 0)
          then Just s
          else if s.remaining > 1
                  then Just ({ remaining := s.remaining - 1 } s)
@@ -628,14 +629,28 @@ clearConfuseNext p =
 ||| Consume the scroll-of-confuse-monster charge on a successful hit.
 ||| The original `fight.c` sets `ISHUH` on the target and clears
 ||| `CANHUH`; it does this for melee and thrown-weapon hits alike.
+||| The original monster `ISHUH` flag has no timer.  A remaining count of
+||| zero is the sentinel for that permanent confusion; `tickMonsterStatuses`
+||| leaves it alone, and `chase.c` clears it on a 1-in-20 roll during a
+||| random move.
 applyConfuseNext : Monster -> Player -> (Monster, Player)
 applyConfuseNext m p =
   if hasStatus ConfuseNext p
-     then ({ statuses := MkStatus Confused 20
+     then ({ statuses := MkStatus Confused 0
                             :: filter (\s => s.statusKind /= Confused)
                                       m.statuses } m
           , clearConfuseNext p)
      else (m, p)
+
+clearMonsterConfused : MonsterId -> Game -> Game
+clearMonsterConfused mid g =
+  updateCurrentLevel
+    (\lvl => updateMonster mid
+               (\m => { statuses := filter
+                                      (\s => s.statusKind /= Confused)
+                                      m.statuses } m)
+               lvl)
+    g
 
 attackMonster : Monster -> Step -> Step
 attackMonster m st =
@@ -2417,17 +2432,15 @@ canRanged m g =
 
 rangedOrChase : Monster -> Step -> Step
 rangedOrChase m st =
-  if monsterHasStatus Confused m
-     then randomMove m st
-     else if hasAbility FireBreath m.kind && not (isCancelled m)
-             && canRanged m st.game
-             then let (fires, rng') = chance 20 st.game.rng
-                      g : Game
-                      g = { rng := rng' } st.game
-                  in if fires
-                        then rangedStrike m ({ game := g } st)
-                        else chase m ({ game := g } st)
-             else chase m st
+  if hasAbility FireBreath m.kind && not (isCancelled m)
+     && canRanged m st.game
+     then let (fires, rng') = chance 20 st.game.rng
+              g : Game
+              g = { rng := rng' } st.game
+          in if fires
+                then rangedStrike m ({ game := g } st)
+                else chase m ({ game := g } st)
+     else chase m st
 
 goldPileCoords : Depth -> Game -> List Coord
 goldPileCoords depth g =
@@ -2473,43 +2486,27 @@ pickUpGold m st =
 ||| carry it until they die.
 greedyAct : Monster -> Step -> Step
 greedyAct m st =
-  if monsterHasStatus Confused m
-     then randomMove m st
-     else if adjacent m.pos st.game.player.pos
-             then monsterStrike m st
-             else case nearestVisibleGold m st.game of
-                    Nothing => rangedOrChase m st
-                    Just c =>
-                      if c == m.pos
-                         then pickUpGold m st
-                         else case stepToward st.game m.pos c of
-                                Nothing => rangedOrChase m st
-                                Just target => moveMonsterTo m target st
+  if adjacent m.pos st.game.player.pos
+     then monsterStrike m st
+     else case nearestVisibleGold m st.game of
+            Nothing => rangedOrChase m st
+            Just c =>
+              if c == m.pos
+                 then pickUpGold m st
+                 else case stepToward st.game m.pos c of
+                        Nothing => rangedOrChase m st
+                        Just target => moveMonsterTo m target st
 
-monsterAct : Monster -> Step -> Step
-monsterAct m st =
-  if isJust st.game.over
-     then st
-     else if monsterHasStatus Held m || monsterHasStatus Slowed m
-             || monsterHasStatus Paralyzed m || monsterHasStatus Sleeping m
-             then st
-     else if monsterHasStatus Scared m
-             then flee m st
-     else if hasStatus Invisible st.game.player
-             && not (adjacent m.pos st.game.player.pos)
-             then st
-     else if (m.state == Awake || m.state == Chasing)
-             && hasAbility Immobile m.kind
-             then if adjacent m.pos st.game.player.pos
-                     then monsterStrike m st
-                     else st
-     else if (m.state == Awake || m.state == Chasing)
-             && hasAbility Erratic m.kind
-             then erraticAct m st
-     else if (m.state == Awake || m.state == Chasing)
-             && hasAbility Greedy m.kind
-             then greedyAct m st
-     else case m.state of
+||| The ordinary action once no status pre-empts it.
+soberAct : Monster -> Step -> Step
+soberAct m st =
+  if (m.state == Awake || m.state == Chasing)
+     && hasAbility Erratic m.kind
+     then erraticAct m st
+  else if (m.state == Awake || m.state == Chasing)
+          && hasAbility Greedy m.kind
+          then greedyAct m st
+  else case m.state of
             Asleep =>
               let lvl = currentLevel st.game
                   radius = if hasRing RingStealth st.game
@@ -2540,6 +2537,46 @@ monsterAct m st =
               in chase m ({ game := g' } st)
             Awake => rangedOrChase m st
             Chasing => rangedOrChase m st
+
+||| One confusion check from `chase.c`: four times in five the monster
+||| makes a random move, and after that move a 1-in-20 roll clears
+||| `ISHUH`.  On the remaining fifth it uses its normal chase behaviour.
+confusedAct : Monster -> Step -> Step
+confusedAct m st =
+  let (roll, rng') = uniform 5 st.game.rng
+      st1 : Step
+      st1 = { game := { rng := rng' } st.game } st
+  in if roll == 0
+       then soberAct m st1
+       else let st2 = randomMove m st1
+                (clear, rng'') = uniform 20 st2.game.rng
+                g2 : Game
+                g2 = { rng := rng'' } st2.game
+            in if clear == 0
+                  then { game := clearMonsterConfused m.id g2 } st2
+                  else { game := g2 } st2
+
+monsterAct : Monster -> Step -> Step
+monsterAct m st =
+  if isJust st.game.over
+     then st
+     else if monsterHasStatus Held m || monsterHasStatus Slowed m
+             || monsterHasStatus Paralyzed m || monsterHasStatus Sleeping m
+             then st
+     else if monsterHasStatus Scared m
+             then flee m st
+     else if hasStatus Invisible st.game.player
+             && not (adjacent m.pos st.game.player.pos)
+             then st
+     else if (m.state == Awake || m.state == Chasing)
+             && hasAbility Immobile m.kind
+             then if adjacent m.pos st.game.player.pos
+                     then monsterStrike m st
+                     else st
+     else if (m.state == Awake || m.state == Chasing)
+             && monsterHasStatus Confused m
+             then confusedAct m st
+     else soberAct m st
 
 monsterTurn : Step -> Step
 monsterTurn st =
