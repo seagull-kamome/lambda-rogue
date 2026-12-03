@@ -528,7 +528,9 @@ damageMonster m dmg lead st =
              in addLevelUpMessages er st1
         else let lvl' : Level
                  lvl' = revealMimicAt m.id
-                          (updateMonster m.id (\mm => { hp := hp' } mm) lvl)
+                          (updateMonster m.id
+                            (\mm => { hp := hp', statuses := m.statuses } mm)
+                            lvl)
                  g1 : Game
                  g1 = updateCurrentLevel (const lvl') g
              in event (PlayerAttacked m.id dmg')
@@ -619,6 +621,22 @@ createMonsterNear st =
                 in say SystemMsg (MonsterAppears kind)
                      ({ game := g' } st)
 
+clearConfuseNext : Player -> Player
+clearConfuseNext p =
+  { statuses := filter (\s => s.statusKind /= ConfuseNext) p.statuses } p
+
+||| Consume the scroll-of-confuse-monster charge on a successful hit.
+||| The original `fight.c` sets `ISHUH` on the target and clears
+||| `CANHUH`; it does this for melee and thrown-weapon hits alike.
+applyConfuseNext : Monster -> Player -> (Monster, Player)
+applyConfuseNext m p =
+  if hasStatus ConfuseNext p
+     then ({ statuses := MkStatus Confused 20
+                            :: filter (\s => s.statusKind /= Confused)
+                                      m.statuses } m
+          , clearConfuseNext p)
+     else (m, p)
+
 attackMonster : Monster -> Step -> Step
 attackMonster m st =
   let g = st.game
@@ -633,28 +651,24 @@ attackMonster m st =
                        ({ game := revealMimic m.id g1 } st)))
        Hit dmg =>
          let confuse = hasStatus ConfuseNext g1.player
-             monsterStatuses = if confuse
-                                 then MkStatus Confused 20 :: m.statuses
-                                 else m.statuses
-             player' : Player
-             player' = if confuse
-                          then { statuses := filter
-                                   (\s => s.statusKind /= ConfuseNext)
-                                   g1.player.statuses } g1.player
-                          else g1.player
+             (m', player') = applyConfuseNext m g1.player
              hp' = m.hp - dmg
              lvl' : Level
              lvl' = updateMonster m.id
-                      (\mm => { hp := hp', statuses := monsterStatuses } mm) lvl
+                      (\mm => { hp := hp', statuses := m'.statuses } mm) lvl
              g2 : Game
              g2 = { player := player' }
                     (updateCurrentLevel (const lvl') g1)
+             stHit = say CombatMsg
+                       (HitMonster m.kind dmg confuse)
+                       ({ game := revealMimic m.id g2 } st)
          in event (PlayerAttacked m.id dmg)
-              (consume (say CombatMsg
-                (HitMonster m.kind dmg confuse)
-                ({ game := revealMimic m.id g2 } st)))
+              (consume (if confuse
+                          then say ItemMsg (StatusExpires ConfuseNext) stHit
+                          else stHit))
        Killed dmg =>
-         let lvl' : Level
+         let confuse = hasStatus ConfuseNext g1.player
+             lvl' : Level
              lvl' = removeMonster m.id lvl
              g2 : Game
              g2 = updateCurrentLevel (const lvl') g1
@@ -665,12 +679,20 @@ attackMonster m st =
              spec = monsterSpec m.kind
              er = gainExperience g2d.player
                                (monsterExpGain spec m.maxHp) g2d.rng
+             player' : Player
+             player' = if confuse
+                          then clearConfuseNext er.player
+                          else er.player
              g3 : Game
-             g3 = { player := er.player, rng := er.rng } g2d
+             g3 = { player := player', rng := er.rng } g2d
+             st0 : Step
+             st0 = if confuse
+                      then say ItemMsg (StatusExpires ConfuseNext) st
+                      else st
              st1 = event (MonsterDied m.id)
                      (consume (say CombatMsg
                        (KillMonsterPlain m.kind)
-                       ({ game := g3 } st)))
+                       ({ game := g3 } st0)))
          in addLevelUpMessages er st1
 
 openDoor : Coord -> Step -> Step
@@ -1466,10 +1488,14 @@ sleepScrollTurns g =
   let (extra, g') = uniform 5 g
   in (cast extra + 5, g')
 
+||| The original `S_CONFUSE` sets the `CANHUH` flag, which has no timer
+||| and is cleared only by a successful hit.  The stored remaining count
+||| is therefore a fixed positive value that `tickStatuses` never
+||| decrements.
 applyScroll : ScrollKind -> Step -> Step
 applyScroll ScrollConfuseMonster st =
   let p : Player
-      p = addStatus ConfuseNext 50 st.game.player
+      p = addStatus ConfuseNext 1 st.game.player
   in say ItemMsg HandsGlowRed
        ({ game := { player := p } st.game } st)
 applyScroll ScrollMagicMapping st =
@@ -1855,6 +1881,9 @@ throwItem iid dir st =
                      isPotion = case it.kind of
                                   Potion _ => True
                                   _ => False
+                     isWeapon = case it.kind of
+                                  Weapon _ => True
+                                  _ => False
                      items' : List Item
                      items' = if isPotion
                                  then filter (\i => i.id /= iid) st.game.items
@@ -1875,10 +1904,21 @@ throwItem iid dir st =
                       Nothing => consume base
                       Just m =>
                         let (dmg, rng') = throwDamage p it st.game.rng
+                            armed = isWeapon
+                                    && hasStatus ConfuseNext g0.player
+                            (m', player') = the (Monster, Player)
+                                              (if armed
+                                                  then applyConfuseNext
+                                                         m g0.player
+                                                  else (m, g0.player))
                             g1 : Game
-                            g1 = { rng := rng' } g0
-                        in consume (damageMonster m dmg
-                                      ThrownItem ({ game := g1 } base))
+                            g1 = { rng := rng', player := player' } g0
+                            stHit = damageMonster m' dmg
+                                      ThrownItem ({ game := g1 } base)
+                        in consume (if armed
+                                       then say ItemMsg
+                                              (StatusExpires ConfuseNext) stHit
+                                       else stHit)
 
 equipWeapon : Item -> Step -> Step
 equipWeapon it st =

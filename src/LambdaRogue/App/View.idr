@@ -199,7 +199,9 @@ equippedName m g (Just iid) =
 statusLine : Model -> Player -> String
 statusLine m p =
   let timed = map (\s => statusName m.language s.statusKind
-                         ++ "(" ++ show s.remaining ++ ")")
+                         ++ (if s.statusKind == ConfuseNext
+                                then ""
+                                else "(" ++ show s.remaining ++ ")"))
                   p.statuses
       held = if m.game.flytrapHold && not (hasStatus Held p)
                 then [statusName m.language Held]

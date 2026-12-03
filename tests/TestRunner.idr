@@ -12,6 +12,7 @@ import DrainTest
 import DungeonTest
 import FlyingTest
 import SleepTest
+import ConfuseTest
 import FuzzTest
 import HoldScrollTest
 import M3Test
@@ -48,6 +49,7 @@ main = do
   DrainTest.run
   FlyingTest.run
   SleepTest.run
+  ConfuseTest.run
   M3Test.run
   M4Test.run
   M5Test.run

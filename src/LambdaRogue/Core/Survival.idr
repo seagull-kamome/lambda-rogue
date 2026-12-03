@@ -84,9 +84,15 @@ statusDamage : List Status -> Int32
 statusDamage ss =
   foldl (\acc, s => if s.statusKind == Poisoned then acc + 1 else acc) 0 ss
 
+||| The original `CANHUH` flag has no timer: the hands keep glowing until
+||| a successful hit consumes the charge.  `ConfuseNext` is the only
+||| player status that must not tick down.
 tickStatuses : Player -> (Player, List Msg)
 tickStatuses p =
-  let stepped = map (\s => { remaining := s.remaining - 1 } s) p.statuses
+  let stepped = map (\s => if s.statusKind == ConfuseNext
+                              then s
+                              else { remaining := s.remaining - 1 } s)
+                    p.statuses
       expired = filter (\s => s.remaining <= 0) stepped
       kept = filter (\s => s.remaining > 0) stepped
       msgs = map (\s => expiryMessage s.statusKind) expired

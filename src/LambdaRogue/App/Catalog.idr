@@ -222,7 +222,7 @@ statusExpiryJa "scared" = "勇気が戻った。"
 statusExpiryJa "sleeping" = "目を覚ました。"
 statusExpiryJa "hallucinating" = "すべてが正常に見える。"
 statusExpiryJa "levitated" = "ゆっくり床に降りた。"
-statusExpiryJa "confuse next" = "手の光が消えた。"
+statusExpiryJa "confusing hands" = "手の光が消えた。"
 statusExpiryJa "fainted" = "意識を取り戻した。"
 statusExpiryJa other = other
 

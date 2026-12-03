@@ -64,7 +64,6 @@ run = do
     (case reverse lines80 of
        (l :: _) => contains "Dlvl 1" l && contains "HP 12/12" l
        [] => False)
-
   c120 <- newCanvas (the Len 80) (the Len 22)
   drawMap c120 sampleGame
   let m120 : Model
@@ -84,6 +83,17 @@ run = do
     (case reverse lines120 of
        (l :: _) => contains "Dlvl 1" l
        [] => False)
+  let armedPlayer : Player
+      armedPlayer =
+        { statuses := MkStatus ConfuseNext 1 :: sampleGame.player.statuses }
+          sampleGame.player
+      mArmed : Model
+      mArmed = { width := 120, height := 40 }
+                 (initModel c120 ({ player := armedPlayer } sampleGame))
+  armedLines <- renderLines 120 40 mArmed
+  check "a permanent confuse-next status has no turn counter"
+    (any (\l => contains "confusing hands" l
+                && not (contains "confusing hands(" l)) armedLines)
   let mDark = { theme := ModernDark } m120
   darkLines <- renderLines 120 40 mDark
   check "the wide header names the active theme"
