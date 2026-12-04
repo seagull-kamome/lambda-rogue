@@ -2112,17 +2112,45 @@ free g from target =
      && isNothing (monsterAt lvl target)
      && not (scareScrollAt g target)
 
-stepToward : Game -> Coord -> Coord -> Maybe Coord
+||| The original `diag_ok`: a diagonal step is legal only when both
+||| orthogonal cells are passable terrain.
+diagOk : Grid -> Coord -> Coord -> Bool
+diagOk tiles (MkCoord fx fy) (MkCoord tx ty) =
+  fx == tx || fy == ty
+  || (maybe False monsterPassable (tileAt tiles (MkCoord tx fy))
+      && maybe False monsterPassable (tileAt tiles (MkCoord fx ty)))
+
+||| One greedy step toward `to`.  This follows the original `chase()`
+||| scan: columns run outside rows, diagonal moves require `diagOk`, and
+||| equal-distance candidates are chosen with the reservoir roll
+||| `rnd(++plcnt)`.  The scan can consume RNG even when no cell improves
+||| the distance, so the caller threads the returned generator.
+stepToward : Game -> Coord -> Coord -> (Maybe Coord, Rng)
 stepToward g from to =
-  let dx = sign (to.x - from.x)
-      dy = sign (to.y - from.y)
-      direct = [MkCoord (from.x + dx) (from.y + dy),
-                MkCoord (from.x + dx) from.y,
-                MkCoord from.x (from.y + dy)]
-      fallback = [MkCoord (from.x + ddx) (from.y + ddy)
-                 | ddx <- [-1, 0, 1], ddy <- [-1, 0, 1],
-                   not (ddx == 0 && ddy == 0)]
-  in find (free g from) (nub (direct ++ fallback))
+  let lvl = currentLevel g
+      cells = [ MkCoord x y
+              | x <- [from.x - 1, from.x, from.x + 1]
+              , y <- [from.y - 1, from.y, from.y + 1] ]
+      go : Int32 -> Int32 -> Coord -> Rng -> List Coord -> (Coord, Rng)
+      go cur plcnt best rng [] = (best, rng)
+      go cur plcnt best rng (c :: cs) =
+        if not (free g from c) || not (diagOk lvl.tiles from c)
+           then go cur plcnt best rng cs
+           else let d = distanceSquared c to
+                in if d < cur
+                      then go d 1 c rng cs
+                      else if d == cur
+                              then let (r, rng') =
+                                         uniform (cast (plcnt + 1)) rng
+                                       plcnt' = plcnt + 1
+                                   in if r == 0
+                                         then go cur plcnt' c rng' cs
+                                         else go cur plcnt' best rng' cs
+                              else go cur plcnt best rng cs
+      result = go (distanceSquared from to) 1 from g.rng cells
+  in if fst result == from
+        then (Nothing, snd result)
+        else (Just (fst result), snd result)
 
 stealGold : Monster -> Step -> Step
 stealGold m st =
@@ -2385,9 +2413,12 @@ chase : Monster -> Step -> Step
 chase m st =
   if adjacent m.pos st.game.player.pos
      then monsterStrike m st
-     else case stepToward st.game m.pos st.game.player.pos of
-            Nothing => st
-            Just target => moveMonsterTo m target st
+     else let (target, rng') = stepToward st.game m.pos st.game.player.pos
+              st1 : Step
+              st1 = { game := { rng := rng' } st.game } st
+          in case target of
+               Nothing => st1
+               Just c => moveMonsterTo m c st1
 
 pickFarthest : Coord -> List Coord -> Maybe Coord
 pickFarthest from [] = Nothing
@@ -2487,9 +2518,12 @@ greedyAct m st =
             Just c =>
               if c == m.pos
                  then pickUpGold m st
-                 else case stepToward st.game m.pos c of
-                        Nothing => rangedOrChase m st
-                        Just target => moveMonsterTo m target st
+                 else let (target, rng') = stepToward st.game m.pos c
+                          st1 : Step
+                          st1 = { game := { rng := rng' } st.game } st
+                      in case target of
+                           Nothing => rangedOrChase m st1
+                           Just t => moveMonsterTo m t st1
 
 ||| The ordinary action once no status pre-empts it.
 soberAct : Monster -> Step -> Step
