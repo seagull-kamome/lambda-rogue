@@ -180,6 +180,23 @@ searchTests = do
   check "search leaves distant secret doors hidden"
     (tileAtCoord (MkCoord 10 5) farSearch.game == Just (Door Secret))
 
+  let missedSecret = { rng := fromSeed 2 }
+                       (setTileAt (MkCoord 5 5) (Door Secret) base)
+      missedSearch = step Search missedSecret
+  check "a failed search leaves a secret door hidden"
+    (tileAtCoord (MkCoord 5 5) missedSearch.game == Just (Door Secret))
+  check "a failed secret-door search finds nothing"
+    (hasMessage "You search but find nothing." missedSearch)
+  check "a failed secret-door search still consumes a turn"
+    missedSearch.turnConsumed
+
+  let blindSecret = setPlayerStats
+                      (\p => { statuses := MkStatus Blinded 10 :: p.statuses } p)
+                      secretGame
+      blindSearch = step Search blindSecret
+  check "blindness makes a secret door harder to find"
+    (tileAtCoord (MkCoord 5 5) blindSearch.game == Just (Door Secret))
+
 ringTests : IO ()
 ringTests = do
   let ringGame = equipLeft (ringItem 500 RingSearching) base

@@ -1034,12 +1034,14 @@ revealSecretDoorAt c g =
       lvl' = { tiles := setTile c (Door Closed) lvl.tiles } lvl
   in updateCurrentLevel (const lvl') g
 
-||| Search the eight neighbouring cells for secret doors.  Each secret
-||| door is found with the same probability as a trap.
+||| Search the eight neighbouring cells for secret doors.  The original
+||| rolls `rnd(5 + probinc)`, so a secret door is harder to find than a
+||| trap (`rnd(2 + probinc)`), and blindness or hallucination lowers the
+||| chance further.
 searchDoors : Step -> (Step, Bool)
 searchDoors st0 =
   let around = map (\d => add st0.game.player.pos (delta d)) directions
-      bound = the Bits64 2 + searchPenalty st0.game.player
+      bound = the Bits64 5 + searchPenalty st0.game.player
       visit : (Step, Bool) -> Coord -> (Step, Bool)
       visit (st, found) c =
         case tileAt (currentLevel st.game).tiles c of
@@ -1056,7 +1058,7 @@ searchDoors st0 =
 
 ||| Search the eight neighbouring cells.  Each unrevealed trap is found
 ||| with probability 1/2 (1/4 when blind, lower still when hallucinating).
-||| Secret doors use the same probability and become closed doors.
+||| A found trap becomes visible; secret doors are handled separately.
 searchTraps : Step -> (Step, Bool)
 searchTraps st0 =
   let around = map (\d => add st0.game.player.pos (delta d)) directions
