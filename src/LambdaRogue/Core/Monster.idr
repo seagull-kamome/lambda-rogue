@@ -31,6 +31,7 @@ data MonsterAbility
   | Immobile
   | Flying
   | Greedy
+  | Mean
   | UsuallyAsleep
   | MimicObject
 
@@ -51,6 +52,7 @@ Eq MonsterAbility where
   Immobile == Immobile = True
   Flying == Flying = True
   Greedy == Greedy = True
+  Mean == Mean = True
   UsuallyAsleep == UsuallyAsleep = True
   MimicObject == MimicObject = True
   _ == _ = False
@@ -72,6 +74,7 @@ Show MonsterAbility where
   show Immobile = "immobile"
   show Flying = "flying"
   show Greedy = "greedy"
+  show Mean = "mean"
   show UsuallyAsleep = "usually asleep"
   show MimicObject = "mimics objects"
 
@@ -95,36 +98,36 @@ noAttack = []
 public export
 monsterSpec : MonsterKind -> MonsterSpec
 monsterSpec Aquator =
-  MkMonsterSpec 'A' "aquator" 5 [(0, 0), (0, 0)] 2 20 9 18 [RustArmor]
+  MkMonsterSpec 'A' "aquator" 5 [(0, 0), (0, 0)] 2 20 9 18 [RustArmor, Mean]
 monsterSpec Bat =
   MkMonsterSpec 'B' "bat" 1 [(1, 2)] 3 1 1 8 [Erratic, Flying]
 monsterSpec Centaur =
   MkMonsterSpec 'C' "centaur" 4 [(1, 2), (1, 5), (1, 5)] 4 17 7 16 []
 monsterSpec Dragon =
   MkMonsterSpec 'D' "dragon" 10 [(1, 8), (1, 8), (3, 10)] (-1) 5000 22 26
-    [FireBreath]
+    [FireBreath, Mean]
 monsterSpec Emu =
-  MkMonsterSpec 'E' "emu" 1 [(1, 2)] 7 2 1 7 []
+  MkMonsterSpec 'E' "emu" 1 [(1, 2)] 7 2 1 7 [Mean]
 monsterSpec VenusFlytrap =
   MkMonsterSpec 'F' "venus flytrap" 8 [(0, 0)] 3 80 12 21
-    [HoldingAttack, Immobile]
+    [HoldingAttack, Immobile, Mean]
 monsterSpec Griffin =
   MkMonsterSpec 'G' "griffin" 13 [(4, 3), (3, 5)] 2 2000 20 26
-    [Regenerate, Flying]
+    [Regenerate, Flying, Mean]
 monsterSpec Hobgoblin =
-  MkMonsterSpec 'H' "hobgoblin" 1 [(1, 8)] 5 3 1 10 []
+  MkMonsterSpec 'H' "hobgoblin" 1 [(1, 8)] 5 3 1 10 [Mean]
 monsterSpec IceMonster =
   MkMonsterSpec 'I' "ice monster" 1 [(0, 0)] 9 5 2 11
     [Freeze, UsuallyAsleep]
 monsterSpec Jabberwock =
   MkMonsterSpec 'J' "jabberwock" 15 [(2, 12), (2, 4)] 6 3000 21 26 []
 monsterSpec Kestrel =
-  MkMonsterSpec 'K' "kestrel" 1 [(1, 4)] 7 1 1 6 [Flying]
+  MkMonsterSpec 'K' "kestrel" 1 [(1, 4)] 7 1 1 6 [Flying, Mean]
 monsterSpec Leprechaun =
   MkMonsterSpec 'L' "leprechaun" 3 [(1, 1)] 8 10 6 15
     [StealGold, UsuallyAsleep]
 monsterSpec Medusa =
-  MkMonsterSpec 'M' "medusa" 8 [(3, 4), (3, 4), (2, 5)] 2 200 18 26 []
+  MkMonsterSpec 'M' "medusa" 8 [(3, 4), (3, 4), (2, 5)] 2 200 18 26 [Mean]
 monsterSpec Nymph =
   MkMonsterSpec 'N' "nymph" 3 [(0, 0)] 9 37 10 19
     [StealItem, UsuallyAsleep]
@@ -134,20 +137,20 @@ monsterSpec Phantom =
   MkMonsterSpec 'P' "phantom" 8 [(4, 4)] 3 120 15 24
     [Invisible, Erratic]
 monsterSpec Quagga =
-  MkMonsterSpec 'Q' "quagga" 3 [(1, 5), (1, 5)] 3 15 8 17 []
+  MkMonsterSpec 'Q' "quagga" 3 [(1, 5), (1, 5)] 3 15 8 17 [Mean]
 monsterSpec Rattlesnake =
-  MkMonsterSpec 'R' "rattlesnake" 2 [(1, 6)] 3 9 3 12 [DrainStrength]
+  MkMonsterSpec 'R' "rattlesnake" 2 [(1, 6)] 3 9 3 12 [DrainStrength, Mean]
 monsterSpec Snake =
-  MkMonsterSpec 'S' "snake" 1 [(1, 3)] 5 2 1 9 []
+  MkMonsterSpec 'S' "snake" 1 [(1, 3)] 5 2 1 9 [Mean]
 monsterSpec Troll =
   MkMonsterSpec 'T' "troll" 6 [(1, 8), (1, 8), (2, 6)] 4 120 13 22
-    [Regenerate]
+    [Regenerate, Mean]
 monsterSpec BlackUnicorn =
   MkMonsterSpec 'U' "black unicorn" 7 [(1, 9), (1, 9), (2, 9)] (-2) 190 17 26
-    []
+    [Mean]
 monsterSpec Vampire =
   MkMonsterSpec 'V' "vampire" 8 [(1, 10)] 1 350 19 26
-    [DrainLife, Regenerate]
+    [DrainLife, Regenerate, Mean]
 monsterSpec Wraith =
   MkMonsterSpec 'W' "wraith" 5 [(1, 6)] 4 55 14 23 [DrainExperience]
 monsterSpec Xeroc =
@@ -155,7 +158,7 @@ monsterSpec Xeroc =
 monsterSpec Yeti =
   MkMonsterSpec 'Y' "yeti" 4 [(1, 6), (1, 6)] 6 50 11 20 []
 monsterSpec Zombie =
-  MkMonsterSpec 'Z' "zombie" 2 [(1, 8)] 8 6 5 14 []
+  MkMonsterSpec 'Z' "zombie" 2 [(1, 8)] 8 6 5 14 [Mean]
 
 public export
 hasAbility : MonsterAbility -> MonsterKind -> Bool

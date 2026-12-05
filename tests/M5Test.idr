@@ -352,9 +352,11 @@ mimicTests = do
   let waker = MkMonster 24 Xeroc (MkCoord 8 5) 50 50 Asleep
                           [MkStatus Mimicking 1]
       woke = step Wait (setMonster waker base)
-  check "waking a xeroc does not name it"
+  check "a xeroc does not wake on sight"
+    (maybe False (\m => m.state == Asleep) (monsterOf woke.game))
+  check "a sleeping xeroc is not named"
     (not (any (\msg => contains "xeroc" msg.text) woke.messages))
-  check "a xeroc that only wakes keeps its disguise"
+  check "a xeroc that stays asleep keeps its disguise"
     (maybe False isMimicking (monsterOf woke.game))
 
   let coords = [MkCoord x y | x <- range 0 9, y <- range 0 9]

@@ -1,6 +1,6 @@
 # lambda-rogue 設計書
 
-- Status: Draft 1.71（M5 スライス 59 完了。追跡ステップの斜め制約と同距離タイブレーク）
+- Status: Draft 1.72（M5 スライス 60 完了。忠実なモンスター起床）
 - Date: 2026-12-03
 - Target: Idris 2 0.8.0 / rc2 backend / termui 0.1.0 / rc2base 0.1.0
 - Reference: Rogue 5.4.4 (Berkeley Rogue) を第一候補とする
@@ -2243,6 +2243,29 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
   壁のときの斜め禁止と次善手、同距離の分岐が seed により変わることの
   7 チェックを追加し、全体は 1248 チェックになった。
 
+#### M5 スライス 60: 忠実なモンスター起床（完了）
+
+- [x] 原本 `monsters.c` の `wake_monster()` は、視界内の非追跡モンスター
+  ごとに `rnd(3)` を振る。`ISMEAN` なら 0 以外（2/3）で追跡を開始し、
+  `ISGREED` は出目にかかわらず追跡する。`R_STEALTH` と `ISLEVIT` は
+  mean の起床だけを止める。
+- [x] `MonsterAbility` に `Mean` を追加し、公開 5.4.4 表の 15 種
+  （aquator、dragon、emu、venus flytrap、griffin、hobgoblin、kestrel、
+  medusa、quagga、rattlesnake、snake、troll、black unicorn、vampire、
+  zombie）に付けた。orc は Greedy のみ、xeroc などはどちらも持たない。
+- [x] `soberAct` の `Asleep` 分岐は、盲目でなく視界半径内かつ `canSee` の
+  ときだけ `uniform 3` を 1 回消費する。mean は 0 以外、greedy は常に
+  `Chasing` へ遷移し、そのターンから追跡・攻撃する。mean でない個体も
+  ロールだけは消費する。
+- [x] ステルスの指輪は起床半径を半分にするのをやめ、mean の起床を完全に
+  止める。浮遊中も同様。greedy の起床は止めない。盲目のプレイヤーと
+  視界外のモンスターはロール自体を消費しない。
+- [x] `CoreTest` の Kestrel 起床、`M4Test` のステルス Emu、`M5Test` の
+  Xeroc 起床を新しい規則に合わせた。
+- [x] `WakeTest` を追加し、mean / non-mean / greedy、ステルス、浮遊、
+  盲目、視界外、乱数消費の 19 チェックを入れた。`M5Test` の Xeroc は
+  3 チェックになった。全体は 1248 チェックから 1268 チェックになった。
+
 ## 10. リスクと未決事項
 
 ### 10.1 リスク
@@ -2412,3 +2435,4 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
 | D103 | 2026-12-03 | bat は `uniform 2 == 0`、phantom は `uniform 5 == 0` で内因性にランダム移動する。`Erratic` はこの確率の印として残し、隣接時に必ず攻撃する旧簡略化を廃止する。 | 原本 `chase.c` の乱数分岐は `(ISHUH && rnd(5)!=0) || (t_type=='P' && rnd(5)==0) || (t_type=='B' && rnd(2)==0)` で、モンスター表に erratic フラグはない。従来の `Erratic` は「隣接時は攻撃、それ以外は常にランダム移動」で、bat / phantom が遠距離でも必ず不規則に動き、確率も乱数消費も違っていた。混乱中の短絡順序を保つため、`wantsRandomMove` で `ISHUH` のロールを先に行う。 |
 | D104 | 2026-12-05 | 秘密のドアの探索は `uniform (5 + 盲目 2 + 幻覚 3)` の 0 で発見する。トラップは従来どおり `uniform (2 + 盲目 2 + 幻覚 3)`。 | 原本 `command.c` の `search()` は秘密のドアに `rnd(5 + probinc)`、トラップに `rnd(2 + probinc)` を使う。lambda-rogue は両方 2 で、秘密のドアが罠と同じ 1/2 で見つかっていた。分母を分けることで通常 1/5、盲目 1/7、幻覚 1/8、両方 1/10 になる。既存テストの seed 1 は 5 面でも 0 のため、発見成功の経路はそのまま通る。 |
 | D105 | 2026-12-05 | 追跡の 1 歩は 8 近傍を x 昇順・y 昇順で走査し、二乗距離最小のマスを選ぶ。斜めは両側の直交マスが通行可能なときだけ許し、同距離は `rnd(++plcnt)` で選ぶ。 | 原本 `chase.c` の `chase()` は `dist()`（二乗距離）と `diag_ok` を使い、同距離候補を `rnd(++plcnt)` のリザーバー抽選で決める。従来は方向別の優先リストとチェビシェフ距離で、斜めの壁抜けと同距離の固定選択があった。乱数は同距離候補があるときだけ消費し、直進では消費しない。部屋出口経由の経路は別途の簡略化として残す。 |
+| D106 | 2026-12-05 | 視界内の眠っているモンスターは毎ターン `uniform 3` を 1 回消費し、`Mean` なら 0 以外（2/3）、`Greedy` なら常に `Chasing` になる。ステルスと浮遊は mean の起床だけを止め、盲目と視界外はロールを消費しない。 | 原本 `monsters.c` の `wake_monster()` は `!ISRUN && rnd(3) != 0 && ISMEAN && !ISHELD && !R_STEALTH && !ISLEVIT` で mean を起こし、その後に `ISGREED && !ISRUN` で greedy を無条件に起こす。`rnd(3)` は `ISMEAN` より先に評価されるため、mean でない個体もロールを消費する。従来は視界半径内で無条件に起床し、ステルスは半径を半分にしていた。`Mean` を表に追加し、起床確率と乱数消費を原本に合わせた。 |

@@ -7,6 +7,7 @@ module TestRunner
 import AnimationTest
 import CatalogTest
 import ChaseTest
+import WakeTest
 import CombatTest
 import CoreTest
 import DrainTest
@@ -54,6 +55,7 @@ main = do
   ConfuseTest.run
   ErraticTest.run
   ChaseTest.run
+  WakeTest.run
   M3Test.run
   M4Test.run
   M5Test.run

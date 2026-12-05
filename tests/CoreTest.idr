@@ -3,6 +3,10 @@
 ||| The hand-built `sampleGame` remains the fixture for movement, doors,
 ||| combat, items and stairs.  Generated-dungeon properties live in
 ||| `DungeonTest`; combat formulas and experience live in `CombatTest`.
+|||
+||| The checks are split into small top-level actions so the rc2 backend
+||| does not have to generate one huge `run` function; this keeps the
+||| compiler's peak memory below the verification cgroup limit.
 module CoreTest
 
 import Data.List
@@ -116,30 +120,41 @@ hasTrapTriggered out = any (\e => case e of
 sameRng : Rng -> Rng -> Bool
 sameRng a b = stateHex a == stateHex b
 
-public export
-run : IO ()
-run = do
-  let g0 = sampleGame
-      start = MkCoord 4 5
-      itemPos = MkCoord 7 5
-      monsterPos = MkCoord 36 5
-      upPos = MkCoord 3 8
-      downPos = MkCoord 47 8
+sampleStart : Coord
+sampleStart = MkCoord 4 5
 
+itemStart : Coord
+itemStart = MkCoord 7 5
+
+monsterStart : Coord
+monsterStart = MkCoord 36 5
+
+upStart : Coord
+upStart = MkCoord 3 8
+
+downStart : Coord
+downStart = MkCoord 47 8
+
+sampleTests : IO ()
+sampleTests = do
+  let g0 = sampleGame
   check "sample starts on the floor"
-    (tileAt (currentLevel g0).tiles start == Just Floor)
+    (tileAt (currentLevel g0).tiles sampleStart == Just Floor)
   check "sample starts at turn 0" (g0.turn == 0)
-  check "sample player is at (4,5)" (g0.player.pos == start)
+  check "sample player is at (4,5)" (g0.player.pos == sampleStart)
   check "sample has one monster" (length (currentLevel g0).monsters == 1)
   check "sample has one item" (length g0.items == 1)
 
-  check "initial FOV sees the player" (visibleAt start g0)
+  check "initial FOV sees the player" (visibleAt sampleStart g0)
   check "initial FOV explores the first room" (exploredAt (MkCoord 20 8) g0)
   check "initial FOV does not see the second room"
-    (not (visibleAt monsterPos g0))
+    (not (visibleAt monsterStart g0))
   check "initial FOV has some visible cells" (count g0.visible > 0)
 
-  let outMove = step (Move E) g0
+movementTests : IO ()
+movementTests = do
+  let g0 = sampleGame
+      outMove = step (Move E) g0
       gMove = outMove.game
   check "move east consumes a turn" outMove.turnConsumed
   check "move east increments turn" (gMove.turn == 1)
@@ -157,7 +172,10 @@ run = do
   check "moving into rock does not consume the RNG"
     (sameRng outWall.game.rng gWall.rng)
 
-  let gDoor = setPlayer (MkCoord 21 5) g0
+doorTests : IO ()
+doorTests = do
+  let g0 = sampleGame
+      gDoor = setPlayer (MkCoord 21 5) g0
       outDoor = step (Move E) gDoor
   check "an open door is walkable"
     (outDoor.turnConsumed && outDoor.game.player.pos == MkCoord 22 5)
@@ -182,7 +200,10 @@ run = do
      && outLocked.game.player.pos == MkCoord 21 5
      && hasMessage "The door is locked." outLocked)
 
-  let gMonsterDoor = setMonster
+monsterDoorTests : IO ()
+monsterDoorTests = do
+  let g0 = sampleGame
+      gMonsterDoor = setMonster
                        (MkMonster 1 Kestrel (MkCoord 21 5) 4 4 Chasing [])
                        (setPlayer (MkCoord 23 5)
                          (setTileAt (MkCoord 22 5) (Door Closed)
@@ -202,7 +223,7 @@ run = do
   check "walking toward the door reveals the corridor"
     (visibleAt (MkCoord 23 5) gCorridor)
   check "the second room is still hidden from the corridor"
-    (not (visibleAt monsterPos gCorridor))
+    (not (visibleAt monsterStart gCorridor))
 
   let gRoom = setPlayer (MkCoord 31 5) g0
       outWake = step Wait gRoom
@@ -213,9 +234,12 @@ run = do
 
   let outChase = step Wait outWake.game
   check "an awake monster moves toward the player"
-    (maybe False (\m => m.pos /= monsterPos) (monsterOf outChase.game))
+    (maybe False (\m => m.pos /= monsterStart) (monsterOf outChase.game))
 
-  let adjacentMonster = MkMonster 1 Kestrel (MkCoord 6 5) 4 4 Chasing []
+combatTests : IO ()
+combatTests = do
+  let g0 = sampleGame
+      adjacentMonster = MkMonster 1 Kestrel (MkCoord 6 5) 4 4 Chasing []
       gAdjacent = setMonster adjacentMonster
                     (setArmor 100 (setPlayer (MkCoord 5 5) g0))
       outBite = step Wait gAdjacent
@@ -257,7 +281,10 @@ run = do
   check "a level-up adds a message"
     (hasMessage "Welcome to level 2!" outLevel)
 
-  let gPick = runCommands [Move E, Move E, Move E] g0
+itemTests : IO ()
+itemTests = do
+  let g0 = sampleGame
+      gPick = runCommands [Move E, Move E, Move E] g0
       outPick = step PickUp gPick
   check "pick up consumes a turn" outPick.turnConsumed
   check "pick up adds the item to the pack"
@@ -278,7 +305,7 @@ run = do
     (hasMessage "There is nothing here to pick up." outEmptyPick)
 
   let gFull = setPlayerStats (\p => { inventory := replicate 23 1 } p)
-                (setPlayer itemPos g0)
+                (setPlayer itemStart g0)
       outFull = step PickUp gFull
   check "the pack cap is 23 items"
     (not outFull.turnConsumed && hasMessage "Your pack is full." outFull)
@@ -289,7 +316,7 @@ run = do
                 _ => False
        _ => False)
 
-  let gold = MkItem 1 Gold (OnFloor 1 start) 37 0 False 0 False
+  let gold = MkItem 1 Gold (OnFloor 1 sampleStart) 37 0 False 0 False
       gGold = setItems [gold] g0
       outGold = step PickUp gGold
   check "picking up gold increases the purse"
@@ -297,7 +324,10 @@ run = do
   check "picking up gold adds a message"
     (hasMessage "You pick up 37 gold." outGold)
 
-  let gStairs = withoutMonsters (setPlayer downPos g0)
+stairTests : IO ()
+stairTests = do
+  let g0 = sampleGame
+      gStairs = withoutMonsters (setPlayer downStart g0)
       outStairs = step Descend gStairs
       newLevel = currentLevel outStairs.game
   check "descending consumes a turn" outStairs.turnConsumed
@@ -311,7 +341,7 @@ run = do
   check "descending adds a message"
     (hasMessage "You descend to level 2." outStairs)
 
-  let gUp = withoutMonsters (setPlayer upPos g0)
+  let gUp = withoutMonsters (setPlayer upStart g0)
       outUp = step Ascend gUp
   check "ascent without the amulet is refused"
     (not outUp.turnConsumed
@@ -321,7 +351,7 @@ run = do
   check "descending away from down stairs warns"
     (hasMessage "You are not standing on Down stairs." (step Descend g0))
 
-  let gDeep0 = withoutMonsters (setPlayer downPos g0)
+  let gDeep0 = withoutMonsters (setPlayer downStart g0)
       gDeep1 : Game
       gDeep1 = { depth := 26 } gDeep0
       gDeep2 : Game
@@ -332,7 +362,10 @@ run = do
      && outDeep.game.depth == 26
      && hasMessage "You cannot descend further." outDeep)
 
-  let gTrap = { rng := fromSeed arrowHitSeed }
+trapTests : IO ()
+trapTests = do
+  let g0 = sampleGame
+      gTrap = { rng := fromSeed arrowHitSeed }
                  (setTraps [MkTrap (MkCoord 5 5) ArrowTrap False]
                    (setPlayer (MkCoord 4 5) (withoutMonsters g0)))
       outTrap = step (Move E) gTrap
@@ -390,7 +423,10 @@ run = do
   check "trap death leaves HP at zero"
     (outTrapDeath.game.player.hp == 0)
 
-  let gDying = setPlayerStats (\p => { hp := 1 } p)
+deathTests : IO ()
+deathTests = do
+  let g0 = sampleGame
+      gDying = setPlayerStats (\p => { hp := 1 } p)
                  (setArmor 100 (setPlayer (MkCoord 5 5) g0))
       gDyingMonster = setMonster
                         (MkMonster 1 Kestrel (MkCoord 6 5) 4 4 Chasing [])
@@ -405,6 +441,8 @@ run = do
     (let out = step (Move E) outDeath.game
      in not out.turnConsumed && out.game.turn == outDeath.game.turn)
 
+determinismTests : IO ()
+determinismTests = do
   let commands = [Move E, Move E, Move E, PickUp, Wait, Wait, Move E, Wait]
       a = runCommands commands (newGame 42)
       b = runCommands commands (newGame 42)
@@ -422,4 +460,17 @@ run = do
   check "same seed and commands give the same messages"
     (map (.text) a.messages == map (.text) b.messages)
 
+public export
+run : IO ()
+run = do
+  sampleTests
+  movementTests
+  doorTests
+  monsterDoorTests
+  combatTests
+  itemTests
+  stairTests
+  trapTests
+  deathTests
+  determinismTests
   putStrLn "core tests passed"

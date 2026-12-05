@@ -2525,6 +2525,20 @@ greedyAct m st =
                            Nothing => rangedOrChase m st1
                            Just t => moveMonsterTo m t st1
 
+||| One `wake_monster` roll for a visible, non-running monster.  The
+||| original evaluates `rnd(3)` before checking `ISMEAN`, so even a
+||| harmless sleeper consumes the roll.  Mean monsters wake on a nonzero
+||| result (two times in three); greedy monsters wake unconditionally.
+||| A stealth ring or levitation stops the mean wake, but not the roll and
+||| not the greedy wake.
+wakeRoll : Monster -> Game -> (Bool, Rng)
+wakeRoll m g =
+  let (v, rng') = uniform 3 g.rng
+      blocked = hasRing RingStealth g || hasStatus Levitated g.player
+      meanWake = hasAbility Mean m.kind && v /= 0 && not blocked
+      greedyWake = hasAbility Greedy m.kind
+  in (meanWake || greedyWake, rng')
+
 ||| The ordinary action once no status pre-empts it.
 soberAct : Monster -> Step -> Step
 soberAct m st =
@@ -2534,23 +2548,31 @@ soberAct m st =
   else case m.state of
             Asleep =>
               let lvl = currentLevel st.game
-                  radius = if hasRing RingStealth st.game
-                              then sightRadius `div` 2
-                              else sightRadius
-              in if chebyshev m.pos st.game.player.pos <= radius
-                    && canSee lvl.tiles m.pos st.game.player.pos
-                    then let lvl' : Level
-                             lvl' = updateMonster m.id
-                                      (\mm => { state := Chasing } mm) lvl
-                             g' : Game
-                             g' = updateCurrentLevel (const lvl') st.game
-                         in if isMimicking m
-                               then event (MonsterWoke m.id)
-                                      ({ game := g' } st)
-                               else event (MonsterWoke m.id)
-                                      (say CombatMsg
-                                        (MonsterWakesUp m.kind)
-                                        ({ game := g' } st))
+                  seen = not (hasStatus Blinded st.game.player)
+                         && chebyshev m.pos st.game.player.pos <= sightRadius
+                         && canSee lvl.tiles m.pos st.game.player.pos
+              in if seen
+                    then let (wake, rng') = wakeRoll m st.game
+                             g1 : Game
+                             g1 = { rng := rng' } st.game
+                         in if wake
+                               then let lvl' : Level
+                                        lvl' = updateMonster m.id
+                                                 (\mm => { state := Chasing } mm) lvl
+                                        g' : Game
+                                        g' = updateCurrentLevel (const lvl') g1
+                                        st' : Step
+                                        st' = if isMimicking m
+                                                 then event (MonsterWoke m.id)
+                                                        ({ game := g' } st)
+                                                 else event (MonsterWoke m.id)
+                                                        (say CombatMsg
+                                                          (MonsterWakesUp m.kind)
+                                                          ({ game := g' } st))
+                                    in if hasAbility Greedy m.kind
+                                          then greedyAct m st'
+                                          else rangedOrChase m st'
+                               else { game := g1 } st
                     else st
             Fleeing =>
               let lvl = currentLevel st.game

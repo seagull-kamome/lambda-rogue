@@ -851,14 +851,14 @@ ringTests = do
 
   let stealthRing = ring 511 RingStealth 0 False
       farRat = MkMonster 1 Emu (MkCoord 14 5) 4 4 Asleep []
-      gNoStealth = setMonster farRat base
+      gNoStealth = { rng := fromSeed 1 } (setMonster farRat base)
       outNoStealth = step Wait gNoStealth
       gStealth = step (PutOnRing 511) (setMonster farRat
                     (addToPack [stealthRing] base))
-      outStealth = step Wait gStealth.game
+      outStealth = step Wait ({ rng := fromSeed 1 } gStealth.game)
   check "a distant monster wakes without stealth"
     (maybe False (\m => m.state == Chasing) (monsterById 1 outNoStealth.game))
-  check "a stealth ring shortens the wake radius"
+  check "a stealth ring stops the mean wake"
     (maybe False (\m => m.state == Asleep) (monsterById 1 outStealth.game))
 
   let teleRing = ring 512 RingTeleportation 0 False
