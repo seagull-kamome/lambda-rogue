@@ -2120,6 +2120,15 @@ diagOk tiles (MkCoord fx fy) (MkCoord tx ty) =
   || (maybe False monsterPassable (tileAt tiles (MkCoord tx fy))
       && maybe False monsterPassable (tileAt tiles (MkCoord fx ty)))
 
+||| A melee attack uses the same reachability rule as a chase step: the
+||| target must be adjacent and, when it is diagonal, both orthogonal
+||| cells must pass `diag_ok`.  The original `chase()` tests the hero's
+||| cell with `diag_ok`, so a monster cannot strike through a wall corner
+||| even though it could see the player over it.
+canStrike : Game -> Coord -> Coord -> Bool
+canStrike g from to =
+  adjacent from to && diagOk (currentLevel g).tiles from to
+
 ||| One greedy step toward `to`.  This follows the original `chase()`
 ||| scan: columns run outside rows, diagonal moves require `diagOk`, and
 ||| equal-distance candidates are chosen with the reservoir roll
@@ -2411,7 +2420,7 @@ moveMonsterTo m target st =
 
 chase : Monster -> Step -> Step
 chase m st =
-  if adjacent m.pos st.game.player.pos
+  if canStrike st.game m.pos st.game.player.pos
      then monsterStrike m st
      else let (target, rng') = stepToward st.game m.pos st.game.player.pos
               st1 : Step
@@ -2511,7 +2520,7 @@ pickUpGold m st =
 ||| carry it until they die.
 greedyAct : Monster -> Step -> Step
 greedyAct m st =
-  if adjacent m.pos st.game.player.pos
+  if canStrike st.game m.pos st.game.player.pos
      then monsterStrike m st
      else case nearestVisibleGold m st.game of
             Nothing => rangedOrChase m st
@@ -2636,7 +2645,7 @@ monsterAct m st =
              then st
      else if (m.state == Awake || m.state == Chasing)
              && hasAbility Immobile m.kind
-             then if adjacent m.pos st.game.player.pos
+             then if canStrike st.game m.pos st.game.player.pos
                      then monsterStrike m st
                      else st
      else if (m.state == Awake || m.state == Chasing)

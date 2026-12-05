@@ -8,6 +8,7 @@ import AnimationTest
 import CatalogTest
 import ChaseTest
 import WakeTest
+import DiagAttackTest
 import CombatTest
 import CoreTest
 import DrainTest
@@ -56,6 +57,7 @@ main = do
   ErraticTest.run
   ChaseTest.run
   WakeTest.run
+  DiagAttackTest.run
   M3Test.run
   M4Test.run
   M5Test.run
