@@ -119,17 +119,20 @@ run = do
   -- Seed 15's first d26 gives Kestrel, a depth-one kind.
   let oldStatuses = [MkStatus Held 5, MkStatus Hasted 10]
       restless = MkMonster 1 Emu (MkCoord 6 5) 100 100 Chasing oldStatuses
+      blindBase = setPlayerStats
+                    (\p => { statuses := MkStatus Blinded 5 :: p.statuses } p)
+                    base
       gKestrel = { rng := fromSeed 15 }
                    (setMonster restless
-                     (addToPack [wand 420 WandPolymorph 5] base))
+                     (addToPack [wand 420 WandPolymorph 5] blindBase))
       outKestrel = step (Zap 420 E) gKestrel
       kestrel = monsterById 1 outKestrel.game
   check "polymorph chooses from the whole monster table"
     (maybe False (\m => m.kind == Kestrel) kestrel)
   check "polymorph rerolls hit points"
     (maybe False (\m => m.hp == m.maxHp && m.hp >= 1 && m.hp <= 8) kestrel)
-  check "polymorph wakes the new monster and clears its statuses"
-    (maybe False (\m => m.state == Awake && null m.statuses) kestrel)
+  check "polymorph leaves the new monster non-running and clears its statuses"
+    (maybe False (\m => m.state == Asleep && null m.statuses) kestrel)
 
   -- Seed 19's first d26 gives Xeroc, which is absent from depth one.
   let gXeroc = { rng := fromSeed 19 }

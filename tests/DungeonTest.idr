@@ -289,6 +289,9 @@ run = do
   checkAll "monster IDs are allocated from nextMonsterId"
     (\(_, gl) => all (\m => m.id < gl.nextMonsterId) gl.level.monsters)
     generated
+  checkAll "generated monsters start non-running"
+    (\(_, gl) => all (\m => m.state == Asleep) gl.level.monsters)
+    generated
   checkAll "item IDs are allocated from nextItemId"
     (\(_, gl) => all (\i => i.id < gl.nextItemId) gl.items) generated
 
@@ -352,9 +355,6 @@ run = do
      && hasAbility Regenerate Vampire
      && hasAbility StealItem Nymph
      && hasAbility StealGold Leprechaun
-     && hasAbility UsuallyAsleep Leprechaun
-     && hasAbility UsuallyAsleep Nymph
-     && hasAbility UsuallyAsleep IceMonster
      && hasAbility Freeze IceMonster
      && hasAbility FireBreath Dragon
      && hasAbility RustArmor Aquator

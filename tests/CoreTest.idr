@@ -260,12 +260,20 @@ combatTests = do
 
   let missPlayer = setPlayerStats (\p => { level := -100, strength := 0 } p)
                      (setPlayer (MkCoord 5 5) g0)
-      gMiss = setMonster (MkMonster 1 Kestrel (MkCoord 6 5) 4 4 Chasing [])
+      gMiss = setMonster (MkMonster 1 Kestrel (MkCoord 6 5) 4 4 Asleep [])
                  missPlayer
       outMiss = step (Move E) gMiss
   check "a player attack can miss"
     (hasMessage "You miss the kestrel." outMiss
      && maybe False (\m => m.hp == 4) (monsterOf outMiss.game))
+  check "a missed attack still starts the target chasing"
+    (maybe False (\m => m.state == Chasing) (monsterOf outMiss.game))
+
+  let asleepTarget = MkMonster 1 Kestrel (MkCoord 6 5) 100 100 Asleep []
+      gWakeHit = setMonster asleepTarget strongPlayer
+      outWakeHit = step (Move E) gWakeHit
+  check "an attacked monster starts chasing"
+    (maybe False (\m => m.state == Chasing) (monsterOf outWakeHit.game))
 
   let gLevel = setPlayerStats (\p => { exp := 9, strength := 100, ringAccuracy := 100 } p)
                  (setPlayer (MkCoord 5 5) g0)

@@ -32,7 +32,6 @@ data MonsterAbility
   | Flying
   | Greedy
   | Mean
-  | UsuallyAsleep
   | MimicObject
 
 public export
@@ -53,7 +52,6 @@ Eq MonsterAbility where
   Flying == Flying = True
   Greedy == Greedy = True
   Mean == Mean = True
-  UsuallyAsleep == UsuallyAsleep = True
   MimicObject == MimicObject = True
   _ == _ = False
 
@@ -75,7 +73,6 @@ Show MonsterAbility where
   show Flying = "flying"
   show Greedy = "greedy"
   show Mean = "mean"
-  show UsuallyAsleep = "usually asleep"
   show MimicObject = "mimics objects"
 
 public export
@@ -117,20 +114,17 @@ monsterSpec Griffin =
 monsterSpec Hobgoblin =
   MkMonsterSpec 'H' "hobgoblin" 1 [(1, 8)] 5 3 1 10 [Mean]
 monsterSpec IceMonster =
-  MkMonsterSpec 'I' "ice monster" 1 [(0, 0)] 9 5 2 11
-    [Freeze, UsuallyAsleep]
+  MkMonsterSpec 'I' "ice monster" 1 [(0, 0)] 9 5 2 11 [Freeze]
 monsterSpec Jabberwock =
   MkMonsterSpec 'J' "jabberwock" 15 [(2, 12), (2, 4)] 6 3000 21 26 []
 monsterSpec Kestrel =
   MkMonsterSpec 'K' "kestrel" 1 [(1, 4)] 7 1 1 6 [Flying, Mean]
 monsterSpec Leprechaun =
-  MkMonsterSpec 'L' "leprechaun" 3 [(1, 1)] 8 10 6 15
-    [StealGold, UsuallyAsleep]
+  MkMonsterSpec 'L' "leprechaun" 3 [(1, 1)] 8 10 6 15 [StealGold]
 monsterSpec Medusa =
   MkMonsterSpec 'M' "medusa" 8 [(3, 4), (3, 4), (2, 5)] 2 200 18 26 [Mean]
 monsterSpec Nymph =
-  MkMonsterSpec 'N' "nymph" 3 [(0, 0)] 9 37 10 19
-    [StealItem, UsuallyAsleep]
+  MkMonsterSpec 'N' "nymph" 3 [(0, 0)] 9 37 10 19 [StealItem]
 monsterSpec Orc =
   MkMonsterSpec 'O' "orc" 1 [(1, 8)] 6 5 4 13 [Greedy]
 monsterSpec Phantom =
@@ -271,7 +265,9 @@ rollMonsterHp spec = roll spec.level 8
 
 ||| Turn a monster into another kind the way the original `new_monster`
 ||| does for a polymorph: keep its id, position and carried items, reroll
-||| hit points, clear every status and wake it.  A new xeroc starts a fresh
+||| hit points, clear every status and leave it non-running.  The original
+||| copies the monster template's flags, which do not include `ISRUN`, so
+||| a polymorphed monster has to wake again.  A new xeroc starts a fresh
 ||| disguise.
 public export
 polymorphMonster : Monster -> MonsterKind -> Rng -> (Monster, Rng)
@@ -282,7 +278,7 @@ polymorphMonster m kind g =
       newStatuses = if hasAbility MimicObject kind
                        then [MkStatus Mimicking 1]
                        else []
-  in ({ kind := kind, hp := hp, maxHp := hp, state := Awake,
+  in ({ kind := kind, hp := hp, maxHp := hp, state := Asleep,
         statuses := newStatuses } m, g')
 
 ||| An invisible monster is concealed unless it is adjacent, its special
@@ -322,7 +318,9 @@ monsterExpGain spec hp =
 
 ||| Spawn monsters on the given candidate cells.  Cells are removed as they
 ||| are used, so two monsters never share a position.  IDs are allocated in
-||| spawn order.  Ice monsters, leprechauns and nymphs are usually asleep.
+||| spawn order.  Every monster starts non-running, like the original
+||| `new_monster`, which copies template flags without `ISRUN` and does not
+||| roll a sleep chance.
 public export
 spawnMonsters : Depth -> List Coord -> MonsterId -> Rng
              -> (List Monster, MonsterId, Rng)
@@ -340,16 +338,12 @@ spawnMonsters depth candidates nextId g0 =
            (Just kind, Just c) =>
              let spec = monsterSpec kind
                  (hp, g3) = rollMonsterHp spec g2
-                 sleepChance = if hasAbility UsuallyAsleep kind then 92 else 80
-                 (asleep, g4) = chance sleepChance g3
-                 state : MonsterState
-                 state = if asleep then Asleep else Awake
                  statuses : List Status
                  statuses = if hasAbility MimicObject kind
                                then [MkStatus Mimicking 1]
                                else []
                  m : Monster
-                 m = MkMonster nextId kind c hp hp state statuses
+                 m = MkMonster nextId kind c hp hp Asleep statuses
                  cs' = filter (/= c) cs
-             in go k cs' (nextId + 1) g4 (m :: acc)
+             in go k cs' (nextId + 1) g3 (m :: acc)
            _ => (reverse acc, nextId, g2)

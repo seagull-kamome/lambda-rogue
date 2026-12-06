@@ -1,6 +1,6 @@
 # lambda-rogue 設計書
 
-- Status: Draft 1.73（M5 スライス 61 完了。斜め攻撃の到達判定）
+- Status: Draft 1.74（M5 スライス 62 完了。非追跡生成と攻撃時の runto）
 - Date: 2026-12-03
 - Target: Idris 2 0.8.0 / rc2 backend / termui 0.1.0 / rc2base 0.1.0
 - Reference: Rogue 5.4.4 (Berkeley Rogue) を第一候補とする
@@ -2279,6 +2279,29 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
   閉じたドア、greedy、venus flytrap の 11 チェックを入れた。全体は
   1268 チェックから 1279 チェックになった。
 
+#### M5 スライス 62: 非追跡生成と攻撃時の runto（完了）
+
+- [x] 生成、ポリモーフ、create monster の巻物で現れるモンスターを、原本
+  `new_monster` と同じく非追跡（`Asleep`）で始めるようにした。睡眠確率の
+  ロールと「80%（`UsuallyAsleep` は 92%）」の分岐を削り、`UsuallyAsleep`
+  能力を削除した。aggravate の指輪を着けているときだけ `Chasing` にする。
+- [x] プレイヤーが近接攻撃したモンスターは、命中・外れにかかわらず
+  `Chasing` にし、`Held` を外す。原本 `fight()` はダメージ判定の前に
+  `runto(mp)` を呼び、`runto()` は `ISRUN` を立てて `ISHELD` を消すため。
+- [x] ビーム杖の命中、drain life の生存対象、投擲武器の命中も同じ
+  `runto()` を通す。ビームのセーヴ成功時は lightning / fire / cold だけ
+  追跡状態にし、magic missile は変えない。投擲ポーションは `fight()` を
+  通らないため眠ったままにする。
+- [x] テレポート away の光線で移動したモンスターも `Chasing` にする。
+  原本 `WS_TELAWAY` は位置を変えたあと `ISRUN` を立てる（`ISHELD` は
+  消さない）。
+- [x] テストを追加・更新した。生成した全モンスターが `Asleep` であること、
+  create monster が `Asleep` で現れること、攻撃と外れが `Chasing` に
+  すること、攻撃が `Held` を外すこと、ビーム・投擲武器・drain life が
+  追跡させること、投擲ポーションが眠らせたままにすること、teleport away
+  が `Chasing` にすること、polymorph が `Asleep` のままにすること。
+  全体は 1279 チェックから 1288 チェックになった。
+
 ## 10. リスクと未決事項
 
 ### 10.1 リスク
@@ -2436,7 +2459,7 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
 | D91 | 2026-11-29 | `hold monster` は `Chasing` のモンスターだけを対象にし、1 体なら単数、複数なら複数、0 体なら喪失感のメッセージを出す。1 体以上のときだけ巻物を識別する。 | 原本 `scrolls.c` の `S_HOLD` は `on(*obj, ISRUN)` のモンスターだけを `ISHELD` にし、`ch == 1` なら「the monster freezes」、`ch > 1` なら「the monsters around you freeze」、`ch == 0` なら「you feel a strange sense of loss」を出す。`scr_info[S_HOLD].oi_know` は `ch` が 1 以上のときだけ立つ。従来は全モンスターを対象にし、常に複数メッセージを出して無条件に識別していた。`read` は food detection の識別を既に効果側の `addKnown` に任せていたため、hold monster も同じ扱いに揃えた。 |
 | D92 | 2026-12-01 | トラップ発動時は汎用の「You trigger a …」を出さず、種類ごとの原本文面だけを出す。arrow / dart は命中・死亡時に「You take N damage.」を出さず、固有の命中・死亡文の一方だけを出す。 | 原本 `move.c` の `be_trapped` は `T_ARROW` なら「oh no! An arrow shot you」/「an arrow shoots past you」、`T_DART` なら「a small dart just hit you in the shoulder」/「a small dart whizzes by your ear and vanishes」、`T_BEAR` なら「you are caught in a bear trap」、`T_SLEEP` なら「a strange white mist envelops you and you fall asleep」、`T_RUST` なら「a gush of water hits you on the head」、`T_DOOR` なら「you fell into a trap!」を出す。死亡時は `death('a')` / `death('d')` が「an arrow killed you」「a poisoned dart killed you」を表示する。汎用メッセージと「You take N damage.」は lambda-rogue の追加で、トラップの種類と効果が原本より読み取りやすくなる代わりに忠実性を損なっていた。落とし戸後の「You descend to level N.」と錆の防具リード文は、既存の UI 補助として残す。 |
 | D93 | 2026-12-01 | venus flytrap のホールドは時間制限のある `Held` 状態ではなく `Game.flytrapHold` で保持する。解除は flytrap の死亡、階の移動、flytrap に当たった杖の光線（polymorph / teleport away / cancellation）で行う。拘束中もモンスターのいるマスへは攻撃できる。 | 原本 `fight.c` は flytrap の命中ごとに `player.t_flags |= ISHELD` を立て、`killed()` で解除する。`move.c` は `ISHELD` の間 `ch != 'F'` の移動を拒否するため、プレイヤーは flytrap を攻撃できる。`new_level()` は `ISHELD` を消し、`sticks.c` は beam が flytrap に当たったとき `ISHELD` を消す。従来の `Held 3` は 3 ターンで切れ、flytrap が生きていても拘束が解けてしまうため、ターン経過で減らないフラグに改めた。D77 の「死亡時に `Held` を除去する」部分はこの決定で置き換える。 |
-| D94 | 2026-12-01 | 巻物の `hold monster` が付与するモンスターの `Held` は時間制限なしとし、プレイヤーの攻撃では解けない。解除は `aggravate` やモンスターを起こす杖の光線など `runto()` 相当の経路だけで行う。既に `Held` のモンスターは再詠唱の対象外とする。 | 原本 `scrolls.c` の `S_HOLD` は `ISRUN` のモンスターに `ISHELD` を立てるだけで、`ISHELD` は `misc.c` の `runto()` が消すまで残る。プレイヤーの攻撃は `ISHELD` を消さない。従来の `Held 10` と攻撃時の解除は D60 の簡略化だったが、拘束が 9 行動で切れる点と、攻撃で解ける点が原本と異なっていた。D60 の射程（距離 2 以内）は維持し、持続と解除条件だけを原本に合わせる。 |
+| D94 | 2026-12-01 | 巻物の `hold monster` が付与するモンスターの `Held` は時間制限なしとし、`aggravate` やモンスターを起こす杖の光線など `runto()` 相当の経路で解除する。既に `Held` のモンスターは再詠唱の対象外とする。 | 原本 `scrolls.c` の `S_HOLD` は `ISRUN` のモンスターに `ISHELD` を立てるだけで、`ISHELD` は `runto()` が消すまで残る。従来の `Held 10` は 9 行動で切れたため、持続を原本に合わせた。射程（距離 2 以内）と再詠唱の除外も維持する。攻撃時の解除については D109 で訂正する。 |
 | D95 | 2026-12-01 | 魔法感知・食料感知は対象マスを `explored` にしない。感知状態の間だけ、未探索マスを含めて対象の物品記号を表示する。D80 と D83 の「探索済みマスへの記録」を置き換える。 | 原本の `P_MAGIC` / `S_FOOD` は `--More--` 付きの即時表示で、地形を記憶しない。従来は対象マスを探索済みにしていたため、感知が切れた後も地形と対象マスの存在が地図に残り、原本より情報が多かった。マップ上の記号表示は lambda-rogue の UI 簡略化として残すが、恒久的な地形の開示はやめる。 |
 | D96 | 2026-12-01 | 空腹による失神は `rnd(8) + 4`（4〜11）行動を失う。睡眠・麻痺・失神中は新たな失神判定を振らない。D58 の `Fainted 2` を置き換える。 | 原本 `stomach()` は `no_command += rnd(8) + 4` で失神させ、`no_command` は各行動の冒頭で減るため 4〜11 行動を失う。また同関数は `if (no_command || rnd(5) != 0) return;` で、既に行動不能なら判定自体を振らない。従来の `Fainted 2` は実効 1 行動で、公開資料の持続と合っていなかった。 |
 | D97 | 2026-12-01 | 杖の drain life は、部屋では同じ部屋のモンスター、通路では同じ通路ネットワーク（扉・秘密の扉を含む）のモンスターを対象にする。D78 の「通路では隣接のみ」を置き換える。 | 原本 `drain()` は `mp->t_room == proom` のモンスターを集める。`t_room` は `roomin()` が返す部屋で、通路では `passnum()` が付けた同じ通路番号の領域になる。`passnum()` は扉を通って再帰するため、扉の先の通路も同じ番号になる。lambda-rogue は通路・扉の連結成分を `Core.Passage` で求め、部屋の床で止める。扉の上に立つ場合だけ、原本の `proom` が直前の部屋を指す点が未再現。 |
@@ -2450,3 +2473,5 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
 | D105 | 2026-12-05 | 追跡の 1 歩は 8 近傍を x 昇順・y 昇順で走査し、二乗距離最小のマスを選ぶ。斜めは両側の直交マスが通行可能なときだけ許し、同距離は `rnd(++plcnt)` で選ぶ。 | 原本 `chase.c` の `chase()` は `dist()`（二乗距離）と `diag_ok` を使い、同距離候補を `rnd(++plcnt)` のリザーバー抽選で決める。従来は方向別の優先リストとチェビシェフ距離で、斜めの壁抜けと同距離の固定選択があった。乱数は同距離候補があるときだけ消費し、直進では消費しない。部屋出口経由の経路は別途の簡略化として残す。 |
 | D106 | 2026-12-05 | 視界内の眠っているモンスターは毎ターン `uniform 3` を 1 回消費し、`Mean` なら 0 以外（2/3）、`Greedy` なら常に `Chasing` になる。ステルスと浮遊は mean の起床だけを止め、盲目と視界外はロールを消費しない。 | 原本 `monsters.c` の `wake_monster()` は `!ISRUN && rnd(3) != 0 && ISMEAN && !ISHELD && !R_STEALTH && !ISLEVIT` で mean を起こし、その後に `ISGREED && !ISRUN` で greedy を無条件に起こす。`rnd(3)` は `ISMEAN` より先に評価されるため、mean でない個体もロールを消費する。従来は視界半径内で無条件に起床し、ステルスは半径を半分にしていた。`Mean` を表に追加し、起床確率と乱数消費を原本に合わせた。 |
 | D107 | 2026-12-05 | 近接攻撃は隣接し、かつ斜めなら両側の直交マスが `monsterPassable` のときだけ成立する。壁 corner 越しの斜め攻撃は行わず、空いている直交マスへ回り込む。 | 原本 `chase.c` は `chase()` 内でヒーローのマスにも `diag_ok()` を適用し、偽なら候補にしない。従来は `adjacent`（Chebyshev 1）だけで攻撃していたため、壁 corner 越しに攻撃できた。移動はスライス 59 で `diagOk` を通していたが、攻撃だけが残っていた。 |
+| D108 | 2026-12-06 | 新しく現れるモンスターは、生成・ポリモーフ・create monster のいずれでも `Asleep`（非追跡）で始める。睡眠確率のロールは行わず、`UsuallyAsleep` を廃止する。近接攻撃、ビーム命中、投擲武器命中、drain life は対象を `Chasing` にし、teleport away も `Chasing` にする。 | 原本 `new_monster` は雛形のフラグをコピーし、`ISRUN` を含まない。`fight()` はダメージ判定の前に `runto()` を呼ぶため、外れても攻撃された個体は走り出す。`runto()` は `ISHELD` も消す。従来は 80% を `Asleep`、20% を `Awake` で置き、`Awake` は生成直後から追跡した。また、眠っている非 mean の個体を攻撃しても起きなかった。睡眠確率のロールは原本にない乱数消費でもあった。 |
+| D109 | 2026-12-06 | プレイヤーの攻撃は、命中・外れを問わず対象の `Held` を解除する。投擲武器、ビームの命中、drain life も同様に解除する。D94 の「プレイヤーの攻撃では解けない」を置き換える。 | 原本 `fight.c` は `runto(mp)` をダメージ判定の前に呼び、`chase.c` の `runto()` が `tp->t_flags &= ~ISHELD` を実行する。D94 はこの呼び出しを見落としていた。`WS_TELAWAY` は `ISRUN` を直接立てるだけで `ISHELD` を消さないため、teleport away だけは拘束を残す。 |

@@ -429,6 +429,13 @@ aggravateMonster m =
   , statuses := filter (\s => s.statusKind /= Sleeping
                               && s.statusKind /= Held) m.statuses } m
 
+||| The monster half of the original `runto()`: set `ISRUN` and clear
+||| `ISHELD`, so the target runs after the player even if it was frozen.
+runtoMonster : Monster -> Monster
+runtoMonster m =
+  { state := Chasing
+  , statuses := filter (\s => s.statusKind /= Held) m.statuses } m
+
 tickMonsterStatuses : Monster -> Monster
 tickMonsterStatuses m =
   { statuses := mapMaybe tickOne m.statuses } m
@@ -530,7 +537,8 @@ damageMonster m dmg lead st =
         else let lvl' : Level
                  lvl' = revealMimicAt m.id
                           (updateMonster m.id
-                            (\mm => { hp := hp', statuses := m.statuses } mm)
+                            (\mm => { hp := hp', statuses := m.statuses
+                                    , state := m.state } mm)
                             lvl)
                  g1 : Game
                  g1 = updateCurrentLevel (const lvl') g
@@ -560,7 +568,8 @@ teleportMonster m st =
        Nothing => say WarningMsg MonsterResists st
        Just target =>
          let lvl' : Level
-             lvl' = updateMonster m.id (\mm => { pos := target } mm) lvl
+             lvl' = updateMonster m.id
+                      (\mm => { pos := target, state := Chasing } mm) lvl
              g' : Game
              g' = { rng := rng' }
                     (updateCurrentLevel (const lvl') g)
@@ -611,8 +620,14 @@ createMonsterNear st =
               Just kind =>
                 let spec = monsterSpec kind
                     (hp, g3) = rollMonsterHp spec g2
+                    -- `new_monster` copies the template flags without
+                    -- `ISRUN`; only the aggravate ring starts it running.
+                    state : MonsterState
+                    state = if hasRing RingAggravateMonster g
+                               then Chasing
+                               else Asleep
                     m : Monster
-                    m = MkMonster g.nextMonsterId kind c hp hp Awake []
+                    m = MkMonster g.nextMonsterId kind c hp hp state []
                     lvl' : Level
                     lvl' = { monsters := lvl.monsters ++ [m] } lvl
                     g' : Game
@@ -656,8 +671,17 @@ attackMonster : Monster -> Step -> Step
 attackMonster m st =
   let g = st.game
       (result, rng') = playerAttack g.player m g.rng
+      -- The original `fight()` calls `runto()` before it resolves the
+      -- blow, so even a miss starts the target running and clears its
+      -- hold.
+      mR = runtoMonster m
+      lvl0 = currentLevel g
+      lvlR : Level
+      lvlR = updateMonster m.id (const mR) lvl0
+      g0 : Game
+      g0 = updateCurrentLevel (const lvlR) g
       g1 : Game
-      g1 = { rng := rng' } g
+      g1 = { rng := rng' } g0
       lvl = currentLevel g1
   in case result of
        Miss =>
@@ -666,8 +690,8 @@ attackMonster m st =
                        ({ game := revealMimic m.id g1 } st)))
        Hit dmg =>
          let confuse = hasStatus ConfuseNext g1.player
-             (m', player') = applyConfuseNext m g1.player
-             hp' = m.hp - dmg
+             (m', player') = applyConfuseNext mR g1.player
+             hp' = mR.hp - dmg
              lvl' : Level
              lvl' = updateMonster m.id
                       (\mm => { hp := hp', statuses := m'.statuses } mm) lvl
@@ -1654,18 +1678,9 @@ read iid st =
           in consume (applyScroll k st1)
         _ => say WarningMsg CannotRead st
 
-||| Wake a monster hit by a beam that failed to hurt it.  The original
-||| `runto` sets `ISRUN` and clears `ISHELD`, sending the target after the
-||| player.
-wakeByBeam : MonsterId -> Game -> Game
-wakeByBeam i g =
-  let lvl = currentLevel g
-      lvl' : Level
-      lvl' = updateMonster i
-               (\m => { state := Chasing
-                      , statuses := filter (\s => s.statusKind /= Held)
-                                            m.statuses } m) lvl
-  in updateCurrentLevel (const lvl') g
+||| Send the monster after the player, like the original `runto()`.
+runto : MonsterId -> Game -> Game
+runto i g = updateCurrentLevel (updateMonster i runtoMonster) g
 
 ||| A beam wand gives its target a magic saving throw before any damage is
 ||| rolled.  On a successful save the beam passes by; lightning, fire and
@@ -1682,7 +1697,7 @@ beamDamage savedMsg wakes reflects n sides lead dir st =
           g1 = { rng := rng1 } st.game
       in if saved
             then let g2 : Game
-                     g2 = if wakes then wakeByBeam m.id g1 else g1
+                     g2 = if wakes then runto m.id g1 else g1
                  in say ItemMsg (savedMsg m.kind) ({ game := g2 } st)
             else if reflects && m.kind == Dragon
                     then say ItemMsg FlameBouncesOffDragon
@@ -1690,7 +1705,8 @@ beamDamage savedMsg wakes reflects n sides lead dir st =
                     else let (dmg, rng2) = roll n sides rng1
                              g : Game
                              g = { rng := rng2 } g1
-                         in damageMonster m dmg lead ({ game := g } st)
+                         in damageMonster (runtoMonster m) dmg lead
+                              ({ game := g } st)
 
 ||| The original `drain()` reaches every monster in the hero's room.
 ||| When the hero is in a passage it reaches the monsters in the same
@@ -1741,12 +1757,20 @@ applyWand WandPolymorph dir st =
                         (updateCurrentLevel (const lvl') st.game)
                  g : Game
                  g = releaseFlytrapBeam m g0
+                 -- `new_monster` starts the new form non-running unless the
+                 -- player wears the aggravate ring, which calls `runto()`.
+                 gAggr : Game
+                 gAggr = if hasRing RingAggravateMonster g
+                            then updateCurrentLevel
+                                   (updateMonster m.id
+                                     (\mm => { state := Chasing } mm)) g
+                            else g
                  -- The original identifies the wand only when the player
                  -- can see the monster that changed.
                  g' : Game
-                 g' = if monsterVisible g m'
-                         then addKnown (Wand WandPolymorph) g
-                         else g
+                 g' = if monsterVisible gAggr m'
+                         then addKnown (Wand WandPolymorph) gAggr
+                         else gAggr
              in say ItemMsg
                   (MonsterPolymorphs m.kind kind)
                   ({ game := g' } st)
@@ -1789,7 +1813,8 @@ applyWand WandDrainLife _ st =
                 st0 = { game := g' } st
             in if each <= 0
                   then st0
-                  else foldl (\s, m => damageMonster m each DrainLife s)
+                  else foldl (\s, m => damageMonster (runtoMonster m) each
+                                                     DrainLife s)
                              st0 monsters
 applyWand WandNothing dir st =
   say ItemMsg NothingHappens st
@@ -1930,7 +1955,12 @@ throwItem iid dir st =
                                                   else (m, g0.player))
                             g1 : Game
                             g1 = { rng := rng', player := player' } g0
-                            stHit = damageMonster m' dmg
+                            -- `fight()` also serves thrown weapons, so a
+                            -- weapon hit runs the target; a potion does not
+                            -- go through `fight()`.
+                            mEff : Monster
+                            mEff = if isWeapon then runtoMonster m' else m'
+                            stHit = damageMonster mEff dmg
                                       ThrownItem ({ game := g1 } base)
                         in consume (if armed
                                        then say ItemMsg
