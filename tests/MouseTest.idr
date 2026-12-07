@@ -300,7 +300,7 @@ run = do
        Nothing => False)
   check "the hover description names a visible item"
     (case describeCell sampleGame (MkCoord 7 5) of
-       Just text => contains "food ration" text
+       Just text => contains "some food" text
        Nothing => False)
   check "unexplored cells have no description"
     (isNothing (describeCell sampleGame (MkCoord 0 0)))

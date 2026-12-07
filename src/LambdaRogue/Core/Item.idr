@@ -581,7 +581,7 @@ public export
 itemDisplayName : List ItemKind -> Item -> String
 itemDisplayName known i =
   if itemKnown known i
-     then itemName i.kind ++ nameSuffix i
+     then itemDisplayLabel i.kind ++ nameSuffix i
      else itemAppearance i.kind
 
 ||| The run-aware variant used by the game and the UI.  It consults the
@@ -590,7 +590,7 @@ public export
 itemDisplayNameIn : Game -> Item -> String
 itemDisplayNameIn g i =
   if itemKnown g.knownKinds i
-     then itemName i.kind ++ nameSuffix i
+     then itemDisplayLabel i.kind ++ nameSuffix i
      else appearanceOf g i.kind
 
 ||| A longer description for the inventory panel.

@@ -964,6 +964,16 @@ public export
 Show ItemKind where
   show = itemName
 
+||| The label shown to the player.  Rogue 5.4.4 calls the food ration
+||| "some food" and the slime mold "slime-mold".  These display labels are
+||| deliberately separate from `itemName`, which stays the stable name used
+||| by saves, replays and `gameDigest`.
+public export
+itemDisplayLabel : ItemKind -> String
+itemDisplayLabel (Food FoodRation) = "some food"
+itemDisplayLabel (Food SlimeMold) = "slime-mold"
+itemDisplayLabel k = itemName k
+
 ||| The appearance shown before a potion has been identified.  The M3
 ||| slice uses a fixed colour per potion kind; per-run randomisation is a
 ||| presentation-fidelity item for M4.
@@ -1045,7 +1055,7 @@ itemAppearance (Potion p) = potionAppearance p
 itemAppearance (Scroll s) = scrollAppearance s
 itemAppearance (Wand w) = wandAppearance w
 itemAppearance (Ring r) = ringAppearance r
-itemAppearance k = itemName k
+itemAppearance k = itemDisplayLabel k
 
 public export
 data ItemLocation

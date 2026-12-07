@@ -188,6 +188,12 @@ run = do
   check "all item kinds round-trip"
     (not (null allItemKinds)
      && all (\k => itemKindFromText (itemKindText k) == Just k) allItemKinds)
+  check "food keeps its stable persistence names"
+    (itemKindText (Food FoodRation) == "food ration"
+     && itemKindText (Food SlimeMold) == "slime mold")
+  check "food display labels are separate from persistence names"
+    (itemDisplayLabel (Food FoodRation) == "some food"
+     && itemDisplayLabel (Food SlimeMold) == "slime-mold")
   check "an unknown item is rejected"
     (isNothing (itemKindFromText "wand of fireworks"))
   check "all trap kinds round-trip"

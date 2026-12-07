@@ -304,7 +304,7 @@ itemTests = do
                 _ => False
        _ => False)
   check "pick up adds a message"
-    (hasMessage "You pick up the food ration." outPick)
+    (hasMessage "You pick up some food." outPick)
 
   let outEmptyPick = step PickUp g0
   check "pick up on an empty floor does not consume a turn"

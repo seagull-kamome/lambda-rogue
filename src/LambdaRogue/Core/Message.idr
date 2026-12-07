@@ -315,6 +315,15 @@ causeArg Starved = "starved"
 causeArg Drained = "drained"
 causeArg (OtherDeath text) = "other:" ++ text
 
+||| Item labels that already carry a determiner ("some food") must not be
+||| prefixed with another "the".  Every other label is a singular count
+||| noun, so it takes the definite article in these sentences.
+theItem : String -> String
+theItem name =
+  case unpack name of
+    ('s' :: 'o' :: 'm' :: 'e' :: ' ' :: _) => name
+    _ => "the " ++ name
+
 public export
 msgEn : Msg -> String
 msgEn (TakeDamage dmg) = "You take " ++ show dmg ++ " damage."
@@ -391,7 +400,7 @@ msgEn (NotOnStairs dir) =
 msgEn NothingHere = "There is nothing here to pick up."
 msgEn (PickUpGold n) = "You pick up " ++ show n ++ " gold."
 msgEn PickUpAmulet = "You pick up the Amulet of Yendor!"
-msgEn (PickUpItem name) = "You pick up the " ++ name ++ "."
+msgEn (PickUpItem name) = "You pick up " ++ theItem name ++ "."
 msgEn PackFull = "Your pack is full."
 msgEn FeelBetter = "You feel better."
 msgEn FeelMuchBetter = "You feel much better."
@@ -415,7 +424,7 @@ msgEn Float = "You float gently into the air."
 msgEn MoreExperienced = "You feel more experienced."
 msgEn NoSuchItem = "You do not have that item."
 msgEn CannotQuaff = "You cannot quaff that."
-msgEn (QuaffItem name) = "You quaff the " ++ name ++ "."
+msgEn (QuaffItem name) = "You quaff " ++ theItem name ++ "."
 msgEn CannotEat = "You cannot eat that."
 msgEn EatFood = "yum, that tasted good"
 msgEn EatFoodTrippy = "oh, wow, that tasted good"
@@ -425,7 +434,7 @@ msgEn EatSlimeMold = "my, that was a yummy slime-mold"
 msgEn AlreadyWearingRing = "You are already wearing that ring."
 msgEn FingersFull = "Your fingers are already full."
 msgEn CannotPutOn = "You cannot put that on."
-msgEn (IdentifyItem name) = "You identify the " ++ name ++ "."
+msgEn (IdentifyItem name) = "You identify " ++ theItem name ++ "."
 msgEn (NoUnidentified what) =
   "You have no unidentified " ++ what ++ "."
 msgEn HandsGlowRed = "Your hands begin to glow red."
@@ -446,7 +455,7 @@ msgEn SurgeOfRelief = "You feel a surge of relief."
 msgEn GrowlEverywhere = "You hear a growl from every direction."
 msgEn (ArmorFeelsProtected name) = "Your " ++ name ++ " feels protected."
 msgEn CannotRead = "You cannot read that."
-msgEn (ReadScroll name) = "You read the " ++ name ++ "."
+msgEn (ReadScroll name) = "You read " ++ theItem name ++ "."
 msgEn BeamFizzles = "The beam fizzles."
 msgEn WandFloodsLight = "The wand floods the room with light."
 msgEn FadeOutOfSight = "You fade out of sight."
@@ -465,30 +474,30 @@ msgEn NothingHappens = "Nothing happens."
 msgEn (MonsterOrdinary kind) =
   "The " ++ monsterName kind ++ " looks ordinary again."
 msgEn WandSputters = "The wand sputters."
-msgEn (ZapWand name) = "You zap the " ++ name ++ "."
+msgEn (ZapWand name) = "You zap " ++ theItem name ++ "."
 msgEn CannotZap = "You cannot zap that."
 msgEn TakeOffBeforeThrowing = "Take it off before throwing it."
 msgEn (ThrowItem name shatters) =
-  "You throw the " ++ name ++ (if shatters then ". It shatters." else ".")
+  "You throw " ++ theItem name ++ (if shatters then ". It shatters." else ".")
 msgEn AlreadyWielding = "You are already wielding that."
 msgEn WeaponWelded = "Your weapon is welded to your hand!"
 msgEn (WeaponWeldsToHand name) =
   "You feel the " ++ name ++ " weld itself to your hand!"
-msgEn (WieldItem name) = "You wield the " ++ name ++ "."
+msgEn (WieldItem name) = "You wield " ++ theItem name ++ "."
 msgEn CannotWield = "You cannot wield that."
 msgEn RingTightens = "The ring tightens around your finger!"
-msgEn (PutOnRing name) = "You put on the " ++ name ++ "."
+msgEn (PutOnRing name) = "You put on " ++ theItem name ++ "."
 msgEn AlreadyWearingArmor = "You are already wearing that."
 msgEn (ArmorTightens name) =
   "You feel the " ++ name ++ " tighten around you!"
-msgEn (WearArmor name) = "You wear the " ++ name ++ "."
+msgEn (WearArmor name) = "You wear " ++ theItem name ++ "."
 msgEn CannotWear = "You cannot wear that."
 msgEn CannotRemoveCursedArmor = "You cannot remove the cursed armor!"
 msgEn CannotRemoveCursedRing = "You cannot remove the cursed ring!"
-msgEn (TakeOffItem name) = "You take off the " ++ name ++ "."
+msgEn (TakeOffItem name) = "You take off " ++ theItem name ++ "."
 msgEn NotWearingThat = "You are not wearing that."
 msgEn CannotLetGoCursed = "You cannot let go of the cursed item!"
-msgEn (DropItem name) = "You drop the " ++ name ++ "."
+msgEn (DropItem name) = "You drop " ++ theItem name ++ "."
 msgEn (MonsterFindsNoGold kind) =
   "The " ++ monsterName kind ++ " finds no gold to steal."
 msgEn (MonsterSnatchesGold kind n) =

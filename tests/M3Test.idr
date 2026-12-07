@@ -507,6 +507,11 @@ equipmentTests = do
   check "gold and the amulet are always known"
     (itemKnown [] (MkItem 141 Gold InPack 1 0 False 0 False)
      && itemKnown [] (MkItem 142 Amulet InPack 1 0 False 0 False))
+  check "food uses the original display labels"
+    (itemDisplayName [] (food 143) == "some food"
+     && itemDisplayNameIn base
+          (MkItem 144 (Food SlimeMold) InPack 1 0 False 0 False)
+          == "slime-mold")
 
 
 amuletTests : IO ()

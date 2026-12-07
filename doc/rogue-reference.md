@@ -1,6 +1,6 @@
 # Rogue 5.4.4 リファレンス
 
-- Status: Draft 1.25（M5 スライス 65 のドア上の追跡経路を反映）
+- Status: Draft 1.26（M5 スライス 66 の食料表示名を反映）
 - Date: 2026-12-07
 - Target: Rogue 5.4.4 (Berkeley Rogue)
 - 目的: lambda-rogue の忠実性の基準を、再現可能な公開データと実装の対応で固定する。
@@ -780,9 +780,11 @@ M5 までに解消した項目は削除し、現在残っている差分だけ�
 3. **群れ** — 5.4.4 の群れ生成（同じ種類の集団）は未実装。1 体ずつ生成する。
 4. **部屋・アイテム密度** — 部屋サイズ、モンスター数、アイテム数、金塊数は
    公開データがないため M4 の暫定密度である。
-5. **食料の表示名** — 原本は food ration を「some food」、slime mold を
-   「slime-mold」と表示する。lambda-rogue はアイテム名として
-   「food ration」「slime mold」を使う。
+5. **食料の表示名** — food ration は `some food`、slime mold は
+   `slime-mold` と表示する（**確定**、原本の表示名）。lambda-rogue は
+   表示名を `itemDisplayLabel` に置き、床・持ち物・ツールチップに使う。
+   セーブの `kind`、リプレイ、`gameDigest` は安定名 `food ration` /
+   `slime mold` のままで、表示名とは分離している。
 6. **未識別名** — ポーションの色、巻物の題名、杖・指輪の外見はランごとに
    シャッフルする。原本の外見リストと完全一致するかは未確認。
 7. **秘密ドアの確率** — 原本 `door()` の

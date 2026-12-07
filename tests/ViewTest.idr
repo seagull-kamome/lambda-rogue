@@ -117,7 +117,7 @@ run = do
   check "inventory mode shows the pack title"
     (any (\l => contains "Inventory  1/23" l) invLines)
   check "inventory mode lists the item"
-    (any (\l => contains "a   food ration" l) invLines)
+    (any (\l => contains "a   some food" l) invLines)
   check "inventory mode keeps the status line"
     (case reverse invLines of
        (l :: _) => contains "Dlvl 1" l
@@ -135,8 +135,8 @@ run = do
       mMany = { inventoryOpen := True } (initModel c80 gMany)
   manyLines <- renderLines 80 24 mMany
   check "the classic inventory shows all 23 pack slots"
-    (any (\l => contains "a   food ration" l) manyLines
-     && any (\l => contains "w   food ration" l) manyLines)
+    (any (\l => contains "a   some food" l) manyLines
+     && any (\l => contains "w   some food" l) manyLines)
 
   let ringItem = MkItem 20 (Ring RingProtection) InPack 1 2 False 0 False
       wandItem = MkItem 21 (Wand WandLight) InPack 1 0 False 5 False
