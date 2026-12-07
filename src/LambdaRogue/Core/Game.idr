@@ -2191,48 +2191,69 @@ stepToward g from to =
         then (Nothing, snd result)
         else (Just (fst result), snd result)
 
+isDoorAt : Level -> Coord -> Bool
+isDoorAt lvl c =
+  case tileAt lvl.tiles c of
+    Just (Door _) => True
+    _ => False
+
 ||| The doors on a room's one-cell boundary.  The original `room` keeps
 ||| `r_exit` in the order doors were dug along the connectivity graph;
 ||| lambda-rogue recovers them from the finished map in row-major order,
 ||| which makes the tie order deterministic.
 roomExits : Level -> Room -> List Coord
 roomExits lvl r =
-  filter isDoor
+  filter (isDoorAt lvl)
     [ MkCoord x y
     | y <- range (r.y - 1) (r.y + r.h)
     , x <- range (r.x - 1) (r.x + r.w)
     , x == r.x - 1 || x == r.x + r.w
       || y == r.y - 1 || y == r.y + r.h
     ]
+
+||| The doors that terminate the passage network containing `from`.
+passageExits : Level -> Coord -> List Coord
+passageExits lvl from = filter (isDoorAt lvl) (passageCells lvl from)
+
+||| The nearest coordinate in the list, keeping the earlier one on a tie.
+nearestTo : Coord -> List Coord -> Maybe Coord
+nearestTo to cs = go Nothing cs
   where
-    isDoor : Coord -> Bool
-    isDoor c = case tileAt lvl.tiles c of
-                    Just (Door _) => True
-                    _ => False
+    go : Maybe Coord -> List Coord -> Maybe Coord
+    go best [] = best
+    go Nothing (c :: rest) = go (Just c) rest
+    go (Just b) (c :: rest) =
+      if distanceSquared c to < distanceSquared b to
+         then go (Just c) rest
+         else go (Just b) rest
 
 ||| Rogue 5.4.4 sends a chaser to the exit of its own room when the
 ||| target is in another room, picking the exit with the smallest squared
 ||| distance to the target.  The original compares with strict `<`, so the
 ||| earliest exit wins ties; `roomExits` fixes that order as row-major.
-||| A corridor or door cell has no room here, so it keeps chasing the
-||| target directly; that corridor/door routing is still simplified.
+||| A chaser standing on a door follows the passage network to the exit
+||| nearest its target.  If that exit is the door it is standing on, it
+||| closes in directly.  A target on a door or corridor is still chased
+||| directly, because lambda-rogue does not track the player's previous
+||| room.
 chaseGoal : Level -> Coord -> Coord -> Coord
 chaseGoal lvl from to =
-  case (roomAt lvl from, roomAt lvl to) of
+  let nearestExit : List Coord -> Coord
+      nearestExit exits =
+        case nearestTo to exits of
+          Nothing => to
+          Just e => e
+  in case (roomAt lvl from, roomAt lvl to) of
     (Just rer, Just ree) =>
       if rer == ree
          then to
-         else let exits = roomExits lvl rer
-                  pick : Coord -> Int32 -> List Coord -> Coord
-                  pick best _ [] = best
-                  pick best bestD (c :: cs) =
-                    let d = distanceSquared c to
-                    in if d < bestD
-                          then pick c d cs
-                          else pick best bestD cs
-              in case exits of
-                   [] => to
-                   e :: es => pick e (distanceSquared e to) es
+         else nearestExit (roomExits lvl rer)
+    (Nothing, Just _) =>
+      if isDoorAt lvl from
+         then case nearestTo to (passageExits lvl from) of
+                Nothing => to
+                Just e => if e == from then to else e
+         else to
     _ => to
 
 stealGold : Monster -> Step -> Step

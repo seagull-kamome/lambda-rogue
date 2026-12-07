@@ -128,3 +128,18 @@ run = do
   let corridor = stepWithSeed 0 (chaseGame (MkCoord 40 5) (MkCoord 26 5))
   check "a corridor chaser keeps chasing directly"
     (movedTo (MkCoord 27 5) corridor)
+
+  let doorRouteGame =
+        setTileAt (MkCoord 29 5) (Door Open)
+          (setTileAt (MkCoord 23 6) Corridor
+            (setTileAt (MkCoord 22 6) Corridor
+              (chaseGame (MkCoord 35 8) (MkCoord 22 5))))
+      doorRoute = stepWithSeed 0 doorRouteGame
+  check "a chaser on a door follows the passage to its far exit"
+    (movedTo (MkCoord 23 5) doorRoute)
+  check "the passage exit overrides the direct diagonal step"
+    (not (movedTo (MkCoord 23 6) doorRoute))
+
+  let onlyDoor = stepWithSeed 0 (chaseGame (MkCoord 5 5) (MkCoord 22 5))
+  check "a door chaser with no other exit closes in directly"
+    (movedTo (MkCoord 21 5) onlyDoor)
