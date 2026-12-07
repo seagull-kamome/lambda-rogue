@@ -2191,6 +2191,50 @@ stepToward g from to =
         then (Nothing, snd result)
         else (Just (fst result), snd result)
 
+||| The doors on a room's one-cell boundary.  The original `room` keeps
+||| `r_exit` in the order doors were dug along the connectivity graph;
+||| lambda-rogue recovers them from the finished map in row-major order,
+||| which makes the tie order deterministic.
+roomExits : Level -> Room -> List Coord
+roomExits lvl r =
+  filter isDoor
+    [ MkCoord x y
+    | y <- range (r.y - 1) (r.y + r.h)
+    , x <- range (r.x - 1) (r.x + r.w)
+    , x == r.x - 1 || x == r.x + r.w
+      || y == r.y - 1 || y == r.y + r.h
+    ]
+  where
+    isDoor : Coord -> Bool
+    isDoor c = case tileAt lvl.tiles c of
+                    Just (Door _) => True
+                    _ => False
+
+||| Rogue 5.4.4 sends a chaser to the exit of its own room when the
+||| target is in another room, picking the exit with the smallest squared
+||| distance to the target.  The original compares with strict `<`, so the
+||| earliest exit wins ties; `roomExits` fixes that order as row-major.
+||| A corridor or door cell has no room here, so it keeps chasing the
+||| target directly; that corridor/door routing is still simplified.
+chaseGoal : Level -> Coord -> Coord -> Coord
+chaseGoal lvl from to =
+  case (roomAt lvl from, roomAt lvl to) of
+    (Just rer, Just ree) =>
+      if rer == ree
+         then to
+         else let exits = roomExits lvl rer
+                  pick : Coord -> Int32 -> List Coord -> Coord
+                  pick best _ [] = best
+                  pick best bestD (c :: cs) =
+                    let d = distanceSquared c to
+                    in if d < bestD
+                          then pick c d cs
+                          else pick best bestD cs
+              in case exits of
+                   [] => to
+                   e :: es => pick e (distanceSquared e to) es
+    _ => to
+
 stealGold : Monster -> Step -> Step
 stealGold m st =
   let g = st.game
@@ -2452,7 +2496,9 @@ chase : Monster -> Step -> Step
 chase m st =
   if canStrike st.game m.pos st.game.player.pos
      then monsterStrike m st
-     else let (target, rng') = stepToward st.game m.pos st.game.player.pos
+     else let (target, rng') =
+                   stepToward st.game m.pos
+                     (chaseGoal (currentLevel st.game) m.pos st.game.player.pos)
               st1 : Step
               st1 = { game := { rng := rng' } st.game } st
           in case target of
@@ -2557,7 +2603,9 @@ greedyAct m st =
             Just c =>
               if c == m.pos
                  then pickUpGold m st
-                 else let (target, rng') = stepToward st.game m.pos c
+                 else let (target, rng') =
+                            stepToward st.game m.pos
+                              (chaseGoal (currentLevel st.game) m.pos c)
                           st1 : Step
                           st1 = { game := { rng := rng' } st.game } st
                       in case target of

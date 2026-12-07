@@ -36,16 +36,6 @@ fi
 IDRIS2="${IDRIS2:-idris2-rc2}"
 CG="${IDRIS2_CG:-rc2}"
 
-# Clang 19 diagnoses the rc2 backend's generated `if ((a == b))` as
-# `-Wparentheses-equality`, and the backend passes `-Werror` unconditionally.
-# The parenthesised comparison comes from linked library code (for example
-# Prelude's pair `Ord` instance), not from lambda-rogue.  Disable just that
-# warning when the selected C compiler is Clang.
-cc_bin="${IDRIS2_CC:-${CC:-cc}}"
-if "$cc_bin" --version 2>/dev/null | grep -qi clang; then
-  export IDRIS2_CFLAGS="${IDRIS2_CFLAGS:-} -Wno-parentheses-equality"
-fi
-
 # The test package has one source root; this symlink exposes the library
 # modules to it without duplicating the sources.
 ln -sfn ../src/LambdaRogue tests/LambdaRogue

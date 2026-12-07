@@ -106,3 +106,25 @@ run = do
       kept = stepWithSeed keepSeed detourGame
   check "the tie-break roll can keep the first candidate"
     (movedTo (MkCoord 3 4) kept)
+
+  let routed = stepWithSeed 0 (chaseGame (MkCoord 32 8) (MkCoord 18 5))
+  check "a chaser in another room heads for its room exit"
+    (movedTo (MkCoord 19 5) routed)
+  check "the room exit overrides the direct chase step"
+    (not (movedTo (MkCoord 19 6) routed))
+
+  let nearest = stepWithSeed 0
+                  (setTileAt (MkCoord 22 9) (Door Closed)
+                     (chaseGame (MkCoord 32 8) (MkCoord 18 9)))
+  check "the nearest room exit wins"
+    (movedTo (MkCoord 19 9) nearest)
+
+  let exitTie = stepWithSeed 0
+                  (setTileAt (MkCoord 22 9) (Door Closed)
+                     (chaseGame (MkCoord 32 7) (MkCoord 18 9)))
+  check "equal-distance exits keep row-major order"
+    (movedTo (MkCoord 19 8) exitTie)
+
+  let corridor = stepWithSeed 0 (chaseGame (MkCoord 40 5) (MkCoord 26 5))
+  check "a corridor chaser keeps chasing directly"
+    (movedTo (MkCoord 27 5) corridor)

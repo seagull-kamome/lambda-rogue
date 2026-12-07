@@ -753,9 +753,10 @@ Core の step 経路と乱数消費順序は変えていない。
   現在の履歴は小さく、描画ループには入らない。リプレイ保存は
   終了時に 1 ファイルを書くだけで、ターンごとの I/O はない。
 - 1 階層の生成は 4.95 ms。§17 の 4.20 ms と同程度で、生成経路は不変。
-- `verify.sh` は Clang 19 の `-Wparentheses-equality` を避けるため、
-  Clang 検出時に `IDRIS2_CFLAGS="-Wno-parentheses-equality"` を付ける。
-  これはビルド時だけで、実行時の性能には影響しない。
+- `verify.sh` は当時、Clang 19 の `-Wparentheses-equality` を避けるため、
+  Clang 検出時に `IDRIS2_CFLAGS="-Wno-parentheses-equality"` を付けていた。
+  現在は警告が出ないため撤去済み（D111）。ビルド時の設定で、実行時の
+  性能には影響しない。
 
 ## 19. M4 スライス 11 追測（2026-11-04）
 
