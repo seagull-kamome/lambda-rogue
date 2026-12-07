@@ -2,13 +2,13 @@
 
 **English** | [日本語](README.ja.md)
 
-A terminal roguelike that reimplements the gameplay of Rogue 5.4.4 as a
-clean-room project in Idris 2 with the rc2 backend. The game's truth lives in
+A terminal roguelike that reimplements the gameplay of Rogue 5.4.4 in
+Idris 2 with the rc2 backend. The game's truth lives in
 a pure Core; presentation, input and effects are modernised with
 [termui](https://github.com/stefan-hoeck/idris2-termui).
 
 - The classic 26 levels, the Amulet of Yendor and the climb back, and permadeath.
-- Monster, item and probability tables based on Rogue 5.4.4's public data.
+- Monster, item and probability tables based on Rogue 5.4.4's data.
 - Deterministic RNG and replays. The same seed and command sequence produce
   the same result.
 - An 80x24 classic layout and a 120x40 (or larger) wide layout.
@@ -23,8 +23,9 @@ a pure Core; presentation, input and effects are modernised with
   `--no-animation`.
 - Every feature is reachable from the keyboard alone.
 
-> This project does not copy Rogue 5.4.4's source code. It is reimplemented
-> from public specifications, data tables and observed behaviour. See
+> This project does not copy Rogue 5.4.4's C source code. The game logic is
+> reimplemented independently in Idris 2; the original source is consulted to
+> confirm behaviour and data tables. See
 > [`doc/rogue-reference.md`](doc/rogue-reference.md) for details.
 
 ![Gameplay](doc/demo.gif)
