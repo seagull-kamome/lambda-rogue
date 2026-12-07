@@ -174,23 +174,26 @@ removeCoords cs removed =
 walkableAt : Grid -> Coord -> Bool
 walkableAt g c = maybe False walkable (tileAt g c)
 
-||| Turn a fraction of the ordinary doors into secret doors.  A secret
-||| door looks like rock to the player until `Search` reveals it as a
-||| closed door.  Doors are visited in row-major order so the RNG draw
-||| order is stable.
-secretDoorPercent : Int32
-secretDoorPercent = 15
-
-concealDoors : Grid -> Rng -> (Grid, Rng)
-concealDoors g0 rng0 =
+||| Turn ordinary doors into secret doors with the 5.4.4 `door()` rule.
+||| The original rolls `rnd(10)` for every door; when `rnd(10) + 1 <
+||| level` it rolls `rnd(5)` and makes the door secret on a zero.  A
+||| secret door looks like rock to the player until `Search` reveals it
+||| as a closed door.  lambda-rogue visits the finished doors in row-major
+||| order rather than door-construction order, so the draw order differs
+||| while the probability does not.
+concealDoors : Depth -> Grid -> Rng -> (Grid, Rng)
+concealDoors depth g0 rng0 =
   let doors = [MkCoord x y | y <- range 0 21, x <- range 0 79,
                              tileAt g0 (MkCoord x y) == Just (Door Closed)]
       conceal : (Grid, Rng) -> Coord -> (Grid, Rng)
       conceal (g, rng) c =
-        let (secret, rng') = chance secretDoorPercent rng
-        in if secret
-              then (setTile c (Door Secret) g, rng')
-              else (g, rng')
+        let (depthRoll, rng1) = uniform 10 rng
+        in if depthRoll + 1 < cast depth
+              then let (secretRoll, rng2) = uniform 5 rng1
+                   in if secretRoll == 0
+                         then (setTile c (Door Secret) g, rng2)
+                         else (g, rng2)
+              else (g, rng1)
   in foldl conceal (g0, rng0) doors
 
 public export
@@ -324,7 +327,7 @@ generateLevelWithFood depth nextMonster nextItem noFood g0 =
       occupied2 = occupied1 ++ amuletCells ++ map itemPos items
       trapCandidates = removeCoords (allWalkableCells grid4) occupied2
       (traps, g7) = spawnTraps depth trapCandidates g6
-      (grid5, g8) = concealDoors grid4 g7
+      (grid5, g8) = concealDoors depth grid4 g7
       downStairs = if depth < 26 then Just downPos else Nothing
       level : Level
       level = MkLevel depth grid5 empty rooms monsters traps

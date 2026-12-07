@@ -55,7 +55,7 @@ idris2-rc2 --codegen rc2 --build lambda-rogue.ipkg
 ./verify.sh
 ```
 
-クリーンビルド、全テスト（1293 チェック）、PTY 上での起動・描画・終了を
+クリーンビルド、全テスト（1295 チェック）、PTY 上での起動・描画・終了を
 順に実行します。テストデータは `build/verify-data` に隔離され、
 実際のセーブ・戦績・設定には触れません。
 

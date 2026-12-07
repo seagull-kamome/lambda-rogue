@@ -280,6 +280,20 @@ run = do
                  || length gl.level.traps <= 1 + cast (d `div` 4)) generated
   check "the generator places secret doors"
     (any (\(_, gl) => countTile (Door Secret) gl.level.tiles > 0) generated)
+  check "depth 1 never places secret doors"
+    (all (\seed => countTile (Door Secret)
+                     (generateLevel 1 1 1 (fromSeed seed)).level.tiles == 0)
+         [0 .. 19])
+  let shallowSecrets =
+        foldl (\acc, seed => acc + countTile (Door Secret)
+                   (generateLevel 2 1 1 (fromSeed seed)).level.tiles) 0
+              [0 .. 19]
+      deepSecrets =
+        foldl (\acc, seed => acc + countTile (Door Secret)
+                   (generateLevel 26 1 1 (fromSeed seed)).level.tiles) 0
+              [0 .. 19]
+  check "deeper levels hide more secret doors"
+    (deepSecrets > shallowSecrets)
   checkAll "secret doors look like walls to movement"
     (\(_, gl) =>
       all (\c => not (tileAt gl.level.tiles c == Just (Door Secret)
