@@ -411,6 +411,9 @@ validGame g =
   && g.vfHits >= 0
   && g.depth >= 1 && g.depth <= 26
   && length g.messages <= 200
+  && (case g.previousRoom of
+        Nothing => True
+        Just r => elem r (currentLevel g).rooms)
   && validPlayer g
   && validLevels g
   && validItems g
@@ -430,6 +433,7 @@ gameToJSON g =
     , ("noFood", jsonInt g.noFood)
     , ("vfHits", jsonInt g.vfHits)
     , ("flytrapHold", JBoolean g.flytrapHold)
+    , ("previousRoom", maybe JNull roomToJSON g.previousRoom)
     , ("player", playerToJSON g.player)
     , ("levels", JArray (map levelToJSON g.levels))
     , ("items", JArray (map itemToJSON g.items))
@@ -472,6 +476,10 @@ gameFromJSON j = do
   flytrapHold <- case field "flytrapHold" j of
                    Nothing => pure False
                    Just v => asBool v
+  previousRoom <- case field "previousRoom" j of
+                    Nothing => pure Nothing
+                    Just JNull => pure Nothing
+                    Just v => map Just (roomFromJSON v)
   player <- field "player" j >>= playerFromJSON
   levels <- field "levels" j >>= arrayOf levelFromJSON
   items <- field "items" j >>= arrayOf itemFromJSON
@@ -486,7 +494,7 @@ gameFromJSON j = do
   over <- field "over" j >>= maybeGameOverFromJSON
   visible <- field "visible" j >>= asString >>= fromHex
   let g = MkGame seed rng turn quietTurns depth noFood vfHits
-                  flytrapHold
+                  flytrapHold previousRoom
                   player levels items foundItems
                   nextMonsterId nextItemId knownKinds appearances
                   messages over visible

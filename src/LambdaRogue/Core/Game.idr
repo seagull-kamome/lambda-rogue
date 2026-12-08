@@ -393,6 +393,23 @@ roomAt lvl (MkCoord x y) =
   find (\r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h)
        lvl.rooms
 
+||| Remember the room the player is standing in, keeping the last one when
+||| they step into a corridor or onto a door.  The original `proom` works
+||| the same way: `enter_room` updates it, but leaving a room does not
+||| clear it.  Level changes reset it first so a room from the old floor
+||| cannot leak into the new one.
+rememberRoom : Game -> Game
+rememberRoom g =
+  case roomAt (currentLevel g) g.player.pos of
+    Just r => { previousRoom := Just r } g
+    Nothing => g
+
+isDoorAt : Level -> Coord -> Bool
+isDoorAt lvl c =
+  case tileAt lvl.tiles c of
+    Just (Door _) => True
+    _ => False
+
 ||| A wand of light maps only the room the player is standing in, including
 ||| its wall border.  In a corridor there is no room to light.
 revealRoom : Game -> Game
@@ -877,7 +894,7 @@ teleportPlayer st =
          let player' : Player
              player' = { pos := target } g.player
              g' : Game
-             g' = { rng := rng', player := player' } g
+             g' = rememberRoom ({ rng := rng', player := player' } g)
          in say SystemMsg (Teleported target)
               ({ game := g' } st)
 
@@ -896,9 +913,10 @@ descendLevel st =
                     g' = { depth := g.depth + 1
                          , levels := existing :: rest
                          , player := player'
+                         , previousRoom := Nothing
                          } g
                     g'' : Game
-                    g'' = clearPlayerHold g'
+                    g'' = rememberRoom (clearPlayerHold g')
                 in event (LevelChanged g''.depth)
                      (consume (say SystemMsg
                        (DescendLevel g''.depth)
@@ -918,9 +936,10 @@ descendLevel st =
                          , nextMonsterId := gen.nextMonsterId
                          , nextItemId := gen.nextItemId
                          , player := player'
+                         , previousRoom := Nothing
                          } g
                     g'' : Game
-                    g'' = clearPlayerHold g'
+                    g'' = rememberRoom (clearPlayerHold g')
                 in event (LevelChanged g''.depth)
                      (consume (say SystemMsg
                        (DescendLevel g''.depth)
@@ -954,9 +973,10 @@ ascendLevel st =
                              g' = { depth := g.depth - 1
                                   , levels := levels'
                                   , player := player'
+                                  , previousRoom := Nothing
                                   } g
                              g'' : Game
-                             g'' = clearPlayerHold g'
+                             g'' = rememberRoom (clearPlayerHold g')
                              st1 = event (LevelChanged g''.depth)
                                      (consume (say SystemMsg
                                        (AscendLevel g''.depth)
@@ -1157,7 +1177,8 @@ playerMove d st =
                                              let player' : Player
                                                  player' = { pos := target } g.player
                                                  g' : Game
-                                                 g' = { player := player' } g
+                                                 g' = rememberRoom
+                                                        ({ player := player' } g)
                                                  st1 = event (PlayerMoved target)
                                                          (consume ({ game := g' } st0))
                                              in triggerTrap target st1
@@ -1732,8 +1753,8 @@ beamDamage savedMsg wakes reflects pierces n sides lead dir st =
 ||| When the hero is in a passage it reaches the monsters in the same
 ||| numbered passageway, which is a connected corridor/door component.
 ||| A player standing on a door is treated as being in the passage; the
-||| original also keeps the room they came from in `proom`, which
-||| lambda-rogue does not track.
+||| original also keeps the room they came from in `proom`, so that room
+||| is drained too.
 drainTargets : Game -> List Monster
 drainTargets g =
   let lvl = currentLevel g
@@ -1741,7 +1762,16 @@ drainTargets g =
        Just r => filter (\m => roomContains r m.pos) lvl.monsters
        Nothing =>
          let passage = passageCells lvl g.player.pos
-         in filter (\m => elem m.pos passage) lvl.monsters
+             inPassage =
+               filter (\m => elem m.pos passage) lvl.monsters
+             inOldRoom =
+               if isDoorAt lvl g.player.pos
+                  then case g.previousRoom of
+                         Nothing => []
+                         Just r => filter (\m => roomContains r m.pos)
+                                           lvl.monsters
+                  else []
+         in inOldRoom ++ inPassage
 
 applyWand : WandKind -> Dir -> Step -> Step
 applyWand WandLight dir st =
@@ -2211,12 +2241,6 @@ stepToward g from to =
         then (Nothing, snd result)
         else (Just (fst result), snd result)
 
-isDoorAt : Level -> Coord -> Bool
-isDoorAt lvl c =
-  case tileAt lvl.tiles c of
-    Just (Door _) => True
-    _ => False
-
 ||| The doors on a room's one-cell boundary.  The original `room` keeps
 ||| `r_exit` in the order doors were dug along the connectivity graph;
 ||| lambda-rogue recovers them from the finished map in row-major order,
@@ -2253,17 +2277,23 @@ nearestTo to cs = go Nothing cs
 ||| earliest exit wins ties; `roomExits` fixes that order as row-major.
 ||| A chaser standing on a door follows the passage network to the exit
 ||| nearest its target.  If that exit is the door it is standing on, it
-||| closes in directly.  A target on a door or corridor is still chased
-||| directly, because lambda-rogue does not track the player's previous
-||| room.
-chaseGoal : Level -> Coord -> Coord -> Coord
-chaseGoal lvl from to =
+||| closes in directly.  `targetRoom` supplies the original `proom`: when
+||| the player stands on a door the original still treats them as being in
+||| the room they left, so a chaser in another room heads for its own exit
+||| instead of the door itself.
+chaseGoalWith : Maybe Room -> Level -> Coord -> Coord -> Coord
+chaseGoalWith targetRoom lvl from to =
   let nearestExit : List Coord -> Coord
       nearestExit exits =
         case nearestTo to exits of
           Nothing => to
           Just e => e
-  in case (roomAt lvl from, roomAt lvl to) of
+      toRoom : Maybe Room
+      toRoom =
+        case roomAt lvl to of
+          Just r => Just r
+          Nothing => targetRoom
+  in case (roomAt lvl from, toRoom) of
     (Just rer, Just ree) =>
       if rer == ree
          then to
@@ -2275,6 +2305,17 @@ chaseGoal lvl from to =
                 Just e => if e == from then to else e
          else to
     _ => to
+
+chaseGoal : Level -> Coord -> Coord -> Coord
+chaseGoal = chaseGoalWith Nothing
+
+||| The room a chasing monster should treat the player as occupying.
+||| Only a player standing on a door falls back to the previous room.
+playerChaseRoom : Game -> Maybe Room
+playerChaseRoom g =
+  if isDoorAt (currentLevel g) g.player.pos
+     then g.previousRoom
+     else Nothing
 
 stealGold : Monster -> Step -> Step
 stealGold m st =
@@ -2539,7 +2580,9 @@ chase m st =
      then monsterStrike m st
      else let (target, rng') =
                    stepToward st.game m.pos
-                     (chaseGoal (currentLevel st.game) m.pos st.game.player.pos)
+                     (chaseGoalWith (playerChaseRoom st.game)
+                        (currentLevel st.game) m.pos
+                        st.game.player.pos)
               st1 : Step
               st1 = { game := { rng := rng' } st.game } st
           in case target of

@@ -402,6 +402,13 @@ run = do
     (case saveFromJSON (saveToJSON Manual stamp gHeld) of
        Just saved => saved.game.flytrapHold
        Nothing => False)
+  let gProom = case (currentLevel g0).rooms of
+                 (r :: _) => { previousRoom := Just r } g0
+                 [] => g0
+  check "a save keeps the room just left"
+    (case saveFromJSON (saveToJSON Manual stamp gProom) of
+       Just saved => saved.game.previousRoom == gProom.previousRoom
+       Nothing => False)
   check "an autosave round-trips through text"
     (case saveFromText (saveToText Autosave stamp g0) of
        Just saved => saved.kind == Autosave

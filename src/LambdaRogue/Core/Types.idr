@@ -1326,6 +1326,10 @@ record Game where
   ||| dies, the player reaches a new level, or a wand beam hits the
   ||| flytrap.  The player can still attack the flytrap while held.
   flytrapHold : Bool
+  ||| The original `proom`: the last room the player stood in.  It is kept
+  ||| when the player steps into a corridor or onto a door, so chasers can
+  ||| aim at the room the player left and drain life can reach that room.
+  previousRoom : Maybe Room
   player : Player
   levels : List Level
   items : List Item

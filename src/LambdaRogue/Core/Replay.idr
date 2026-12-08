@@ -144,6 +144,7 @@ gameCode g =
   ++ "|noFood:" ++ show g.noFood
   ++ "|vfHits:" ++ show g.vfHits
   ++ "|flytrapHold:" ++ show g.flytrapHold
+  ++ "|proom:" ++ maybeCode roomCode g.previousRoom
   ++ "|player:" ++ playerCode g.player
   ++ "|levels:" ++ listCode levelCode g.levels
   ++ "|items:" ++ listCode itemCode g.items

@@ -60,7 +60,7 @@ idris2-rc2 --codegen rc2 --build lambda-rogue.ipkg
 ./verify.sh
 ```
 
-This runs a clean build, the full test suite (1305 checks), and a PTY smoke test
+This runs a clean build, the full test suite (1315 checks), and a PTY smoke test
 that starts, draws and quits the executable. Test data is isolated under
 `build/verify-data`; real saves, scores and settings are not touched.
 

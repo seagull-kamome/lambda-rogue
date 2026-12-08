@@ -162,6 +162,17 @@ movementTests = do
   check "move east keeps the monster asleep"
     (maybe True (\m => m.state == Asleep) (monsterOf gMove))
 
+  check "the starting room is remembered"
+    (g0.previousRoom == Just (MkRoom 2 2 20 8 False))
+  let gAtDoor = (step (Move E) (setPlayer (MkCoord 21 5) g0)).game
+  check "stepping onto a door keeps the room just left"
+    (gAtDoor.player.pos == MkCoord 22 5
+     && gAtDoor.previousRoom == Just (MkRoom 2 2 20 8 False))
+  let gIntoRoom = (step (Move E) (setPlayer (MkCoord 29 5) g0)).game
+  check "entering another room remembers the new room"
+    (gIntoRoom.player.pos == MkCoord 30 5
+     && gIntoRoom.previousRoom == Just (MkRoom 30 2 20 8 False))
+
   let gWall = setPlayer (MkCoord 2 5) g0
       outWall = step (Move W) gWall
   check "moving into rock does not consume a turn"

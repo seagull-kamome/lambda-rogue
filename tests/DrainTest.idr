@@ -34,6 +34,9 @@ setPlayer f g =
       p = f g.player
   in { player := p } g
 
+setPreviousRoom : Maybe Room -> Game -> Game
+setPreviousRoom r g = { previousRoom := r } g
+
 monsterById : MonsterId -> Game -> Maybe Monster
 monsterById i g = find (\m => m.id == i) (currentLevel g).monsters
 
@@ -61,3 +64,19 @@ run = do
      && maybe False (\m => m.hp == 98) (monsterById 2 out.game))
   check "drain life skips a monster in a room off the corridor"
     (maybe False (\m => m.hp == 100) (monsterById 3 out.game))
+
+  let doorBase = setPlayer (\p => { hp := 10, pos := MkCoord 22 5 } p)
+                   (addToPack [wand 415 WandDrainLife 5]
+                     (setMonsters
+                       [ MkMonster 1 Emu (MkCoord 18 5) 100 100 Awake []
+                       , MkMonster 2 Orc (MkCoord 25 5) 100 100 Awake []
+                       , MkMonster 3 Kestrel (MkCoord 36 5) 100 100 Awake []
+                       ] base))
+      outDoor = step (Zap 415 E)
+                  (setPreviousRoom (Just (MkRoom 2 2 20 8 False)) doorBase)
+  check "drain life on a door also reaches the room just left"
+    (maybe False (\m => m.hp == 98) (monsterById 1 outDoor.game))
+  check "drain life on a door still drains the passage"
+    (maybe False (\m => m.hp == 98) (monsterById 2 outDoor.game))
+  check "drain life on a door skips the far room"
+    (maybe False (\m => m.hp == 100) (monsterById 3 outDoor.game))

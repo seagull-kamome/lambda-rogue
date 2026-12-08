@@ -46,6 +46,9 @@ setTileAt : Coord -> Tile -> Game -> Game
 setTileAt c t g =
   updateCurrentLevel (\l => { tiles := setTile c t l.tiles } l) g
 
+setPreviousRoom : Maybe Room -> Game -> Game
+setPreviousRoom r g = { previousRoom := r } g
+
 monsterById : MonsterId -> Game -> Maybe Monster
 monsterById i g = find (\m => m.id == i) (currentLevel g).monsters
 
@@ -143,3 +146,21 @@ run = do
   let onlyDoor = stepWithSeed 0 (chaseGame (MkCoord 5 5) (MkCoord 22 5))
   check "a door chaser with no other exit closes in directly"
     (movedTo (MkCoord 21 5) onlyDoor)
+
+  let proomTiles =
+        setTileAt (MkCoord 29 5) (Door Open)
+          (setTileAt (MkCoord 1 5) (Door Open)
+            (setTileAt (MkCoord 22 5) Floor
+              (chaseGame (MkCoord 29 5) (MkCoord 18 5))))
+      proomGame = setPreviousRoom (Just (MkRoom 30 2 20 8 False))
+                    proomTiles
+      proomRoute = stepWithSeed 0 proomGame
+  check "a door-bound player is chased through the room just left"
+    (movedTo (MkCoord 17 5) proomRoute)
+  check "the remembered room overrides the direct step to the door"
+    (not (movedTo (MkCoord 19 5) proomRoute))
+
+  let noProomGame = setPreviousRoom Nothing proomTiles
+      noProom = stepWithSeed 0 noProomGame
+  check "without a remembered room the chaser still closes in directly"
+    (movedTo (MkCoord 19 5) noProom)
