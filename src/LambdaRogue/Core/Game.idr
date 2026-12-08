@@ -482,6 +482,18 @@ beamTarget g d = go (beamCells g d)
         Just m => Just (c, m)
         Nothing => go cs
 
+||| Every monster on the beam, in the order the beam meets them.  A
+||| saving throw lets a bolt pass through the first monster, so the
+||| effect needs the whole line, not just the first target.
+beamTargets : Game -> Dir -> List (Coord, Monster)
+beamTargets g d = mapMaybe pick (beamCells g d)
+  where
+    pick : Coord -> Maybe (Coord, Monster)
+    pick c =
+      case monsterAt (currentLevel g) c of
+        Just m => Just (c, m)
+        Nothing => Nothing
+
 ||| Clear the player's hold.  The original `ISHELD` flag is shared by
 ||| every hold source, so a single release frees the player completely.
 clearPlayerHold : Game -> Game
@@ -1683,30 +1695,38 @@ runto : MonsterId -> Game -> Game
 runto i g = updateCurrentLevel (updateMonster i runtoMonster) g
 
 ||| A beam wand gives its target a magic saving throw before any damage is
-||| rolled.  On a successful save the beam passes by; lightning, fire and
-||| cold leave the monster running, while a magic missile simply vanishes.
-||| On a failed save a dragon reflects a flame without taking damage.
-beamDamage : (MonsterKind -> Msg) -> Bool -> Bool -> Int32 -> Int32
+||| rolled.  On a successful save a bolt (lightning, fire, cold) passes
+||| through and can hit a monster further along the line; a magic missile
+||| simply vanishes.  Lightning, fire and cold leave a saved monster
+||| running.  On a failed save a dragon reflects a flame without taking
+||| damage, and the beam stops.
+beamDamage : (MonsterKind -> Msg) -> Bool -> Bool -> Bool -> Int32 -> Int32
            -> AttackLead -> Dir -> Step -> Step
-beamDamage savedMsg wakes reflects n sides lead dir st =
-  case beamTarget st.game dir of
-    Nothing => say WarningMsg BeamFizzles st
-    Just (_, m) =>
-      let (saved, rng1) = monsterMagicSave m st.game.rng
+beamDamage savedMsg wakes reflects pierces n sides lead dir st =
+  case beamTargets st.game dir of
+    [] => say WarningMsg BeamFizzles st
+    targets => go targets st
+  where
+    go : List (Coord, Monster) -> Step -> Step
+    go [] st' = st'
+    go ((_, m) :: rest) st' =
+      let (saved, rng1) = monsterMagicSave m st'.game.rng
           g1 : Game
-          g1 = { rng := rng1 } st.game
+          g1 = { rng := rng1 } st'.game
       in if saved
             then let g2 : Game
                      g2 = if wakes then runto m.id g1 else g1
-                 in say ItemMsg (savedMsg m.kind) ({ game := g2 } st)
+                     st1 : Step
+                     st1 = say ItemMsg (savedMsg m.kind) ({ game := g2 } st')
+                 in if pierces then go rest st1 else st1
             else if reflects && m.kind == Dragon
                     then say ItemMsg FlameBouncesOffDragon
-                           ({ game := g1 } st)
+                           ({ game := g1 } st')
                     else let (dmg, rng2) = roll n sides rng1
                              g : Game
                              g = { rng := rng2 } g1
                          in damageMonster (runtoMonster m) dmg lead
-                              ({ game := g } st)
+                              ({ game := g } st')
 
 ||| The original `drain()` reaches every monster in the hero's room.
 ||| When the hero is in a passage it reaches the monsters in the same
@@ -1732,13 +1752,13 @@ applyWand WandInvisibility dir st =
       p = addStatus Invisible 20 st.game.player
   in say ItemMsg FadeOutOfSight ({ game := { player := p } st.game } st)
 applyWand WandLightning dir st =
-  beamDamage BoltWhizzesPast True False 6 6 WandLightning dir st
+  beamDamage BoltWhizzesPast True False True 6 6 WandLightning dir st
 applyWand WandFire dir st =
-  beamDamage FlameWhizzesPast True True 6 6 WandFire dir st
+  beamDamage FlameWhizzesPast True True True 6 6 WandFire dir st
 applyWand WandCold dir st =
-  beamDamage IceWhizzesPast True False 6 6 WandCold dir st
+  beamDamage IceWhizzesPast True False True 6 6 WandCold dir st
 applyWand WandMagicMissile dir st =
-  beamDamage (const MagicMissileVanishes) False False 1 4
+  beamDamage (const MagicMissileVanishes) False False False 1 4
              WandMagicMissile dir st
 applyWand WandPolymorph dir st =
   case beamTarget st.game dir of

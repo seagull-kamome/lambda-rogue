@@ -93,6 +93,18 @@ successfulMagicSaveSeed k s =
      then s
      else successfulMagicSaveSeed k (s + 1)
 
+||| Find a seed where a dragon saves against the first bolt and the emu
+||| behind it fails, so the bolt passes through to the second monster.
+piercingBeamSeed : Bits64 -> Bits64
+piercingBeamSeed s =
+  let first = beamTestMonster Dragon
+      second = MkMonster 2 Emu (MkCoord 8 5) 100 100 Awake []
+      (savedFirst, rng1) = monsterMagicSave first (fromSeed s)
+      (savedSecond, _) = monsterMagicSave second rng1
+  in if savedFirst && not savedSecond
+        then s
+        else piercingBeamSeed (s + 1)
+
 setMonster : Monster -> Game -> Game
 setMonster m g =
   let lvl0 = currentLevel g
@@ -624,6 +636,45 @@ wandTests = do
     (hasMessage "The missile vanishes with a puff of smoke." outSavedMissile)
   check "a saved magic missile does not damage the monster"
     (maybe False (\m => m.hp == 100) (monsterById 1 outSavedMissile.game))
+
+  let pair : List Monster
+      pair = [ beamTestMonster Dragon
+             , MkMonster 2 Emu (MkCoord 8 5) 100 100 Awake [] ]
+      gPierce : Game
+      gPierce = { rng := fromSeed (piercingBeamSeed 0) }
+                  (setMonsters pair
+                    (addToPack [wand 418 WandLightning 5] base))
+      outPierce = step (Zap 418 E) gPierce
+  check "a saved bolt passes through to the next monster"
+    (hasMessage "The bolt whizzes past the dragon." outPierce
+     && (case monsterById 2 outPierce.game of
+           Just m => m.hp < 100
+           Nothing => False))
+  check "a passed-through bolt leaves the first monster unharmed"
+    (maybe False (\m => m.hp == 100) (monsterById 1 outPierce.game))
+
+  let gNoPierce : Game
+      gNoPierce = { rng := fromSeed (piercingBeamSeed 0) }
+                    (setMonsters pair
+                      (addToPack [wand 419 WandMagicMissile 5] base))
+      outNoPierce = step (Zap 419 E) gNoPierce
+  check "a saved magic missile does not pass through"
+    (case monsterById 2 outNoPierce.game of
+       Just m => m.hp == 100
+       Nothing => False)
+
+  let gStop : Game
+      gStop = { rng := fromSeed (failedMagicSaveSeed Dragon 0) }
+                (setMonsters pair
+                  (addToPack [wand 420 WandLightning 5] base))
+      outStop = step (Zap 420 E) gStop
+  check "a failed save stops the bolt at the first monster"
+    ((case monsterById 1 outStop.game of
+        Just m => m.hp < 100
+        Nothing => True)
+     && (case monsterById 2 outStop.game of
+           Just m => m.hp == 100
+           Nothing => False))
 
   let outInvis = step (Zap 405 E)
                    (addToPack [wand 405 WandInvisibility 5] base)
