@@ -467,27 +467,73 @@ tickMonsterStatuses m =
                  then Just ({ remaining := s.remaining - 1 } s)
                  else Nothing
 
+||| Map a unit delta back to a direction.  `delta` is injective, so every
+||| step of a reflected bolt can be represented as a normal `Dir`.
+dirOfDelta : Int32 -> Int32 -> Maybe Dir
+dirOfDelta 0 (-1) = Just N
+dirOfDelta 1 (-1) = Just NE
+dirOfDelta 1 0 = Just E
+dirOfDelta 1 1 = Just SE
+dirOfDelta 0 1 = Just S
+dirOfDelta (-1) 1 = Just SW
+dirOfDelta (-1) 0 = Just W
+dirOfDelta (-1) (-1) = Just NW
+dirOfDelta _ _ = Nothing
+
+||| A bolt bounces off walls, so its cells are not always a straight line.
+||| lambda-rogue has a single rock tile for every wall, so the wall face is
+||| read from the two orthogonal neighbours of the cell in front of the
+||| bolt: a blocked horizontal neighbour flips the horizontal component, a
+||| blocked vertical neighbour flips the vertical component, and a corner
+||| flips both.  Closed and locked doors stop a bolt instead of reflecting
+||| it.  The bolt keeps the original eight-cell range, counting each bounce
+||| as one step, and it stops when it comes back to the player.
 beamCells : Game -> Dir -> List Coord
-beamCells g d = go 1
+beamCells g d0 = go 1 d0 g.player.pos
   where
-    delta' : Coord
-    delta' = delta d
+    lvl : Level
+    lvl = currentLevel g
 
-    at : Int32 -> Coord
-    at n = MkCoord (g.player.pos.x + delta'.x * n)
-                   (g.player.pos.y + delta'.y * n)
+    barrier : Coord -> Bool
+    barrier c =
+      case tileAt lvl.tiles c of
+        Just Rock => True
+        Just (Door Secret) => True
+        _ => False
 
-    go : Int32 -> List Coord
-    go n =
+    reflect : Coord -> Dir -> Maybe Dir
+    reflect p d =
+      let dl = delta d
+          flipsX = barrier (MkCoord (p.x + dl.x) p.y)
+          flipsY = barrier (MkCoord p.x (p.y + dl.y))
+          reverseBoth = not flipsX && not flipsY
+          dx = if flipsX || reverseBoth then -dl.x else dl.x
+          dy = if flipsY || reverseBoth then -dl.y else dl.y
+      in dirOfDelta dx dy
+
+    go : Int32 -> Dir -> Coord -> List Coord
+    go n d p =
       if n > 8
          then []
-         else let c = at n
-              in case tileAt (currentLevel g).tiles c of
-                   Nothing => []
-                   Just t =>
-                     if walkable t
-                        then c :: go (n + 1)
-                        else []
+         else let dl = delta d
+                  next = MkCoord (p.x + dl.x) (p.y + dl.y)
+              in if next == g.player.pos
+                    then []
+                    else case tileAt lvl.tiles next of
+                           Nothing => []
+                           Just t =>
+                             if walkable t
+                                then next :: go (n + 1) d next
+                                else if barrier next
+                                        then case reflect p d of
+                                               Nothing => []
+                                               Just d' =>
+                                                 if p == g.player.pos
+                                                    && delta d' ==
+                                                         MkCoord (-dl.x) (-dl.y)
+                                                    then []
+                                                    else go (n + 1) d' p
+                                        else []
 
 beamTarget : Game -> Dir -> Maybe (Coord, Monster)
 beamTarget g d = go (beamCells g d)

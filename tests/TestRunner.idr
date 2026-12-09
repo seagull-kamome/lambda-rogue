@@ -5,6 +5,7 @@
 module TestRunner
 
 import AnimationTest
+import BeamTest
 import CatalogTest
 import ChaseTest
 import WakeTest
@@ -46,6 +47,7 @@ main : IO ()
 main = do
   RngTest.run
   CoreTest.run
+  BeamTest.run
   DungeonTest.run
   AnimationTest.run
   CatalogTest.run
