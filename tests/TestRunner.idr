@@ -28,6 +28,7 @@ import MouseTest
 import PerfTest
 import PersistTest
 import PolymorphTest
+import PotionTest
 import PlaybackTest
 import ReplayTest
 import ScareScrollTest
@@ -64,6 +65,7 @@ main = do
   M4Test.run
   M5Test.run
   PolymorphTest.run
+  PotionTest.run
   MapViewTest.run
   MouseTest.run
   ReplayTest.run

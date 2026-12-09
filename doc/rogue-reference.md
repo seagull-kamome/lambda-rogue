@@ -1,6 +1,6 @@
 # Rogue 5.4.4 リファレンス
 
-- Status: Draft 1.27（M5 スライス 69 の指輪表記と武器差分を反映）
+- Status: Draft 1.28（M5 スライス 70 の毒と幻覚を反映）
 - Date: 2026-12-09
 - Target: Rogue 5.4.4 (Berkeley Rogue)
 - 目的: lambda-rogue の忠実性の基準を、再現可能な公開データと実装の対応で固定する。
@@ -399,7 +399,7 @@ HP は `レベル d8`（**導出**）。攻撃は `個数 d 面` の並び。
 | --- | --- | --- | --- |
 | confusion | 7 | 5 | 19–20 ターン混乱（`spread(20)`） |
 | hallucination | 8 | 5 | 808–892 ターン幻覚（`spread(850)`） |
-| poison | 8 | 5 | 筋力を 1d3 減らす。sustain strength で無効。幻覚も解除 |
+| poison | 8 | 5 | 筋力を 1d3 減らす。sustain strength は筋力減少だけを防ぎ、幻覚は常に解除する |
 | gain strength | 13 | 150 | 筋力 +1（最大 31） |
 | see invisible | 3 | 100 | 808–892 ターン透明を見る（`spread(850)`）。盲目も解除 |
 | healing | 13 | 130 | `レベル d4` HP 回復。最大 HP を超えたら最大 HP +1、HP を新しい最大値にする。盲目・混乱・幻覚を解除 |
@@ -414,6 +414,11 @@ HP は `レベル d8`（**導出**）。攻撃は `個数 d 面` の並び。
 
 - 重みの合計は 100。
 - ポーションは飲むと種別を識別し、消費する。1 ターン消費する。
+- 毒は幻覚の有無で文面を変える。幻覚がなければ「You feel weaker.」、
+  幻覚中なら「You feel weaker and your head clears.」を出して幻覚を解く。
+  sustain strength 中は筋力を減らさず「You feel a little sick, but your
+  strength holds.」を出し、幻覚中なら続けて
+  「Everything looks normal again.」を出して幻覚を解く。
 - `magic detection` が暴くのは魔法物品だけである。ポーション・巻物・
   指輪・杖、強化値が 0 でないか呪われた武器、強化値が 0 でない・呪われた・
   `protected` の防具、アミュレットが対象になる。食料・金・強化値 0 の

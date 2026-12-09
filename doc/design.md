@@ -1,6 +1,6 @@
 # lambda-rogue 設計書
 
-- Status: Draft 1.82（M5 スライス 69 完了。指輪リファレンスの整合）
+- Status: Draft 1.83（M5 スライス 70 完了。毒と幻覚の解除）
 - Date: 2026-12-09
 - Target: Idris 2 0.8.0 / rc2 backend / termui 0.1.0 / rc2base 0.1.0
 - Reference: Rogue 5.4.4 (Berkeley Rogue) を第一候補とする
@@ -2429,6 +2429,19 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
   要約に置き換えた。挙動、乱数、リプレイ、セーブ、テストは変更していない
   （1315 チェックのまま）。
 
+#### M5 スライス 70: 毒と幻覚の解除（完了）
+
+- [x] 毒ポーションは幻覚を常に解除するようにした。sustain strength は
+  筋力減少だけを防ぎ、幻覚解除は妨げない。
+- [x] 幻覚がないときの文面を「You feel weaker.」に分けた。幻覚中だけ
+  「You feel weaker and your head clears.」を使う。
+- [x] sustain strength 中に幻覚を解いたときは、「You feel a little sick,
+  but your strength holds.」に続けて「Everything looks normal again.」を
+  出す。既存の `StatusExpires Hallucinating` を使い、新しい文面は増やさない。
+- [x] 専用の `PotionTest` を追加し、通常の毒、幻覚中の毒、sustain 中の
+  筋力維持、sustain 中でも幻覚が解けることの 4 チェックを入れた。全体は
+  1315 チェックから 1319 チェックになった。
+
 ## 10. リスクと未決事項
 
 ### 10.1 リスク
@@ -2612,3 +2625,4 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
 | D116 | 2026-12-07 | `lightning` / `fire` / `cold` は、対象の魔法セーヴが成功するとダメージを与えずに通過し、奥のモンスターを順に判定する。ダメージを与えた時点で止まる。`magic missile` は通過しない。 | 原本 `fire_bolt` はセーヴ成功時に「whizzes past」を出して次の対象へ進む。従来は最初のモンスターだけを判定していた。壁での反射は今回の範囲外とし、引き続き未実装として残す。 |
 | D117 | 2026-12-08 | `Game.previousRoom` で原本の `proom`（直前までいた部屋）を保持する。プレイヤーがドアの上にいるときは、追跡の中間目標と drain life の対象部屋にこの部屋を使う。D97 / D110 / D114 の「`proom` を保持しない」制限を置き換える。 | 原本 `proom` は部屋に入ると更新され、通路やドアへ出ても直前の部屋を指したままになる。扉の上のプレイヤーを部屋の中として扱うことで、追跡者は自室の出口へ向かい、drain life は扉の先の部屋も対象にできる。`previousRoom` は `gameDigest` に含め、セーブでは省略可能な項目として古いセーブも読めるようにする。 |
 | D118 | 2026-12-09 | `core-api.md` の指輪表を現行の正規 14 種と実装に合わせ、`RingIncreaseAccuracy` / `RingHunger` を除いて `RingSearching` / `RingAdornment` を加える。teleportation はコードの `chance 2` を正として毎ターン 2% と書き、武器の遠距離・両手持ち・速度差を 17.2-11 に記録する。 | 指輪表は M4 初期の暫定名を残したままで、sustain strength の未実装、dexterity の命中 +1、regeneration の 3 ターン周期という記述が現行コードと食い違っていた。`chance 2` は 1d100 の 2 以下なので 1/2 ではない。挙動は変えず、文書だけを実装と原本の正規表に揃える。 |
+| D119 | 2026-12-09 | 毒ポーションは sustain strength の有無にかかわらず幻覚を解除する。筋力減少だけを sustain で防ぎ、文面は幻覚の有無で `FeelWeaker` / `WeakerHeadClears` を選ぶ。sustain 中に幻覚を解いたときは `SickStrengthHolds` の後に `StatusExpires Hallucinating` を出す。 | 現行実装は sustain strength 中に幻覚を残し、幻覚でないときも「頭が晴れる」文面を出していた。ポーション表は毒が幻覚を解除すると明記しており、sustain は筋力減少だけを無効化する。状態解除の通知は既存の状態終了メッセージを再利用する。 |

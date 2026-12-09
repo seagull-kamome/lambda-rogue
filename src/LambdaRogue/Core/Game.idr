@@ -1326,16 +1326,26 @@ applyPotion PotionPoison st =
   let (drain, rng1) = roll 1 3 st.game.rng
       g : Game
       g = { rng := rng1 } st.game
+      wasHallucinating = hasStatus Hallucinating g.player
+      clearHead : Player -> Player
+      clearHead p =
+        { statuses := filter (\s => s.statusKind /= Hallucinating)
+                             p.statuses } p
+      pCured : Player
+      pCured = clearHead g.player
+      gCured : Game
+      gCured = { player := pCured } g
   in if hasRing RingSustainStrength g
-        then say ItemMsg SickStrengthHolds
-               ({ game := g } st)
+        then let st1 : Step
+                 st1 = say ItemMsg SickStrengthHolds ({ game := gCured } st)
+             in if wasHallucinating
+                   then say ItemMsg (StatusExpires Hallucinating) st1
+                   else st1
         else let p = g.player
                  p' : Player
-                 p' = { strength := max 0 (p.strength - drain)
-                      , statuses := filter
-                          (\s => s.statusKind /= Hallucinating) p.statuses
-                      } p
-             in say WarningMsg WeakerHeadClears
+                 p' = clearHead ({ strength := max 0 (p.strength - drain) } p)
+             in say WarningMsg
+                  (if wasHallucinating then WeakerHeadClears else FeelWeaker)
                   (setPlayer p' ({ game := g } st))
 applyPotion PotionConfusion st =
   let (turns, rng') = spread 20 st.game.rng
