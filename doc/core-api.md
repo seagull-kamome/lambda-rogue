@@ -1,9 +1,9 @@
 # lambda-rogue Core API 設計
 
-- Status: Draft 1.39（M5 スライス 68 の `proom` を反映）
-- Date: 2026-12-08
+- Status: Draft 1.40（M5 スライス 69 の指輪リファレンス修正を反映）
+- Date: 2026-12-09
 - 対象: `LambdaRogue.Core.*` と `LambdaRogue.UI.*`、`LambdaRogue.Persist.*`
-- 前提: `doc/design.md` Draft 1.81
+- 前提: `doc/design.md` Draft 1.82
 
 ## 1. 境界
 
@@ -1311,25 +1311,26 @@ data Command
 
 | 種別 | 効果 |
 |---|---|
-| `RingProtection` | AC に `1 + enchant` |
-| `RingIncreaseDamage` | ダメージに `1 + enchant` |
-| `RingIncreaseAccuracy` | 命中に `1 + enchant` |
-| `RingDexterity` | 命中に +1（簡略化） |
-| `RingAddStrength` | 実効筋力に +1 |
-| `RingSustainStrength` | 列挙のみ。効果は未実装 |
+| `RingProtection` | AC に `enchant`（+1 / +2、呪いは -1） |
+| `RingAddStrength` | 実効筋力に `enchant` |
+| `RingSustainStrength` | 毒ポーション、dart トラップ、モンスターの筋力ドレインによる筋力減少を防ぐ |
+| `RingSearching` | 移動が成立したターンに、装着数と同じ回数の無料探索を行う |
 | `RingSeeInvisible` | 透明なモンスターを見る |
-| `RingStealth` | 眠っている mean モンスターの起床を止める（greedy は止めない） |
-| `RingRegeneration` | 3 ターンごとに HP を 1 回復（最大 HP 未満のとき） |
-| `RingSlowDigestion` | 2 ターンごとに空腹を 1 回復 |
-| `RingHunger` | 毎ターン空腹を追加で 1 減らす |
-| `RingTeleportation` | 毎ターン 2% でランダムテレポート |
-| `RingAggravateMonster` | 装備時に全モンスターを起こして追跡させる |
+| `RingAdornment` | ゲーム効果なし（装飾用） |
+| `RingAggravateMonster` | 装備時に全モンスターを起こして追跡させる。装備中に現れたモンスターも追跡状態で始まる。常に呪い |
+| `RingDexterity` | 命中に `enchant`（5.4.4 の increase hit）。AC には影響しない |
+| `RingIncreaseDamage` | ダメージに `enchant` |
+| `RingRegeneration` | 1 個につき毎ターン HP を 1 回復（最大 HP 未満のとき） |
+| `RingSlowDigestion` | 1 個で空腹の進行を半減（2 ターンに 1 回回復）、2 個で停止 |
+| `RingTeleportation` | 毎ターン 2% でランダムテレポート。常に呪い |
+| `RingStealth` | 眠っている mean モンスターの起床を止める（greedy は止めず、起床ロール自体は消費する） |
 | `RingMaintainArmor` | 装備中の防具を錆びから守る |
 
 指輪は左、右の順に装備する。両方埋まっている場合は「指が塞がっている」と
 警告し、ターンを消費しない。呪われた指輪は外せない。装備すると種別を識別し、
-AC・命中・ダメージ・筋力の派生値を再計算する。`RingDexterity` は原本の
-筋力/敏捷の扱いを簡略化して命中 +1 にしている。
+AC・命中・ダメージ・筋力の派生値を再計算する。`RingDexterity` は命中のみを
+上げ、AC は変えない。保護・筋力・命中・ダメージの補正は強化値そのもので、
+負の強化値は逆効果になる。
 
 投げる:
 
@@ -1424,10 +1425,13 @@ record Model where
 
 ### 19.8 M4 スライス 1 の既知の制約
 
+以下は M4 スライス 1 時点の記録で、その後多くの項目を解消した。現行の
+仕様は 9 章と `doc/rogue-reference.md` 17 章を正とする。
+
 - 巻物・杖・指輪の効果値、出現深度、充填数は暫定値であり、Rogue 5.4.4 の
   忠実性監査は M4 の残りで行う。
 - `RingSustainStrength` は列挙のみで効果がない。`RingDexterity` は命中 +1 に
-  簡略化している。
+  簡略化している（どちらも後に実装を修正した）。
 - 識別の巻物は指定カテゴリの最初の所持品を自動選択する。UI で対象を選ぶ
   ダイアログは未実装。
 - モンスターはスライス 1 時点では 8 種だった。26 種、特殊能力、
@@ -2463,7 +2467,7 @@ M4 の最後に、`Core` のデータ表・式・生成確率を 5.4.4 の公開
   `ringAccuracy`, `ringStrength` に展開する。dexterity は `ringAccuracy` のみ。
 - 回復の指輪は `survivalTurn` で 1 個につき HP +1。
 - slow digestion は 1 個で空腹減少を 2 ターンに 1 回、2 個で 0 にする。
-- テレポートの指輪は毎ターン `chance 2`（1/2）。
+- テレポートの指輪は毎ターン `chance 2`（1d100 が 2 以下、2%）。
 - ステルスの指輪は眠っている mean モンスターの起床を止める。greedy の
   起床は止めず、起床ロール自体は消費する。
 - sustain strength は毒・筋力ドライン・dart トラップを無効化する。
@@ -2473,22 +2477,22 @@ M4 の最後に、`Core` のデータ表・式・生成確率を 5.4.4 の公開
 
 ### 29.5 既知の簡略化
 
-この節はスライス 29 時点の記録である。その後多くの項目を解消したため、
-現在の差分は `doc/rogue-reference.md` 17 章を正とする。
+この節はスライス 29 時点の監査記録である。当時未実装だった飢餓の失神と
+飢え死に、自然回復、drain life / cancellation、scare / hold / confuse、
+矢・ダーツトラップの命中とセーヴ、ドラゴンの火炎反射はその後解消した。
+現行の差分は `doc/rogue-reference.md` 17 章を正とし、この節は現行仕様の
+一覧には使わない。
 
-次の項目は 5.4.4 と意図的に異なる。詳細と全リストは
-`doc/rogue-reference.md` 17 章を参照する。
+現行でも残る主な差分:
 
-- 武器の命中・ダメージ強化値を単一の `enchant` で表す。
-- 出現選択は深度帯の等確率で、原本の `level + rnd(10) - 6` ではない。
-- 群れ生成、モンスターの所持率表、弓・投擲の遠距離攻撃は未実装。
-- 巻物の scare / hold、confuse monster の対象・範囲が違う。
-- 杖の drain life / cancellation の効果が違う。
+- 武器の命中・ダメージ強化値を単一の `enchant` で表す（17.1-1）。
+- 出現選択は深度帯の等確率で、原本の `level + rnd(10) - 6` ではない（17.1-2）。
+- 群れ生成は未実装で、1 体ずつ生成する（17.1-3）。
+- 部屋・モンスター・アイテム・金塊の密度は公開データのない暫定値（17.1-4）。
 - ポーションの幻覚・盲目・透明などの効果時間は短い固定式で、一部の効果は簡略化している。
-- 飢餓は 0 以下で毎ターン 1 HP、失神と `-850` 死亡は未実装。
 - 自然回復は `Game.quietTurns` による静穏ターン方式で、HP を失うと 0 に戻る。
-- トラップの命中判定・セーヴ・矢の落下は未実装。浮遊中はトラップを発動しない。
-- ドラゴンの火炎反射は未実装。
+- 弓・矢の遠距離攻撃、両手持ちの制約、武器の速度差は未実装（17.2-11）。
+- ビームは壁・閉じたドアで止まり、壁で反射しない（17.2-10）。
 
 ### 29.6 テスト
 

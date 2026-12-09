@@ -1,7 +1,7 @@
 # lambda-rogue 設計書
 
-- Status: Draft 1.81（M5 スライス 68 完了。`proom` の追跡）
-- Date: 2026-12-07
+- Status: Draft 1.82（M5 スライス 69 完了。指輪リファレンスの整合）
+- Date: 2026-12-09
 - Target: Idris 2 0.8.0 / rc2 backend / termui 0.1.0 / rc2base 0.1.0
 - Reference: Rogue 5.4.4 (Berkeley Rogue) を第一候補とする
 - 関連: `doc/core-api.md`, `doc/rogue-reference.md`, `doc/persistence.md`
@@ -2412,6 +2412,23 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
 - [x] `CoreTest` に 3、`ChaseTest` に 3、`DrainTest` に 3、`PersistTest`
   に 1 チェックを追加した。全体は 1305 チェックから 1315 チェックになった。
 
+#### M5 スライス 69: 指輪リファレンスの整合（完了）
+
+- [x] `core-api.md` の指輪表を現行の `allRings` 14 種に合わせた。正規表に
+  ない `RingIncreaseAccuracy` と `RingHunger` を除き、`RingSearching` と
+  `RingAdornment` を加えた。
+- [x] 各効果を実装に合わせた。protection / increase damage / dexterity /
+  add strength は強化値ぶん、sustain strength は筋力減少の防止、
+  regeneration は 1 個につき毎ターン 1 HP、slow digestion は 1 個で半減・
+  2 個で停止、teleportation は毎ターン 2%、aggravate は装備中に現れた
+  モンスターも追跡状態にする。
+- [x] `rogue-reference.md` の teleportation の「1/2」を「2%」に直し、
+  武器の簡略化（弓・矢の遠距離、両手持ち、速度差）を 17.2-11 として
+  明記した。
+- [x] `core-api.md` 19.8 / 29.5 の古い未実装一覧を、現行でも残る差分の
+  要約に置き換えた。挙動、乱数、リプレイ、セーブ、テストは変更していない
+  （1315 チェックのまま）。
+
 ## 10. リスクと未決事項
 
 ### 10.1 リスク
@@ -2594,3 +2611,4 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
 | D115 | 2026-12-07 | 食料は food ration を `some food`、slime mold を `slime-mold` と表示する。表示名は `itemDisplayLabel` に置き、`itemName` / `Show ItemKind` の安定名は変更しない。 | 原本の表示名に合わせると、セーブの `kind` やリプレイの `gameDigest` に使う文字列まで変わり、既存データと互換でなくなる。表示だけを分離し、英語メッセージは `theItem` で `some food` に `the` を付けない。 |
 | D116 | 2026-12-07 | `lightning` / `fire` / `cold` は、対象の魔法セーヴが成功するとダメージを与えずに通過し、奥のモンスターを順に判定する。ダメージを与えた時点で止まる。`magic missile` は通過しない。 | 原本 `fire_bolt` はセーヴ成功時に「whizzes past」を出して次の対象へ進む。従来は最初のモンスターだけを判定していた。壁での反射は今回の範囲外とし、引き続き未実装として残す。 |
 | D117 | 2026-12-08 | `Game.previousRoom` で原本の `proom`（直前までいた部屋）を保持する。プレイヤーがドアの上にいるときは、追跡の中間目標と drain life の対象部屋にこの部屋を使う。D97 / D110 / D114 の「`proom` を保持しない」制限を置き換える。 | 原本 `proom` は部屋に入ると更新され、通路やドアへ出ても直前の部屋を指したままになる。扉の上のプレイヤーを部屋の中として扱うことで、追跡者は自室の出口へ向かい、drain life は扉の先の部屋も対象にできる。`previousRoom` は `gameDigest` に含め、セーブでは省略可能な項目として古いセーブも読めるようにする。 |
+| D118 | 2026-12-09 | `core-api.md` の指輪表を現行の正規 14 種と実装に合わせ、`RingIncreaseAccuracy` / `RingHunger` を除いて `RingSearching` / `RingAdornment` を加える。teleportation はコードの `chance 2` を正として毎ターン 2% と書き、武器の遠距離・両手持ち・速度差を 17.2-11 に記録する。 | 指輪表は M4 初期の暫定名を残したままで、sustain strength の未実装、dexterity の命中 +1、regeneration の 3 ターン周期という記述が現行コードと食い違っていた。`chance 2` は 1d100 の 2 以下なので 1/2 ではない。挙動は変えず、文書だけを実装と原本の正規表に揃える。 |
