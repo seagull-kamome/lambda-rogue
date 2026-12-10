@@ -32,6 +32,7 @@ import PolymorphTest
 import PotionTest
 import PlaybackTest
 import ReplayTest
+import GoldenReplayTest
 import ScareScrollTest
 import SettingsTest
 import RngTest
@@ -71,6 +72,7 @@ main = do
   MapViewTest.run
   MouseTest.run
   ReplayTest.run
+  GoldenReplayTest.run
   ScareScrollTest.run
   SettingsTest.run
   PersistTest.run

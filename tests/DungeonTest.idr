@@ -2,8 +2,8 @@
 |||
 ||| These tests treat the generator as a black box: they check the
 ||| structural invariants that the rest of the game relies on, not a
-||| particular golden map.  Golden replay fixtures arrive with the replay
-||| milestone.
+||| particular golden map.  Golden replay fixtures live in
+||| `GoldenReplayTest`.
 module DungeonTest
 
 import Data.List
