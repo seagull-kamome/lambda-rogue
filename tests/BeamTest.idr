@@ -48,6 +48,12 @@ setMonster m g =
 monsterById : MonsterId -> Game -> Maybe Monster
 monsterById i g = find (\m => m.id == i) (currentLevel g).monsters
 
+withPlayerHp : Int32 -> Int32 -> Game -> Game
+withPlayerHp hp maxHp g =
+  let p : Player
+      p = { hp := hp, maxHp := maxHp } g.player
+  in { player := p } g
+
 ||| Find the first seed whose magic saving throw fails for the kind.
 failedMagicSaveSeed : MonsterKind -> Bits64 -> Bits64
 failedMagicSaveSeed k s =
@@ -75,17 +81,34 @@ run = do
     (case monsterById 1 outBounce.game of
        Just m => m.hp < 100
        Nothing => False)
+  check "a bolt that does not return leaves the player unharmed"
+    (outBounce.game.player.hp == 12)
 
   -- A west bolt hits the wall at (1,5), returns east, and stops on the
   -- player's square.  The monster east of the player is never on the
-  -- outbound line, so it must stay unharmed.
+  -- outbound line, so it must stay unharmed, but the player takes the
+  -- bolt damage.
   let behind = MkMonster 2 Emu (MkCoord 5 5) 100 100 Awake []
-      gStop = { rng := fromSeed (failedMagicSaveSeed Emu 0) }
-                (setMonster behind
-                  (addToPack [wand 801 WandLightning 5] base))
+      gStop = withPlayerHp 100 100
+                ({ rng := fromSeed (failedMagicSaveSeed Emu 0) }
+                  (setMonster behind
+                    (addToPack [wand 801 WandLightning 5] base)))
       outStop = step (Zap 801 W) gStop
-  check "a reflected bolt stops at the player"
+  check "a reflected bolt still stops at the player"
     (maybe False (\m => m.hp == 100) (monsterById 2 outStop.game))
+  check "a reflected bolt damages the player"
+    (outStop.game.player.hp < 100 && outStop.game.over == Nothing)
+
+  -- A bolt fired straight into a wall on the player's own square has
+  -- nowhere to travel; it reverses and hits the player immediately.
+  let wallTiles = setTile (MkCoord 5 5) Rock (currentLevel base).tiles
+      gWall = withPlayerHp 100 100
+                ({ rng := fromSeed (failedMagicSaveSeed Emu 0) }
+                  (addToPack [wand 803 WandLightning 5] base))
+      gWall' = updateCurrentLevel (\l => { tiles := wallTiles } l) gWall
+      outWall = step (Zap 803 E) gWall'
+  check "a bolt reversed on the player's square hurts the player"
+    (outWall.game.player.hp < 100)
 
   -- Put a closed door at (6,5).  The bolt stops in front of it instead
   -- of continuing to the monster behind it or reflecting back west.
@@ -98,3 +121,5 @@ run = do
       outDoor = step (Zap 802 E) gDoor'
   check "a closed door stops a bolt instead of reflecting it"
     (maybe False (\m => m.hp == 100) (monsterById 3 outDoor.game))
+  check "a bolt stopped by a door does not hurt the player"
+    (outDoor.game.player.hp == 12)

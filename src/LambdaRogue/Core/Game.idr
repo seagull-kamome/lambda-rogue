@@ -487,7 +487,8 @@ dirOfDelta _ _ = Nothing
 ||| blocked vertical neighbour flips the vertical component, and a corner
 ||| flips both.  Closed and locked doors stop a bolt instead of reflecting
 ||| it.  The bolt keeps the original eight-cell range, counting each bounce
-||| as one step, and it stops when it comes back to the player.
+||| as one step.  A bolt that comes back to the player adds the player's
+||| square as its last cell, so callers can tell that it hit the player.
 beamCells : Game -> Dir -> List Coord
 beamCells g d0 = go 1 d0 g.player.pos
   where
@@ -518,7 +519,7 @@ beamCells g d0 = go 1 d0 g.player.pos
          else let dl = delta d
                   next = MkCoord (p.x + dl.x) (p.y + dl.y)
               in if next == g.player.pos
-                    then []
+                    then [next]
                     else case tileAt lvl.tiles next of
                            Nothing => []
                            Just t =>
@@ -528,10 +529,14 @@ beamCells g d0 = go 1 d0 g.player.pos
                                         then case reflect p d of
                                                Nothing => []
                                                Just d' =>
+                                                 -- A bolt that reverses on the
+                                                 -- player's own square has
+                                                 -- nowhere left to go; it hits
+                                                 -- the player on the way back.
                                                  if p == g.player.pos
                                                     && delta d' ==
                                                          MkCoord (-dl.x) (-dl.y)
-                                                    then []
+                                                    then [p]
                                                     else go (n + 1) d' p
                                         else []
 
@@ -1771,22 +1776,36 @@ read iid st =
 runto : MonsterId -> Game -> Game
 runto i g = updateCurrentLevel (updateMonster i runtoMonster) g
 
+||| A damage bolt that has reflected all the way back to the player deals
+||| the same dice it would deal to a monster.  The player gets no separate
+||| magic saving throw, so the roll is applied directly.
+boltSelfDamage : Int32 -> Int32 -> Step -> Step
+boltSelfDamage n sides st =
+  let (dmg, rng') = roll n sides st.game.rng
+      g : Game
+      g = { rng := rng' } st.game
+  in damagePlayer (OtherDeath "killed by a bolt") dmg ({ game := g } st)
+
 ||| A beam wand gives its target a magic saving throw before any damage is
 ||| rolled.  On a successful save a bolt (lightning, fire, cold) passes
 ||| through and can hit a monster further along the line; a magic missile
 ||| simply vanishes.  Lightning, fire and cold leave a saved monster
 ||| running.  On a failed save a dragon reflects a flame without taking
-||| damage, and the beam stops.
+||| damage, and the beam stops.  A beam that reflects back to the player
+||| deals its dice to the player after any saved monsters.
 beamDamage : (MonsterKind -> Msg) -> Bool -> Bool -> Bool -> Int32 -> Int32
            -> AttackLead -> Dir -> Step -> Step
 beamDamage savedMsg wakes reflects pierces n sides lead dir st =
-  case beamTargets st.game dir of
-    [] => say WarningMsg BeamFizzles st
-    targets => go targets st
+  let hitsPlayer = elem st.game.player.pos (beamCells st.game dir)
+  in case beamTargets st.game dir of
+       [] => if hitsPlayer
+                then boltSelfDamage n sides st
+                else say WarningMsg BeamFizzles st
+       targets => go hitsPlayer targets st
   where
-    go : List (Coord, Monster) -> Step -> Step
-    go [] st' = st'
-    go ((_, m) :: rest) st' =
+    go : Bool -> List (Coord, Monster) -> Step -> Step
+    go hits [] st' = if hits then boltSelfDamage n sides st' else st'
+    go hits ((_, m) :: rest) st' =
       let (saved, rng1) = monsterMagicSave m st'.game.rng
           g1 : Game
           g1 = { rng := rng1 } st'.game
@@ -1795,7 +1814,7 @@ beamDamage savedMsg wakes reflects pierces n sides lead dir st =
                      g2 = if wakes then runto m.id g1 else g1
                      st1 : Step
                      st1 = say ItemMsg (savedMsg m.kind) ({ game := g2 } st')
-                 in if pierces then go rest st1 else st1
+                 in if pierces then go hits rest st1 else st1
             else if reflects && m.kind == Dragon
                     then say ItemMsg FlameBouncesOffDragon
                            ({ game := g1 } st')
