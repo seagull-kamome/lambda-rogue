@@ -175,16 +175,15 @@ Differences from Rogue 5.4.4 are collected in chapter 17 of
 
 - Weapon accuracy and damage bonuses are represented by a single `enchant`.
 - Monsters appear with equal probability within a depth band rather than by
-  the original table lookup.
-- Monster groups, the monster possession table, ranged bow/throwing attacks,
-  and dragon fire reflection are not implemented.
-- Secret doors are generated from a fraction of closed doors; searching
-  reveals them as closed doors. The original's exact generation probability
-  is unconfirmed.
-- Some potion durations, scroll targets and secondary wand effects are
-  simplified.
-- Fainting from hunger, death at `-850`, and levitation's trap immunity are not
+  the original table lookup. Monster groups and ranged bow attacks are not
   implemented.
+- Room, monster, item and gold densities are provisional, and water and lava
+  terrain are not modelled.
+- Some scroll targets and secondary wand effects are simplified.
+- The generated appearance lists may not match the original's exact lists, and
+  a Xeroc's choice of disguise is deterministic rather than rolled.
+- Secret doors use the original per-door probability, but lambda-rogue scans
+  the finished map in row order, so the order of the rolls differs.
 
 M5 slice 1 aligned search, the searching ring, the healing / extra healing
 dice and maximum-HP increase, and magic missile's 1d4 with 5.4.4. M5 slice 2
@@ -212,6 +211,7 @@ limited the scroll of hold monster to monsters within two paces and made
 attacking a held monster break the hold. M5 slice 16 added slime mold as the
 one-in-ten fruit in the food slot. M5 slice 17 made healing potions cure
 blindness, confusion and hallucination, and see invisible cure blindness.
+Later M5 slices, through slice 72, are recorded in `doc/design.md`.
 
 ## Next priorities
 

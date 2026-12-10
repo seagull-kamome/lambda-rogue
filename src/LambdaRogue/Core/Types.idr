@@ -418,10 +418,10 @@ Show FoodKind where
   show FoodRation = "food ration"
   show SlimeMold = "slime mold"
 
-||| The potion set for the M3 slice.  The exact Rogue 5.4.4 table and the
-||| per-run colour randomisation are part of the fidelity pass.
 ||| Rogue 5.4.4's 14 potions.  The constructors are ordered by the
-||| authentic generation percentage table, not alphabetically.
+||| authentic generation percentage table, not alphabetically.  The
+||| coloured names shown before identification are shuffled once per run
+||| by `rollAppearances`; `potionAppearance` is the fixture fallback.
 public export
 data PotionKind
   = PotionConfusion
@@ -974,9 +974,9 @@ itemDisplayLabel (Food FoodRation) = "some food"
 itemDisplayLabel (Food SlimeMold) = "slime-mold"
 itemDisplayLabel k = itemName k
 
-||| The appearance shown before a potion has been identified.  The M3
-||| slice uses a fixed colour per potion kind; per-run randomisation is a
-||| presentation-fidelity item for M4.
+||| The fallback appearance for an unidentified potion.  Real runs use the
+||| per-run mapping in `Game.appearances`; fixtures without a mapping use
+||| these fixed names.
 public export
 potionAppearance : PotionKind -> String
 potionAppearance PotionConfusion = "blue potion"

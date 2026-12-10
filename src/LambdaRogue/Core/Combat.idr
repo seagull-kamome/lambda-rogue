@@ -2,9 +2,9 @@
 |||
 ||| The formulas are the Rogue 5.4.4 rules described in the public guide:
 ||| the player hits with `5 + 5*level + 5*monsterAC` percent, a monster
-||| hits with `20 + 5*level + 5*playerAC` percent, and strength modifies
-||| both hit chance and damage.  Armor class counts down from 10, so lower
-||| is better.  Multi-attack monsters roll each attack separately.
+||| hits with `20 + 5*level + 5*playerAC` percent, and strength adds to
+||| damage.  Armor class counts down from 10, so lower is better.
+||| Multi-attack monsters roll each attack separately.
 module LambdaRogue.Core.Combat
 
 import LambdaRogue.Core.Monster
