@@ -72,6 +72,20 @@ movedTo : Coord -> Outcome -> Bool
 movedTo c out =
   maybe False (\m => m.pos == c) (monsterById 1 out.game)
 
+isDoorTile : Tile -> Bool
+isDoorTile (Door _) = True
+isDoorTile _ = False
+
+rowMajorRoomExits : Level -> Room -> List Coord
+rowMajorRoomExits lvl r =
+  filter (\c => maybe False isDoorTile (tileAt lvl.tiles c))
+    [ MkCoord x y
+    | y <- range (r.y - 1) (r.y + r.h)
+    , x <- range (r.x - 1) (r.x + r.w)
+    , x == r.x - 1 || x == r.x + r.w
+      || y == r.y - 1 || y == r.y + r.h
+    ]
+
 public export
 run : IO ()
 run = do
@@ -125,8 +139,26 @@ run = do
   let exitTie = stepWithSeed 0
                   (setTileAt (MkCoord 22 9) (Door Closed)
                      (chaseGame (MkCoord 32 7) (MkCoord 18 9)))
-  check "equal-distance exits keep row-major order"
+  check "hand-built exits keep row-major order"
     (movedTo (MkCoord 19 8) exitTie)
+
+  let generatedLevels =
+        [generateLevel d 1 1 (fromSeed (cast d * 1000 + 7))
+        | d <- range 2 26]
+  check "generated room exits keep every boundary door"
+    (all (\gl => all (\r =>
+             let exits = roomExits gl.level r
+                 scan = rowMajorRoomExits gl.level r
+             in length exits == length scan
+                && all (\c => elem c scan) exits
+                && all (\c => elem c exits) scan)
+           gl.level.rooms)
+         generatedLevels)
+  check "generated room exits follow the door-construction order"
+    (any (\gl => any (\r => roomExits gl.level r
+                             /= rowMajorRoomExits gl.level r)
+                     gl.level.rooms)
+         generatedLevels)
 
   let corridor = stepWithSeed 0 (chaseGame (MkCoord 40 5) (MkCoord 26 5))
   check "a corridor chaser keeps chasing directly"

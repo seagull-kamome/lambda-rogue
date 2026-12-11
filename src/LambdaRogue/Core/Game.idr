@@ -2318,17 +2318,24 @@ stepToward g from to =
 
 ||| The doors on a room's one-cell boundary.  The original `room` keeps
 ||| `r_exit` in the order doors were dug along the connectivity graph;
-||| lambda-rogue recovers them from the finished map in row-major order,
-||| which makes the tie order deterministic.
+||| `doorOrder` supplies that order for generated levels.  Doors that are
+||| not on the connectivity graph (hand-built test levels) fall back to the
+||| row-major boundary scan so the tie order stays deterministic and no
+||| exit is lost.
+public export
 roomExits : Level -> Room -> List Coord
 roomExits lvl r =
-  filter (isDoorAt lvl)
-    [ MkCoord x y
-    | y <- range (r.y - 1) (r.y + r.h)
-    , x <- range (r.x - 1) (r.x + r.w)
-    , x == r.x - 1 || x == r.x + r.w
-      || y == r.y - 1 || y == r.y + r.h
-    ]
+  let boundary =
+        filter (isDoorAt lvl)
+          [ MkCoord x y
+          | y <- range (r.y - 1) (r.y + r.h)
+          , x <- range (r.x - 1) (r.x + r.w)
+          , x == r.x - 1 || x == r.x + r.w
+            || y == r.y - 1 || y == r.y + r.h
+          ]
+      ordered = filter (\c => elem c boundary) (nub (doorOrder lvl.rooms))
+      extra = filter (\c => not (elem c ordered)) boundary
+  in ordered ++ extra
 
 ||| The doors that terminate the passage network containing `from`.
 passageExits : Level -> Coord -> List Coord
@@ -2349,7 +2356,7 @@ nearestTo to cs = go Nothing cs
 ||| Rogue 5.4.4 sends a chaser to the exit of its own room when the
 ||| target is in another room, picking the exit with the smallest squared
 ||| distance to the target.  The original compares with strict `<`, so the
-||| earliest exit wins ties; `roomExits` fixes that order as row-major.
+||| earliest exit wins ties; `roomExits` keeps the door-construction order.
 ||| A chaser standing on a door follows the passage network to the exit
 ||| nearest its target.  If that exit is the door it is standing on, it
 ||| closes in directly.  `targetRoom` supplies the original `proom`: when
