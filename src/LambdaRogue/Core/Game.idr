@@ -2026,7 +2026,7 @@ throwDamage : Player -> Item -> Rng -> (Int32, Rng)
 throwDamage p it g =
   case it.kind of
     Weapon w =>
-      let (dice, sides) = weaponDamage w
+      let (dice, sides) = weaponThrowDamage w
           (n, g') = roll dice sides g
       in (max 1 (n + it.enchant + strengthDamageBonus (effectiveStrength p)), g')
     _ =>

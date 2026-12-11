@@ -919,6 +919,13 @@ throwTests = do
     (case monsterById 1 outThrow.game of
        Just m => m.hp < 100
        Nothing => True)
+  let arrowItem = weapon 604 Arrow 0 False
+      gArrow = setMonster bigRat (addToPack [arrowItem] base)
+      outArrow = step (Throw 604 E) gArrow
+  check "a thrown arrow rolls the throwing dice"
+    (case monsterById 1 outArrow.game of
+       Just m => m.hp <= 97
+       Nothing => False)
   check "a thrown weapon leaves the pack"
     (not (any (\i => i.id == 600 && i.location == InPack) outThrow.game.items))
   check "a thrown weapon lands on the floor"
