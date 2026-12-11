@@ -161,6 +161,48 @@ connectAll [r0, r1, r2, r3, r4, r5, r6, r7, r8] g =
   in g12
 connectAll _ g = g
 
+||| The two door cells `connectH` tries to place, in construction order.
+connectHDoors : Room -> Room -> List Coord
+connectHDoors a b =
+  let ac = roomCenter a
+      bc = roomCenter b
+      ay = ac.y
+      bx = bc.x
+      second = if withinY b ay
+                  then MkCoord (b.x - 1) ay
+                  else if ay < b.y
+                          then MkCoord bx (b.y - 1)
+                          else MkCoord bx (b.y + b.h)
+  in [MkCoord (a.x + a.w) ay, second]
+
+||| The two door cells `connectV` tries to place, in construction order.
+connectVDoors : Room -> Room -> List Coord
+connectVDoors a c =
+  let ac = roomCenter a
+      cc = roomCenter c
+      ax = ac.x
+      cy = cc.y
+      second = if withinX c ax
+                  then MkCoord ax (c.y - 1)
+                  else if ax < c.x
+                          then MkCoord (c.x - 1) cy
+                          else MkCoord (c.x + c.w) cy
+  in [MkCoord ax (a.y + a.h), second]
+
+||| The door coordinates in the order `connectAll` builds them.  The
+||| original `door()` rolls for secret doors while the corridor is being
+||| constructed, so the secret-door draws follow this order, not a
+||| row-major scan of the finished map.
+public export
+doorOrder : List Room -> List Coord
+doorOrder [r0, r1, r2, r3, r4, r5, r6, r7, r8] =
+  connectHDoors r0 r1 ++ connectHDoors r1 r2
+  ++ connectVDoors r0 r3 ++ connectVDoors r1 r4 ++ connectVDoors r2 r5
+  ++ connectHDoors r3 r4 ++ connectHDoors r4 r5
+  ++ connectVDoors r3 r6 ++ connectVDoors r4 r7 ++ connectVDoors r5 r8
+  ++ connectHDoors r6 r7 ++ connectHDoors r7 r8
+doorOrder _ = []
+
 pickCoord : List Coord -> Rng -> (Coord, Rng)
 pickCoord cs g =
   case pick cs g of
@@ -175,16 +217,17 @@ walkableAt : Grid -> Coord -> Bool
 walkableAt g c = maybe False walkable (tileAt g c)
 
 ||| Turn ordinary doors into secret doors with the 5.4.4 `door()` rule.
-||| The original rolls `rnd(10)` for every door; when `rnd(10) + 1 <
-||| level` it rolls `rnd(5)` and makes the door secret on a zero.  A
-||| secret door looks like rock to the player until `Search` reveals it
-||| as a closed door.  lambda-rogue visits the finished doors in row-major
-||| order rather than door-construction order, so the draw order differs
-||| while the probability does not.
-concealDoors : Depth -> Grid -> Rng -> (Grid, Rng)
-concealDoors depth g0 rng0 =
-  let doors = [MkCoord x y | y <- range 0 21, x <- range 0 79,
-                             tileAt g0 (MkCoord x y) == Just (Door Closed)]
+||| The original rolls `rnd(10)` for every door while the corridor is
+||| being built; when `rnd(10) + 1 < level` it rolls `rnd(5)` and makes
+||| the door secret on a zero.  A secret door looks like rock to the
+||| player until `Search` reveals it as a closed door.  The caller passes
+||| the construction order from `doorOrder`; cells that are no longer
+||| closed doors (a corridor crossed them, or two connections met) are
+||| dropped before any roll.
+public export
+concealDoors : Depth -> List Coord -> Grid -> Rng -> (Grid, Rng)
+concealDoors depth order g0 rng0 =
+  let doors = filter (\c => tileAt g0 c == Just (Door Closed)) (nub order)
       conceal : (Grid, Rng) -> Coord -> (Grid, Rng)
       conceal (g, rng) c =
         let (depthRoll, rng1) = uniform 10 rng
@@ -327,7 +370,7 @@ generateLevelWithFood depth nextMonster nextItem noFood g0 =
       occupied2 = occupied1 ++ amuletCells ++ map itemPos items
       trapCandidates = removeCoords (allWalkableCells grid4) occupied2
       (traps, g7) = spawnTraps depth trapCandidates g6
-      (grid5, g8) = concealDoors depth grid4 g7
+      (grid5, g8) = concealDoors depth (doorOrder rooms) grid4 g7
       downStairs = if depth < 26 then Just downPos else Nothing
       level : Level
       level = MkLevel depth grid5 empty rooms monsters traps

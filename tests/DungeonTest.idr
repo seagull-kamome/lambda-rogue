@@ -8,6 +8,7 @@ module DungeonTest
 
 import Data.List
 import Data.Maybe
+import Data.Vect
 import LambdaRogue.Core.Bitset
 import LambdaRogue.Core.Dungeon
 import LambdaRogue.Core.Geometry
@@ -82,6 +83,70 @@ roomsDisjoint (r :: rs) =
 
 uniqueCoords : List Coord -> Bool
 uniqueCoords cs = length (nub cs) == length cs
+
+isDoorTile : Tile -> Bool
+isDoorTile (Door _) = True
+isDoorTile _ = False
+
+||| Every door on a finished level, in the old row-major scan order.
+doorsInScanOrder : Grid -> List Coord
+doorsInScanOrder g =
+  [MkCoord x y | y <- range 0 21, x <- range 0 79,
+                 maybe False isDoorTile (tileAt g (MkCoord x y))]
+
+||| The doors reached by following the construction order.
+doorsFromOrder : Level -> List Coord
+doorsFromOrder lvl =
+  filter (\c => maybe False isDoorTile (tileAt lvl.tiles c))
+         (nub (doorOrder lvl.rooms))
+
+doorGrid : List Coord -> Grid
+doorGrid cs =
+  let base : Grid
+      base = (generateLevel 1 1 1 (fromSeed 0)).level.tiles
+  in foldl (\g, c => setTile c (Door Closed) g) base cs
+
+||| The first seed whose first two secret-door rolls differ, so a test can
+||| distinguish the supplied door order from the reverse.
+firstOrderSeed : Int32 -> Maybe Int32
+firstOrderSeed n =
+  if n > 200
+     then Nothing
+     else let (_, r1) = uniform 10 (fromSeed (cast n))
+              (s1, r2) = uniform 5 r1
+              (_, r3) = uniform 10 r2
+              (s2, _) = uniform 5 r3
+          in if (s1 == 0) /= (s2 == 0)
+                then Just n
+                else firstOrderSeed (n + 1)
+
+||| `concealDoors` must spend its `rnd(10)` / `rnd(5)` rolls in the order
+||| it is given.  A row-major implementation would conceal a different
+||| door for the same seed.
+orderDoorCheck : IO ()
+orderDoorCheck =
+  case firstOrderSeed 0 of
+    Nothing => check "concealDoors follows the supplied door order" False
+    Just seedN =>
+      let doorA = MkCoord 40 10
+          doorB = MkCoord 5 3
+          seed = fromSeed (cast seedN)
+          (firstDepth, r1) = uniform 10 seed
+          (s1, r2) = uniform 5 r1
+          (secondDepth, r3) = uniform 10 r2
+          (s2, r4) = uniform 5 r3
+          expectA = if s1 == 0 then Door Secret else Door Closed
+          expectB = if s2 == 0 then Door Secret else Door Closed
+          (ab, abRng) = concealDoors 20 [doorA, doorB]
+                                      (doorGrid [doorA, doorB]) seed
+          (ba, baRng) = concealDoors 20 [doorB, doorA]
+                                      (doorGrid [doorA, doorB]) seed
+      in check "concealDoors follows the supplied door order"
+           (tileAt ab doorA == Just expectA
+            && tileAt ab doorB == Just expectB
+            && tileAt ba doorA == Just expectB
+            && tileAt ba doorB == Just expectA
+            && expectA /= expectB)
 
 itemPositions : List Item -> List Coord
 itemPositions [] = []
@@ -172,8 +237,9 @@ trapsValid lvl =
     valid t =
       not t.revealed
       && walkableAt lvl.tiles t.pos
-      && elem t.kind [TrapDoor, ArrowTrap, Sleep, Bear,
-                      Teleport, DartTrap, Rust, Mysterious]
+      && elem t.kind (the (List TrapKind)
+                          [TrapDoor, ArrowTrap, Sleep, Bear,
+                           Teleport, DartTrap, Rust, Mysterious])
 
 ||| No monster, item or trap sits on a stair, and no two objects share a
 ||| cell.  Stairs are placed before the spawn tables run.
@@ -294,6 +360,19 @@ run = do
               [0 .. 19]
   check "deeper levels hide more secret doors"
     (deepSecrets > shallowSecrets)
+  checkAll "the door order covers exactly the finished doors"
+    (\(_, gl) =>
+      let ordered = doorsFromOrder gl.level
+          scanned = doorsInScanOrder gl.level.tiles
+      in length ordered == length scanned
+         && all (\c => elem c scanned) ordered
+         && all (\c => elem c ordered) scanned)
+    generated
+  check "some levels build their doors out of row-major order"
+    (any (\(_, gl) =>
+           doorsFromOrder gl.level /= doorsInScanOrder gl.level.tiles)
+         generated)
+  orderDoorCheck
   checkAll "secret doors look like walls to movement"
     (\(_, gl) =>
       all (\c => not (tileAt gl.level.tiles c == Just (Door Secret)
