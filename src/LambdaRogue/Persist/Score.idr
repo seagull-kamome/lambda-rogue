@@ -1,8 +1,8 @@
 ||| `scores.jsonl`: one completed run per line, oldest first on disk.
 |||
 ||| A malformed line is skipped rather than rejecting the whole history.
-||| The score screen expects newest first, so `loadScores` reverses the
-||| file order after parsing.
+||| `loadScores` reverses the file order so equal ranks keep the newest
+||| first, then keeps the best ten by `scoreRank`.
 module LambdaRogue.Persist.Score
 
 import Data.List
@@ -73,7 +73,7 @@ loadScoresAt path = do
   result <- readFile path
   case result of
     Left _ => pure []
-    Right text => pure (reverse (scoresFromText text))
+    Right text => pure (topScores 10 (reverse (scoresFromText text)))
 
 public export
 appendScoreAt : String -> Score -> IO Bool

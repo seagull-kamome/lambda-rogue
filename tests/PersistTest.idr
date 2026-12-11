@@ -290,15 +290,28 @@ run = do
   wroteWon <- appendScoreAt scorePath scoreWon
   wroteDead <- appendScoreAt scorePath scoreDead
   loadedScores <- loadScoresAt scorePath
-  check "score append writes and loads newest first"
+  check "score append writes and loads highest first"
     (wroteWon && wroteDead
-     && map (\s => s.seed) loadedScores == [scoreDead.seed, scoreWon.seed])
+     && map (\s => s.seed) loadedScores == [scoreWon.seed, scoreDead.seed])
   _ <- writeFile scorePath
          (scoreToLine scoreWon ++ "\n{broken}\n" ++ scoreToLine scoreDead
           ++ "\n")
   loadedMixed <- loadScoresAt scorePath
   check "a damaged line in a score file is skipped"
-    (map (\s => s.seed) loadedMixed == [scoreDead.seed, scoreWon.seed])
+    (map (\s => s.seed) loadedMixed == [scoreWon.seed, scoreDead.seed])
+  let ranked : List Score
+      ranked = [MkScore (cast i) 1 1 0 i 0 Won | i <- range 1 12]
+  _ <- writeFile scorePath
+         (concatMap (\s => scoreToLine s ++ "\n") ranked)
+  rankedLoaded <- loadScoresAt scorePath
+  check "a score file keeps only the best ten runs"
+    (length rankedLoaded == 10
+     && map (\s => s.gold) rankedLoaded
+          == [12, 11, 10, 9, 8, 7, 6, 5, 4, 3])
+  let tied : List Score
+      tied = [MkScore 1 1 1 0 50 0 Won, MkScore 2 1 1 0 50 0 Won]
+  check "topScores keeps the arrival order on equal ranks"
+    (map (\s => s.seed) (topScores 10 tied) == [1, 2])
   removeIfPresent scorePath
   removeIfPresent "/tmp/opencode/lambda-rogue-persist-missing-scores.jsonl"
   missingScores <- loadScoresAt

@@ -100,7 +100,7 @@ runCommand cmd m =
                         scores' : List Score
                         scores' = case scoreOf out.game of
                                     Nothing => m0.scores
-                                    Just score => score :: m0.scores
+                                    Just score => topScores 10 (score :: m0.scores)
                     in { scores := scores', replayOk := Just verified,
                          scoreOpen := True } m0
            finishCmd : Cmd Msg

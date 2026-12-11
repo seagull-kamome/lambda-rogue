@@ -734,7 +734,7 @@ scoreLayout m =
       dim = styled m DimRole
       rows = case m.scores of
                [] => [line dim (t m NoScores)]
-               ss => map (line body . scoreRow m) (take 8 ss)
+               ss => map (line body . scoreRow m) (take 10 ss)
       replayStyle = if m.replayOk == Just False
                        then styled m DangerRole
                        else body

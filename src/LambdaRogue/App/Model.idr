@@ -1,6 +1,7 @@
 ||| The app model shared by update, view and subscriptions.
 module LambdaRogue.App.Model
 
+import Data.List
 import public LambdaRogue.App.Catalog
 import public LambdaRogue.App.Keymap
 import LambdaRogue.Core.Game
@@ -298,6 +299,19 @@ scoreOf g =
     Just result =>
       Just (MkScore g.seed g.depth g.player.level g.player.exp
                     (finalScore g) g.turn result)
+
+||| The ranking value: the `gold` field stores `finalScore`, the number
+||| the original `score()` puts on the top-ten list.
+public export
+scoreRank : Score -> Int32
+scoreRank s = s.gold
+
+||| The best `n` runs, highest rank first.  `sortBy` is stable, so equal
+||| ranks keep the order they arrived in (newest first).
+public export
+topScores : Nat -> List Score -> List Score
+topScores n ss =
+  take n (sortBy (\a, b => compare (scoreRank b) (scoreRank a)) ss)
 
 public export
 data PlaybackSpeed = SlowPlayback | NormalPlayback | FastPlayback

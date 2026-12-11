@@ -525,7 +525,9 @@ seedHex : Bits64 -> String
 ## 7. 戦績 `scores.jsonl`
 
 1 行 1 レコードの JSON Lines。ファイル上は古い順で、`appendFile` で追記する。
-`loadScores` は読み込み後に反転し、`App.Model.scores` には新しい順で入れる。
+`loadScores` は読み込み後に反転して新しい順にし、`finalScore`（`gold`
+フィールド）の降順で上位 10 件だけを `App.Model.scores` に入れる。
+同点は新しい順を保つ。ファイル自体は全件追記の履歴のまま残す。
 
 ```json
 {"schema":"lambda-rogue.score.v1","seed":"0123456789abcdef","depth":7,"level":5,"exp":123,"gold":87,"turns":1240,"result":{"result":"dead","cause":{"kind":"monster","monster":"dragon"}}}
@@ -549,7 +551,8 @@ seedHex : Bits64 -> String
   ファイル全体を失わない。警告 UI はまだない。
 - `Score` は seed、深度、レベル、経験値、金、ターン、結果（勝利/死亡と
   死因）を持つ。名前、殺害数、プレイ日時、ゲームバージョンはまだ保存しない。
-- スコア画面は `App.Model.scores` の新しい順に最大 8 件を表示する。
+- スコア画面は `App.Model.scores` の上位 10 件を表示する。ゲーム終了時も
+  `topScores 10` を通すため、表示とメモリ上の一覧は同じ順序になる。
   並び替え UI は未実装。
 - 起動時に `Main` が `loadScores` を呼ぶ。ゲーム終了時は
   `App.Update.persistRun` が `appendScore` と `saveReplay` をまとめて実行する。
