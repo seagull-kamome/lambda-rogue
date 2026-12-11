@@ -1,8 +1,8 @@
 ||| Combat-formula and experience tests.
 |||
 ||| The formulas are the public Rogue 5.4.4 rules: player to-hit is
-||| 5 + 5*level + 5*monsterAC, monster to-hit is 20 + 5*level +
-||| 5*playerAC, and experience thresholds are cumulative.
+||| 5 + 5*level + 5*monsterAC plus the weapon enchantment, monster to-hit
+||| is 20 + 5*level + 5*playerAC, and experience thresholds are cumulative.
 module CombatTest
 
 import LambdaRogue.Core.Combat
@@ -47,6 +47,14 @@ run = do
     (playerArmorClass ({ armor := 2 } basePlayer) == 2)
   check "rings of protection improve armor class"
     (playerArmorClass ({ armor := 10, ringArmor := 3 } basePlayer) == 7)
+  check "a base weapon has the unmodified hit chance"
+    (playerHitChance basePlayer (rat 100) == 45)
+  check "the weapon enchantment adds to hit chance"
+    (playerHitChance ({ weaponBonus := 2 } basePlayer) (rat 100) == 47)
+  check "hit chance never exceeds 100"
+    (playerHitChance ({ weaponBonus := 100 } basePlayer) (rat 100) == 100)
+  check "hit chance never drops below zero"
+    (playerHitChance ({ weaponBonus := -100 } basePlayer) (rat 100) == 0)
   check "experience threshold starts at 10" (expForNext 1 == 10)
   check "experience threshold is cumulative" (expForNext 5 == 160)
   check "experience threshold at level 21" (expForNext 20 == 8000000)

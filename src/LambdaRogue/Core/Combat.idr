@@ -3,6 +3,7 @@
 ||| The formulas are the Rogue 5.4.4 rules described in the public guide:
 ||| the player hits with `5 + 5*level + 5*monsterAC` percent, a monster
 ||| hits with `20 + 5*level + 5*playerAC` percent, and strength adds to
+||| damage.  The weapon's enchantment adds to both the hit chance and the
 ||| damage.  Armor class counts down from 10, so lower is better.
 ||| Multi-attack monsters roll each attack separately.
 module LambdaRogue.Core.Combat
@@ -78,16 +79,24 @@ swing atLevel opArm wplus g =
 clampPercent : Int32 -> Int32
 clampPercent n = max 0 (min 100 n)
 
-||| Player attack: `5 + 5*level + 5*monsterAC` percent, adjusted by the
-||| dexterity ring bonus.  Damage is the equipped weapon's dice plus
+||| The player's to-hit percentage.  The weapon enchantment is the
+||| lambda-rogue single value that stands for the original's `o_hplus`
+||| and `o_dplus`, so it raises both the hit chance and the damage.
+public export
+playerHitChance : Player -> Monster -> Int32
+playerHitChance p m =
+  clampPercent
+    (5 + 5 * p.level + 5 * (monsterSpec m.kind).ac
+       + p.ringAccuracy + p.weaponBonus)
+
+||| Player attack: the chance above, adjusted by the dexterity ring and
+||| the weapon enchantment.  Damage is the equipped weapon's dice plus
 ||| strength, enchantment and ring damage.  Strength affects damage only;
 ||| the Rogue Vade-Mecum to-hit formula does not mention strength.
 public export
 playerAttack : Player -> Monster -> Rng -> (AttackResult, Rng)
 playerAttack p m g =
-  let spec = monsterSpec m.kind
-      chance = clampPercent
-                 (5 + 5 * p.level + 5 * spec.ac + p.ringAccuracy)
+  let chance = playerHitChance p m
       (hitRoll, g1) = roll 1 100 g
   in if hitRoll > chance
        then (Miss, g1)
