@@ -982,13 +982,22 @@ descendLevel st =
               Nothing =>
                 let gen = generateLevelWithFood (g.depth + 1) g.nextMonsterId
                                         g.nextItemId g.noFood g.rng
+                    -- `new_monster` calls `runto()` when the aggravate ring
+                    -- is worn, so a freshly generated floor's monsters also
+                    -- start running.
+                    lvl0 : Level
+                    lvl0 = if hasRing RingAggravateMonster g
+                              then { monsters := map aggravateMonster
+                                                        gen.level.monsters }
+                                     gen.level
+                              else gen.level
                     start = fromMaybe (MkCoord 1 1) gen.level.upStairs
                     player' : Player
                     player' = { pos := start } g.player
                     g' : Game
                     g' = { depth := g.depth + 1
                          , noFood := gen.noFood
-                         , levels := gen.level :: g.levels
+                         , levels := lvl0 :: g.levels
                          , items := g.items ++ gen.items
                          , rng := gen.rng
                          , nextMonsterId := gen.nextMonsterId

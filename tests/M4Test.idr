@@ -841,6 +841,17 @@ ringTests = do
     (maybe False (\m => m.state == Chasing && not (monsterHas Sleeping m))
                    (monsterById 1 outAggro.game))
 
+  let stairsRing = ring 514 RingAggravateMonster 0 False
+      onStairs = setPlayerStats
+                   (\p => { leftRing := Just 514 }
+                            ({ pos := MkCoord 47 8 } p))
+                   (addToPack [stairsRing] base)
+      descended = step Descend onStairs
+      newFloorMonsters = (currentLevel descended.game).monsters
+  check "an aggravate ring starts a new floor's monsters running"
+    (not (null newFloorMonsters)
+     && all (\m => m.state == Chasing) newFloorMonsters)
+
   let regenRing = ring 506 RingRegeneration 0 False
       gRegen = setPlayerStats (\p => { hp := 5 } p)
                  (addToPack [regenRing] base)
