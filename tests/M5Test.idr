@@ -444,6 +444,24 @@ waitTimes : Nat -> Game -> Game
 waitTimes Z g = g
 waitTimes (S n) g = waitTimes n (step Wait g).game
 
+||| Wait on successive seeds until an adjacent monster lands a blow.
+firstMonsterHit : Game -> Bits64 -> Game
+firstMonsterHit g s =
+  let gs = { rng := fromSeed s } g
+      after = (step Wait gs).game
+  in if after.player.hp < gs.player.hp
+        then after
+        else firstMonsterHit g (s + 1)
+
+||| Step east onto an arrow trap until the arrow hits.
+firstTrapHit : Game -> Bits64 -> Game
+firstTrapHit g s =
+  let gs = { rng := fromSeed s } g
+      after = (step (Move E) gs).game
+  in if after.player.hp < gs.player.hp
+        then after
+        else firstTrapHit g (s + 1)
+
 regenTests : IO ()
 regenTests = do
   let hurt = setPlayerStats (\p => { hp := 5, maxHp := 12 } p) base
@@ -460,6 +478,22 @@ regenTests = do
       afterPoison = waitTimes 1 poisoned
   check "losing HP restarts the quiet-turn counter"
     (afterPoison.player.hp == 4 && afterPoison.quietTurns == 0)
+
+  let monsterHurt =
+        { quietTurns := 10 }
+          (setPlayerStats (\p => { hp := 100, maxHp := 100 } p)
+            (setMonster (MkMonster 30 Zombie (MkCoord 5 5) 100 100 Awake [])
+               base))
+      afterMonsterHit = firstMonsterHit monsterHurt 0
+  check "a monster hit restarts the quiet-turn counter"
+    (afterMonsterHit.player.hp < 100 && afterMonsterHit.quietTurns == 0)
+
+  let trapHurt =
+        { quietTurns := 10 }
+          (setTraps [MkTrap (MkCoord 5 5) ArrowTrap False] base)
+      afterTrapHit = firstTrapHit trapHurt 0
+  check "a trap hit restarts the quiet-turn counter"
+    (afterTrapHit.player.hp < 12 && afterTrapHit.quietTurns == 0)
 
   let healthyHigh = setPlayerStats (\p => { hp := 50, maxHp := 50, level := 9 } p) base
       afterFive = waitTimes 5 healthyHigh

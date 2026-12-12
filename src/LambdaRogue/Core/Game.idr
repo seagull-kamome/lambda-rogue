@@ -132,6 +132,13 @@ record Step where
   events : List Event
   newMessages : List Message
   consumed : Bool
+  wasHurt : Bool
+
+||| Record that the player lost HP during this step.  The original marks
+||| the hero as hurt inside `hurt()`, so a monster blow, trap or bolt
+||| restarts the quiet-turn counter just like poison does.
+markHurt : Step -> Step
+markHurt st = { wasHurt := True } st
 
 say : MessageKind -> Msg -> Step -> Step
 say kind message st =
@@ -258,10 +265,10 @@ damagePlayer cause dmg st =
   in if hp' <= 0
         then let g2 : Game
                  g2 = { over := Just (Dead cause) } g1
-             in event PlayerDied
+             in markHurt (event PlayerDied
                   (say WarningMsg (Die False cause)
-                    ({ game := g2 } st1))
-        else st1
+                    ({ game := g2 } st1)))
+        else markHurt st1
 
 addLevelUpMessages : ExpResult -> Step -> Step
 addLevelUpMessages er st =
@@ -840,10 +847,10 @@ trapDamageWith kind dmg st =
   in if hp' <= 0
        then let g2 : Game
                 g2 = { over := Just (Dead (KilledByTrap kind)) } g1
-            in event PlayerDied
+            in markHurt (event PlayerDied
                  (say WarningMsg (Die True (KilledByTrap kind))
-                   ({ game := g2 } st))
-       else hit
+                   ({ game := g2 } st)))
+       else markHurt hit
 
 trapDamage : TrapKind -> Int32 -> Int32 -> Step -> Step
 trapDamage kind n sides st =
@@ -865,9 +872,9 @@ trapStrike kind hitMsg killMsg dmg st =
   in if hp' <= 0
        then let g2 : Game
                 g2 = { over := Just (Dead (KilledByTrap kind)) } g1
-            in event PlayerDied
-                 (say WarningMsg killMsg ({ game := g2 } st))
-       else say WarningMsg hitMsg ({ game := g1 } st)
+            in markHurt (event PlayerDied
+                 (say WarningMsg killMsg ({ game := g2 } st)))
+       else markHurt (say WarningMsg hitMsg ({ game := g1 } st))
 
 ||| An arrow trap uses `swing(level - 1, armor, 1)`.  A miss drops one
 ||| arrow on the floor; a hit deals 1d6 damage.
@@ -2468,9 +2475,10 @@ monsterAbilityOnHit m st =
                       p' = { maxHp := maxHp', hp := min p.hp maxHp' } p
                       g : Game
                       g = { rng := rng', player := p' } st.game
-                  in say WarningMsg
-                       (MonsterDrainsMaxHp m.kind amount)
-                       ({ game := g } st)
+                      st' = say WarningMsg
+                              (MonsterDrainsMaxHp m.kind amount)
+                              ({ game := g } st)
+                  in if p'.hp < p.hp then markHurt st' else st'
      else if hasAbility DrainStrength m.kind
              then if hasRing RingSustainStrength st.game
                      then say WarningMsg
@@ -2492,9 +2500,10 @@ monsterAbilityOnHit m st =
                            , maxHp := newMax
                            , hp := min p.hp newMax
                            } p
-                  in say WarningMsg
-                       (MonsterDrainsLifeForce m.kind)
-                       (setPlayer p' st)
+                      st' = say WarningMsg
+                              (MonsterDrainsLifeForce m.kind)
+                              (setPlayer p' st)
+                  in if p'.hp < p.hp then markHurt st' else st'
      else if hasAbility RustArmor m.kind
              then rustPlayerArmor (RustMonster m.kind) st
      else if hasAbility StealGold m.kind
@@ -2515,18 +2524,19 @@ applyRangedHit lead m dmg g1 st =
                 g2 = { player := player'
                      , over := Just (Dead (KilledBy m.kind))
                      } g1
-            in event PlayerDied
+            in markHurt (event PlayerDied
                  (say WarningMsg
                    (Die True (KilledBy m.kind))
-                   ({ game := g2 } st))
+                   ({ game := g2 } st)))
        else let player' : Player
                 player' = { hp := hp' } g1.player
                 g2 : Game
                 g2 = { player := player' } g1
-            in event (MonsterAttacked m.id dmg)
-                 (say CombatMsg
-                   (RangedHit lead dmg)
-                   ({ game := g2 } st))
+                st' = event (MonsterAttacked m.id dmg)
+                        (say CombatMsg
+                          (RangedHit lead dmg)
+                          ({ game := g2 } st))
+            in if dmg > 0 then markHurt st' else st'
 
 rangedStrike : Monster -> Step -> Step
 rangedStrike m st =
@@ -2573,21 +2583,21 @@ flytrapStrike m st =
   in if hp' <= 0
        then let g3 : Game
                 g3 = { over := Just (Dead (KilledBy m.kind)) } g2
-            in event PlayerDied
+            in markHurt (event PlayerDied
                  (say WarningMsg
                    (Die True (KilledBy m.kind))
-                   ({ game := g3 } st))
+                   ({ game := g3 } st)))
        else if hit
-               then event (MonsterAttacked m.id dmg)
+               then markHurt (event (MonsterAttacked m.id dmg)
                       (monsterAbilityOnHit m
                         (say CombatMsg
                           (MonsterHitsYou m.kind dmg)
-                          ({ game := g2 } st)))
+                          ({ game := g2 } st))))
                else if dmg > 0
-                       then event (MonsterAttacked m.id dmg)
+                       then markHurt (event (MonsterAttacked m.id dmg)
                               (say CombatMsg
                                 (MonsterMisses m.kind)
-                                ({ game := g2 } st))
+                                ({ game := g2 } st)))
                        else say CombatMsg
                               (MonsterMisses m.kind)
                               ({ game := g2 } st)
@@ -2608,11 +2618,12 @@ ordinaryMonsterStrike m st =
              player' = { hp := hp' } g1.player
              g2 : Game
              g2 = { player := player' } g1
-         in event (MonsterAttacked m.id dmg)
-              (monsterAbilityOnHit m
-                (say CombatMsg
-                  (MonsterHitsYou m.kind dmg)
-                  ({ game := g2 } st)))
+             st' = event (MonsterAttacked m.id dmg)
+                     (monsterAbilityOnHit m
+                       (say CombatMsg
+                         (MonsterHitsYou m.kind dmg)
+                         ({ game := g2 } st)))
+         in if dmg > 0 then markHurt st' else st'
        Killed dmg =>
          let player' : Player
              player' = { hp := 0 } g1.player
@@ -2620,10 +2631,10 @@ ordinaryMonsterStrike m st =
              g2 = { player := player'
                   , over := Just (Dead (KilledBy m.kind))
                   } g1
-         in event PlayerDied
+         in markHurt (event PlayerDied
               (say WarningMsg
                 (Die True (KilledBy m.kind))
-                ({ game := g2 } st))
+                ({ game := g2 } st)))
 
 monsterStrike : Monster -> Step -> Step
 monsterStrike m st =
@@ -3056,7 +3067,7 @@ survivalTurn st =
                 ({ game := g2 } st1))
        Nothing =>
          let p0 = g1.player
-             damaged = p0.hp < st.game.player.hp
+             damaged = st.wasHurt || p0.hp < st.game.player.hp
              quiet0 : Turn
              quiet0 = if damaged then 0 else st.game.quietTurns + 1
              p1 : Player
@@ -3158,7 +3169,7 @@ step cmd g =
   case g.over of
     Just _ => MkOutcome g [] [] False
     Nothing =>
-      let st0 = MkStep g [] [] False
+      let st0 = MkStep g [] [] False False
           incapacitated = hasStatus Sleeping g.player
                           || hasStatus Paralyzed g.player
                           || hasStatus Fainted g.player
