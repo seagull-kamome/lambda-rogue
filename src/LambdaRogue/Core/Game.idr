@@ -2070,8 +2070,11 @@ throwItem iid dir st =
                      isWeapon = case it.kind of
                                   Weapon _ => True
                                   _ => False
+                     -- A potion only breaks on a target.  With nothing in
+                     -- the way it lands intact, like any other thrown item.
+                     shatters = isPotion && isJust targetM
                      items' : List Item
-                     items' = if isPotion
+                     items' = if shatters
                                  then filter (\i => i.id /= iid) st.game.items
                                  else map (\i => if i.id == iid
                                                    then { location :=
@@ -2083,7 +2086,7 @@ throwItem iid dir st =
                      p' = { inventory := filter (/= iid) p.inventory } p
                      g0 : Game
                      g0 = { items := items', player := p' } st.game
-                     message = ThrowItem (itemDisplayNameIn st.game it) isPotion
+                     message = ThrowItem (itemDisplayNameIn st.game it) shatters
                      base = event (ItemDropped iid)
                               (say ItemMsg message ({ game := g0 } st))
                  in case targetM of

@@ -975,6 +975,15 @@ throwTests = do
   check "a thrown potion shatters and disappears"
     (not (any (\i => i.id == 601) outPotion.game.items))
 
+  let emptyPotion = potion 605 PotionHealing
+      outEmptyPotion = step (Throw 605 E) (addToPack [emptyPotion] base)
+  check "a potion thrown at empty space lands intact"
+    (any (\i => i.id == 605 && isFloorItem i) outEmptyPotion.game.items
+     && not (any (\i => i.id == 605 && i.location == InPack)
+              outEmptyPotion.game.items))
+  check "a potion thrown at empty space does not shatter"
+    (not (hasMessageContaining "shatters" outEmptyPotion))
+
   let equipped = weapon 602 Dagger 0 False
       gEquipped = addToPack [equipped] base
       outWield = step (Wield 602) gEquipped
