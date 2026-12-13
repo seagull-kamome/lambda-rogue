@@ -1,7 +1,7 @@
 # Rogue 5.4.4 リファレンス
 
-- Status: Draft 1.37（M5 スライス 81 の新階 aggravate を含む）
-- Date: 2026-12-12
+- Status: Draft 1.38（M5 スライス 82 のモンスター感知識別条件を含む）
+- Date: 2026-12-13
 - Target: Rogue 5.4.4 (Berkeley Rogue)
 - 目的: lambda-rogue の忠実性の基準を、再現可能な公開データと実装の対応で固定する。
 - 関連: `doc/design.md`, `doc/core-api.md`, `doc/m1-measurements.md`
@@ -435,7 +435,9 @@ HP は `レベル d8`（**導出**）。攻撃は `個数 d 面` の並び。
 - `monster detection` は同階の全モンスターを、探索済みか未探索かを問わず
   地図に表示する。透明モンスターは、隣接しているか see invisible の
   効果・指輪がある場合だけ表示する。表示は `DetectMonsters` 状態の間
-  だけ続く。
+  だけ続く。表示できる個体が 1 体もいない場合（透明モンスターだけが
+  遠くにいる等）は、magic detection と同じく feeling だけで終わり、
+  種別は未識別のまま、状態も付かない。
 - `magic detection` と `monster detection` は、同階に表示する対象が
   1 つもないとき「You have a normal feeling for a moment, then it
   passes.」と表示する。幻覚中は「strange feeling」になる。この場合

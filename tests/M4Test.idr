@@ -561,6 +561,28 @@ potionDetectionTests = do
        Just s => s.remaining == 19
        Nothing => False)
 
+  let farPhantom = MkMonster 2 Phantom (MkCoord 70 15) 10 10 Asleep []
+      hiddenPotion = potion 612 PotionDetectMonsters
+      gHidden = setMonster farPhantom
+                  (setItems [hiddenPotion]
+                    (addToPack [hiddenPotion] base))
+      outHidden = step (Quaff 612) gHidden
+  check "a concealed monster does not identify monster detection"
+    (hasMessage
+      "You have a normal feeling for a moment, then it passes."
+      outHidden
+     && not (elem (Potion PotionDetectMonsters) outHidden.game.knownKinds)
+     && not (hasStatus DetectMonsters outHidden.game.player))
+
+  let nearPhantom = MkMonster 3 Phantom (MkCoord 5 5) 10 10 Asleep []
+      nearPotion = potion 613 PotionDetectMonsters
+      gNear = setMonster nearPhantom
+                (setItems [nearPotion] (addToPack [nearPotion] base))
+      outNear = step (Quaff 613) gNear
+  check "an adjacent invisible monster identifies monster detection"
+    (hasMessage "You sense the presence of monsters." outNear
+     && elem (Potion PotionDetectMonsters) outNear.game.knownKinds)
+
 wandTests : IO ()
 wandTests = do
   let bigRat = MkMonster 1 Emu (MkCoord 6 5) 100 100 Awake []

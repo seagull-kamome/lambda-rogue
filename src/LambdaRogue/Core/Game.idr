@@ -1328,6 +1328,9 @@ spread n g =
 ||| something on the level to reveal.  With nothing there, the potion
 ||| produces a strange feeling and its kind remains unknown.  Magic
 ||| detection also counts items carried by monsters on this level.
+||| Monster detection only counts monsters the player can actually see on
+||| the map: an invisible, non-adjacent monster is still concealed and
+||| does not make the potion identify itself.
 detectionHasTarget : PotionKind -> Game -> Bool
 detectionHasTarget PotionMagicDetection g =
   any (\i => case i.location of
@@ -1335,7 +1338,7 @@ detectionHasTarget PotionMagicDetection g =
                _ => False) g.items
   || any (monsterCarriesMagic g) (map (.id) (currentLevel g).monsters)
 detectionHasTarget PotionDetectMonsters g =
-  not (null (currentLevel g).monsters)
+  any (\m => not (monsterConcealed g m)) (currentLevel g).monsters
 detectionHasTarget _ _ = True
 
 ||| The original `choose_str("strange", "normal")` after a detection
@@ -1437,7 +1440,7 @@ applyPotion PotionDetectMonsters st =
   let g0 = st.game
       turns : Int32
       turns = 20
-  in if null (currentLevel g0).monsters
+  in if not (detectionHasTarget PotionDetectMonsters g0)
         then say ItemMsg (noTargetFeeling g0) ({ game := g0 } st)
         else let p' = addStatus DetectMonsters turns g0.player
              in say ItemMsg SenseMonsters
