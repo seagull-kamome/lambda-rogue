@@ -16,6 +16,7 @@ import LambdaRogue.Core.Geometry
 import LambdaRogue.Core.Item
 import LambdaRogue.Core.Monster
 import LambdaRogue.Core.Rng
+import LambdaRogue.Core.Survival
 import LambdaRogue.Core.Types
 import System
 
@@ -897,6 +898,24 @@ ringTests = do
       outSlow4 = step Wait outSlow3.game
   check "two slow-digestion rings stop hunger"
     (outSlow4.game.player.hunger == 1299)
+
+  let slowRingA = ring 515 RingSlowDigestion 0 False
+      slowRingB = ring 516 RingSlowDigestion 0 False
+      gSlowFull0 = addToPack [slowRingA, slowRingB] base
+      gSlowFull1 = step (PutOnRing 515) gSlowFull0
+      gSlowFull2 = step (PutOnRing 516) gSlowFull1.game
+      gFullTwo = setPlayerStats (\p => { hunger := stomachSize } p)
+                   gSlowFull2.game
+      outFullTwo = step Wait gFullTwo
+  check "two slow-digestion rings keep a full stomach full"
+    (outFullTwo.game.player.hunger == stomachSize)
+
+  let gFullOne = setPlayerStats (\p => { hunger := stomachSize } p)
+                   gSlowFull1.game
+      outFullOneA = step Wait gFullOne
+      outFullOneB = step Wait outFullOneA.game
+  check "one slow-digestion ring keeps a full stomach nearly full"
+    (outFullOneB.game.player.hunger >= stomachSize - 1)
 
   let maintainRing = ring 509 RingMaintainArmor 0 False
       leather = armor 510 LeatherArmor 0 False

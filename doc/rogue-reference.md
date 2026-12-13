@@ -1,6 +1,6 @@
 # Rogue 5.4.4 リファレンス
 
-- Status: Draft 1.39（M5 スライス 83 の空振り投擲ポーションを含む）
+- Status: Draft 1.40（M5 スライス 84 の満腹時 slow digestion を含む）
 - Date: 2026-12-13
 - Target: Rogue 5.4.4 (Berkeley Rogue)
 - 目的: lambda-rogue の忠実性の基準を、再現可能な公開データと実装の対応で固定する。
@@ -668,6 +668,9 @@ HP は `レベル d8`（**導出**）。攻撃は `個数 d 面` の並び。
 | 食料 1 個 | +1100–+1499（上限 2000） | `HUNGERTIME - 200 + rnd(400)` |
 | slow digestion 1 個 | 空腹の進行を半減（2 ターンに 1） | `ring_eat` の 1/2 |
 | slow digestion 2 個 | 空腹の進行を停止 | 同上 |
+
+- slow digestion の回復は胃の容量 `STOMACHSIZE` 2000 を上限にする。
+  開始値 1300 は上限ではないため、食後の満腹を保ったまま進行だけを遅らせる。
 
 - 1 消費ターンごとに空腹度が 1 減る。
 - 空腹度が 300 を切ったとき「You are hungry.」、150 を切ったとき

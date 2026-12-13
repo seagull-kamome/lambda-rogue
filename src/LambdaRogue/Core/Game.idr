@@ -3101,7 +3101,11 @@ survivalTurn st =
                else 0
              p3 : Player
              p3 = if digestRecovery > 0
-                     then { hunger := min hungerMax (p2.hunger + digestRecovery) } p2
+                     -- The stomach holds up to `stomachSize`; capping the
+                     -- recovery at the starting 1300 would make a full
+                     -- stomach collapse when a slow-digestion ring ticks.
+                     then { hunger := min stomachSize
+                                       (p2.hunger + digestRecovery) } p2
                      else p2
              faintRoll = if p3.hunger <= starvingAt
                             && hungerCanFaint p3
