@@ -713,8 +713,14 @@ createMonsterNear st =
                     state = if hasRing RingAggravateMonster g
                                then Chasing
                                else Asleep
+                    -- A new xeroc starts disguised, as in `new_monster`.
+                    statuses : List Status
+                    statuses = if hasAbility MimicObject kind
+                                  then [MkStatus Mimicking 1]
+                                  else []
                     m : Monster
-                    m = MkMonster g.nextMonsterId kind c hp hp state []
+                    m = MkMonster g.nextMonsterId kind c hp hp state
+                                   statuses
                     lvl' : Level
                     lvl' = { monsters := lvl.monsters ++ [m] } lvl
                     g' : Game

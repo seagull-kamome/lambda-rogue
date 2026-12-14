@@ -132,6 +132,25 @@ revealedAt c g = maybe False (\t => t.revealed) (trapAt c g)
 base : Game
 base = withoutMonsters sampleGame
 
+||| Read a create-monster scroll at depth 20 and keep the result only if
+||| the new monster is a xeroc.  The spawn pool is chosen at random, so
+||| the test scans seeds until one xeroc appears.
+createdXerocAtDepth : Nat -> Maybe Game
+createdXerocAtDepth n =
+  let g0 = { depth := 20, rng := fromSeed (cast n) }
+             (addToPack [scrollItem 950 ScrollCreateMonster] base)
+      out = step (Read 950) g0
+  in case (currentLevel out.game).monsters of
+       [m] => if m.kind == Xeroc then Just out.game else Nothing
+       _ => Nothing
+
+firstCreatedXeroc : List Nat -> Maybe Game
+firstCreatedXeroc [] = Nothing
+firstCreatedXeroc (n :: ns) =
+  case createdXerocAtDepth n of
+    Just g => Just g
+    Nothing => firstCreatedXeroc ns
+
 searchTests : IO ()
 searchTests = do
   let g = { rng := fromSeed 1 } (setTraps (adjacentTraps ++ [farTrap]) base)
@@ -367,6 +386,12 @@ mimicTests = do
                             filter (\m => m.kind == Xeroc) ms) spawns
   check "spawned xerocs start disguised"
     (not (null xerocs) && all isMimicking xerocs)
+
+  let createdXeroc = firstCreatedXeroc [1 .. 200]
+  check "a created xeroc starts disguised"
+    (case createdXeroc of
+       Just g => maybe False isMimicking (monsterOf g)
+       Nothing => False)
 
 withStatus : StatusKind -> Int32 -> Game -> Game
 withStatus k turns =

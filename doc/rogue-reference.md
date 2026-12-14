@@ -1,6 +1,6 @@
 # Rogue 5.4.4 リファレンス
 
-- Status: Draft 1.40（M5 スライス 84 の満腹時 slow digestion を含む）
+- Status: Draft 1.41（M5 スライス 85 の create monster の Xeroc 擬態を含む）
 - Date: 2026-12-13
 - Target: Rogue 5.4.4 (Berkeley Rogue)
 - 目的: lambda-rogue の忠実性の基準を、再現可能な公開データと実装の対応で固定する。
@@ -198,6 +198,8 @@ HP は `レベル d8`（**導出**）。攻撃は `個数 d 面` の並び。
 - venus flytrap の `vf_hit` は全個体で共有する。原本はモンスター雛形の
   ダメージ文字列を書き換えるため、別の flytrap にも強化が引き継がれる。
   lambda-rogue も同じく `Game.vfHits` を共有し、flytrap の死亡時だけ 0 に戻す。
+- 新しい xeroc は階生成・create monster・polymorph のいずれでも物体に
+  擬態する。擬態先は lambda-rogue ではモンスター ID から決める（17.1-8）。
 - 火の杖の炎はドラゴンに反射され、ダメージを与えない。このとき乱数は
   消費せず、ビームはドラゴンの位置で止まる。
 - 原本のモンスター遠距離攻撃はドラゴンの火炎だけで、弓矢や投擲武器を
