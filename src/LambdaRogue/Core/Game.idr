@@ -1750,17 +1750,16 @@ applyScroll ScrollEnchantWeapon st =
                ({ game := g2 } st)
 applyScroll ScrollCreateMonster st = createMonsterNear st
 applyScroll ScrollRemoveCurse st =
-  case st.game.player.worn of
-    Nothing => say ItemMsg SurgeOfRelief st
-    Just iid =>
-      case findPackItem st.game iid of
-        Nothing => say ItemMsg SurgeOfRelief st
-        Just it =>
-          let g1 : Game
-              g1 = updateItem iid (\i => { cursed := False } i) st.game
-              g2 : Game
-              g2 = recomputeArmor g1
-          in say ItemMsg SurgeOfRelief ({ game := g2 } st)
+  let p = st.game.player
+      equipped : List ItemId
+      equipped = catMaybes [p.wielded, p.worn, p.leftRing, p.rightRing]
+      g1 : Game
+      g1 = foldl (\g, iid => updateItem iid
+                                  (\i => { cursed := False } i) g)
+                 st.game equipped
+      g2 : Game
+      g2 = recomputeRings (recomputeArmor (recomputeWeapon g1))
+  in say ItemMsg SurgeOfRelief ({ game := g2 } st)
 applyScroll ScrollAggravateMonsters st =
   let g : Game
       g = updateCurrentLevel

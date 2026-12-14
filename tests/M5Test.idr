@@ -426,6 +426,20 @@ curseTests = do
   check "remove curse without worn armor leaves carried items cursed"
     (itemCursed 904 outNoArmor.game)
 
+  let cursedWeapon = MkItem 905 (Weapon LongSword) InPack 1 0 True 0 False
+      wornRing = MkItem 906 (Ring RingProtection) InPack 1 0 True 0 False
+      equippedScroll = scrollItem 907 ScrollRemoveCurse
+      gEquipped = setPlayerStats
+                    (\p => { wielded := Just 905
+                           , leftRing := Just 906
+                           , inventory := [905, 906, 907] ++ p.inventory } p)
+                    (setItems [cursedWeapon, wornRing, equippedScroll] base)
+      outEquipped = step (Read 907) gEquipped
+  check "remove curse cleanses the wielded weapon"
+    (not (itemCursed 905 outEquipped.game))
+  check "remove curse cleanses a worn ring"
+    (not (itemCursed 906 outEquipped.game))
+
 levitationTests : IO ()
 levitationTests = do
   let trapped = { rng := fromSeed 0 }
