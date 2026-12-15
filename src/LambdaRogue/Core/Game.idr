@@ -1529,7 +1529,10 @@ eat iid st =
         Food f =>
           let g0 = removePackItem iid st.game
               (nutrition, rng1) = uniform foodNutritionSpread st.game.rng
-              hunger0 = max 0 g0.player.hunger
+              -- `food_left` is signed in the original and a meal adds to
+              -- it even below zero, so starving does not reset the deficit
+              -- to a fresh stomach.
+              hunger0 = g0.player.hunger
               p : Player
               p = { hunger := min stomachSize
                                  (hunger0 + foodNutritionBase

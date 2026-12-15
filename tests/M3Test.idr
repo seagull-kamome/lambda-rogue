@@ -336,6 +336,16 @@ foodTests = do
   check "a meal cannot exceed the stomach size"
     (outAwful.game.player.hunger == stomachSize - 1)
 
+  let gStarvingMeal = setPlayerStats (\p => { hunger := -100 } p)
+                        (addToPack [food 124] base)
+      outStarvingMeal = step (Eat 124) gStarvingMeal
+      (starvingNutrition, _) = uniform foodNutritionSpread gStarvingMeal.rng
+      expectedStarving = min stomachSize
+                           (-100 + foodNutritionBase
+                              + the Int32 (cast starvingNutrition)) - 1
+  check "a meal adds to a negative hunger value"
+    (outStarvingMeal.game.player.hunger == expectedStarving)
+
   let gGood : Game
       gGood = { rng := fromSeed goodFoodSeed }
                 (setPlayerStats (\p => { hunger := 100, exp := 5 } p)
