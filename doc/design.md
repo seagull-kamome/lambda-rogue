@@ -1,6 +1,6 @@
 # lambda-rogue 設計書
 
-- Status: Draft 1.100（M5 スライス 87 完了。teleportation の重複メッセージ修正）
+- Status: Draft 1.101（M5 スライス 88 完了。teleport to の杖の重複メッセージ修正）
 - Date: 2026-12-14
 - Target: Idris 2 0.8.0 / rc2 backend / termui 0.1.0 / rc2base 0.1.0
 - Reference: Rogue 5.4.4 (Berkeley Rogue) を第一候補とする
@@ -2685,6 +2685,15 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
 - [x] `M4Test` に、teleportation のメッセージが 1 回だけであることの
   1 チェックを追加した。全体は 1363 チェックから 1364 チェックになった。
 
+#### M5 スライス 88: teleport to の杖の重複メッセージ修正（完了）
+
+- [x] `WandTeleportTo` も、転送前の位置を使った「You are teleported to ...」
+  を出さず、`teleportPlayer` の転送先メッセージ 1 回だけにする。
+- [x] 転送先の選択、乱数消費、充填の消費、ターン消費、セーブ・リプレイ・
+  `gameDigest` の形式は変えない。
+- [x] `M4Test` に、teleport to のメッセージが 1 回だけであることの
+  1 チェックを追加した。全体は 1364 チェックから 1365 チェックになった。
+
 ## 10. リスクと未決事項
 
 ### 10.1 リスク
@@ -2886,3 +2895,4 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
 | D134 | 2026-12-14 | create monster の巻物で現れた Xeroc にも `Mimicking` を付ける。 | 原本 `new_monster` は雛形の `ISXMIMIC` をコピーするため、階生成でも巻物でも新しい Xeroc は物体に擬態する。lambda-rogue は階生成と polymorph では擬態を付けていたが、`createMonsterNear` だけ `MkMonster` を直接組み立てて状態を空にしていた。擬態先は ID から決まるので乱数は消費しない。 |
 | D135 | 2026-12-14 | `remove curse` は装備中の武器・防具・左右の指輪の呪いをまとめて解除する。 | 原本 `S_REMOVE` は `cur_armor`、`cur_weapon`、`cur_ring[LEFT]`、`cur_ring[RIGHT]` の `ISCURSED` を順に落とす。スライス 9 は防具だけを対象にしていたため、呪われた武器や指輪を外せないまま残っていた。所持しているだけの品は装備中ではないので対象外とし、乱数は消費しない。 |
 | D136 | 2026-12-14 | `ScrollTeleportation` は転送先の「You are teleported to ...」を 1 回だけ表示する。 | メッセージカタログ化のとき、旧「You feel disoriented.」を転送前の座標付きメッセージに置き換えたため、`teleportPlayer` の転送先メッセージと合わせて 2 回表示されていた。転送前の座標は意味を持たず、罠の teleport とも食い違う。転送先の選択と乱数消費は変えない。 |
+| D137 | 2026-12-14 | `WandTeleportTo` も転送先の「You are teleported to ...」を 1 回だけ表示する。 | D136 と同じく、転送前の座標メッセージと `teleportPlayer` の転送先メッセージが重複していた。巻物・罠・杖のすべてが同じ 1 回表示になり、転送先の選択・充填消費・乱数消費は変えない。 |

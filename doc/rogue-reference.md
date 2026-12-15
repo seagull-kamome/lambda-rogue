@@ -1,6 +1,6 @@
 # Rogue 5.4.4 リファレンス
 
-- Status: Draft 1.43（M5 スライス 87 の teleportation 重複メッセージ修正を含む）
+- Status: Draft 1.44（M5 スライス 88 の teleport to 重複メッセージ修正を含む）
 - Date: 2026-12-14
 - Target: Rogue 5.4.4 (Berkeley Rogue)
 - 目的: lambda-rogue の忠実性の基準を、再現可能な公開データと実装の対応で固定する。
@@ -496,7 +496,7 @@ HP は `レベル d8`（**導出**）。攻撃は `個数 d 面` の並び。
 - `magic mapping` は V5 と同じく、地図に加えて同階のトラップをすべて
   発見済みにする。
 - `teleportation` は転送先を「You are teleported to ...」で 1 回だけ表示する。
-  転送前の座標は表示しない。罠の teleport も同じ文面を使う。
+  転送前の座標は表示しない。罠の teleport と `teleport to` の杖も同じ文面を使う。
 - `scare monster` は読んでもモンスターを怖がらせず、「You hear maniacal
   laughter in the distance.」と表示するだけである。床に置いた
   `scare monster` の巻物があるマスには、追跡・逃走・ランダム移動の

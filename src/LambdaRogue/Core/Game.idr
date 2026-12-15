@@ -1972,7 +1972,7 @@ applyWand WandTeleportAway dir st =
     Just (_, m) => teleportMonster m
                      ({ game := releaseFlytrapBeam m st.game } st)
 applyWand WandTeleportTo dir st =
-  teleportPlayer (say ItemMsg (Teleported st.game.player.pos) st)
+  teleportPlayer st
 applyWand WandCancellation dir st =
   case beamTarget st.game dir of
     Nothing => say WarningMsg BeamFizzles st

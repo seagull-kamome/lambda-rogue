@@ -780,6 +780,8 @@ wandTests = do
                 (addToPack [wand 412 WandTeleportTo 5] base)
   check "teleport to moves the player"
     (outTo.game.player.pos /= base.player.pos)
+  check "teleport to reports the destination once"
+    (length (filter (\m => m.key == "teleported") outTo.messages) == 1)
 
   let cancelled = { statuses := [MkStatus Held 5], state := Fleeing } bigRat
       outCancel = step (Zap 413 E)
