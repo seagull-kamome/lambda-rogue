@@ -305,6 +305,8 @@ scrollTests = do
   check "teleportation lands on a walkable cell"
     (maybe False walkable (tileAt (currentLevel outTel.game).tiles
                               outTel.game.player.pos))
+  check "teleportation reports the destination once"
+    (length (filter (\m => m.key == "teleported") outTel.messages) == 1)
 
   -- Food detection is instant and only identifies itself when it finds food.
   let foodScroll = scroll 311 ScrollFoodDetection

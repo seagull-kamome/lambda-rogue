@@ -1,6 +1,6 @@
 # lambda-rogue 設計書
 
-- Status: Draft 1.99（M5 スライス 86 完了。remove curse の装備全体への適用）
+- Status: Draft 1.100（M5 スライス 87 完了。teleportation の重複メッセージ修正）
 - Date: 2026-12-14
 - Target: Idris 2 0.8.0 / rc2 backend / termui 0.1.0 / rc2base 0.1.0
 - Reference: Rogue 5.4.4 (Berkeley Rogue) を第一候補とする
@@ -2675,6 +2675,16 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
 - [x] `M5Test` に、装備中の武器と指輪の呪いが解除されることの 2 チェックを
   追加した。全体は 1361 チェックから 1363 チェックになった。
 
+#### M5 スライス 87: teleportation の重複メッセージ修正（完了）
+
+- [x] `ScrollTeleportation` を読んだとき、転送前の位置を使った
+  「You are teleported to ...」を出さないようにした。転送先の 1 回だけを
+  表示する。
+- [x] 転送先の選択、乱数消費、ターン消費、セーブ・リプレイ・`gameDigest`
+  の形式は変えない。罠の teleport も同じ 1 回表示のままである。
+- [x] `M4Test` に、teleportation のメッセージが 1 回だけであることの
+  1 チェックを追加した。全体は 1363 チェックから 1364 チェックになった。
+
 ## 10. リスクと未決事項
 
 ### 10.1 リスク
@@ -2875,3 +2885,4 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
 | D133 | 2026-12-13 | slow digestion の回復上限を `hungerMax`（1300）ではなく `stomachSize`（2000）にする。 | 原本の slow digestion は空腹の減少を遅らせるだけで、胃の上限は食料と同じ `STOMACHSIZE` 2000 である。lambda-rogue は毎ターンの減少を回復で打ち消す実装のため、回復を開始値 1300 で頭打ちにすると満腹の 2000 から 1 ターンで 1300 に落ちてしまう。`eat` と同じ 2000 を上限にすれば、満腹を保ったまま本来の半減・停止になる。乱数は消費しない。 |
 | D134 | 2026-12-14 | create monster の巻物で現れた Xeroc にも `Mimicking` を付ける。 | 原本 `new_monster` は雛形の `ISXMIMIC` をコピーするため、階生成でも巻物でも新しい Xeroc は物体に擬態する。lambda-rogue は階生成と polymorph では擬態を付けていたが、`createMonsterNear` だけ `MkMonster` を直接組み立てて状態を空にしていた。擬態先は ID から決まるので乱数は消費しない。 |
 | D135 | 2026-12-14 | `remove curse` は装備中の武器・防具・左右の指輪の呪いをまとめて解除する。 | 原本 `S_REMOVE` は `cur_armor`、`cur_weapon`、`cur_ring[LEFT]`、`cur_ring[RIGHT]` の `ISCURSED` を順に落とす。スライス 9 は防具だけを対象にしていたため、呪われた武器や指輪を外せないまま残っていた。所持しているだけの品は装備中ではないので対象外とし、乱数は消費しない。 |
+| D136 | 2026-12-14 | `ScrollTeleportation` は転送先の「You are teleported to ...」を 1 回だけ表示する。 | メッセージカタログ化のとき、旧「You feel disoriented.」を転送前の座標付きメッセージに置き換えたため、`teleportPlayer` の転送先メッセージと合わせて 2 回表示されていた。転送前の座標は意味を持たず、罠の teleport とも食い違う。転送先の選択と乱数消費は変えない。 |

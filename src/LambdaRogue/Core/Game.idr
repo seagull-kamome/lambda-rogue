@@ -1730,8 +1730,7 @@ applyScroll ScrollFoodDetection st =
                  g = addKnown (Scroll ScrollFoodDetection)
                        ({ player := p' } g0)
              in say ItemMsg SenseFood ({ game := g } st)
-applyScroll ScrollTeleportation st =
-  teleportPlayer (say ItemMsg (Teleported st.game.player.pos) st)
+applyScroll ScrollTeleportation st = teleportPlayer st
 applyScroll ScrollEnchantWeapon st =
   case st.game.player.wielded of
     Nothing => say WarningMsg NotWieldingWeapon st
