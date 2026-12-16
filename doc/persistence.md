@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.21（M5 スライス 95 のセーブ検証強化を反映。セーブ形式は変更なし）
+- Status: Draft 0.22（M5 スライス 97 のセーブ例・previousRoom 文書整合を反映。セーブ形式は変更なし）
 - Date: 2026-12-16
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.108, `doc/core-api.md` Draft 1.66
+- 前提: `doc/design.md` Draft 1.110, `doc/core-api.md` Draft 1.68
 
 ## 1. 方針
 
@@ -111,6 +111,10 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
 
 ### 3.1 例
 
+以下は模式図であり、`tiles` / `explored` / `visible` は長いため `...` で
+一部を省略している。それ以外のフィールドは §3.3 以降の検証を満たす値で
+書いてある。
+
 ```json
 {
   "schema": "lambda-rogue.save.v1",
@@ -122,23 +126,24 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
     "rng": "c6a145a7a1e13311c902e7a0ec0096a9",
     "turn": 1240,
     "quietTurns": 7,
-    "depth": 7,
+    "depth": 1,
     "noFood": 1,
     "vfHits": 0,
     "flytrapHold": false,
+    "previousRoom": { "x": 3, "y": 2, "w": 12, "h": 6, "dark": false },
     "player": {
       "pos": { "x": 12, "y": 7 },
       "hp": 12, "maxHp": 20,
       "strength": 16, "maxStrength": 16,
-      "armor": 4, "level": 5, "exp": 123, "gold": 87, "hunger": 1200,
+      "armor": 7, "level": 5, "exp": 123, "gold": 87, "hunger": 1200,
       "inventory": [1, 2, 4],
       "wielded": 2, "worn": 4,
       "leftRing": null, "rightRing": null,
-      "weaponDice": 1, "weaponSides": 4, "weaponBonus": 0,
+      "weaponDice": 1, "weaponSides": 6, "weaponBonus": 0,
       "ringArmor": 0, "ringDamage": 0,
       "ringAccuracy": 0, "ringStrength": 0,
       "statuses": [
-        { "kind": "Poisoned", "remaining": 12 }
+        { "kind": "poisoned", "remaining": 12 }
       ]
     },
     "levels": [
@@ -151,7 +156,7 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
         ],
         "monsters": [
           {
-            "id": 11, "kind": "kobold", "pos": { "x": 20, "y": 5 },
+            "id": 11, "kind": "kestrel", "pos": { "x": 20, "y": 5 },
             "hp": 4, "maxHp": 4, "state": "asleep",
             "statuses": []
           }
@@ -171,19 +176,25 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
         "charges": 0, "protected": false
       },
       {
+        "id": 2, "kind": "dagger",
+        "location": { "kind": "pack" },
+        "count": 1, "enchant": 0, "cursed": false,
+        "charges": 0, "protected": false
+      },
+      {
         "id": 3, "kind": "potion of healing",
-        "location": { "kind": "floor", "depth": 3, "x": 12, "y": 7 },
+        "location": { "kind": "floor", "depth": 1, "x": 13, "y": 7 },
         "count": 1, "enchant": 0, "cursed": false,
         "charges": 0, "protected": false
       },
       {
         "id": 4, "kind": "ring mail",
-        "location": { "kind": "monster", "monster": 11 },
+        "location": { "kind": "pack" },
         "count": 1, "enchant": 0, "cursed": false,
         "charges": 0, "protected": false
       }
     ],
-    "foundItems": [1, 3],
+    "foundItems": [1, 2, 3, 4],
     "nextMonsterId": 42,
     "nextItemId": 100,
     "knownKinds": ["food ration", "potion of healing"],
@@ -195,8 +206,8 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
         "turn": 1240,
         "kind": "combat",
         "key": "hit-monster",
-        "args": ["kobold", "4", "no"],
-        "text": "You hit the kobold for 4 damage."
+        "args": ["kestrel", "4", "no"],
+        "text": "You hit the kestrel for 4."
       }
     ],
     "over": null,
@@ -227,6 +238,7 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
 | `noFood` | integer | 食料なしで生成した連続階数。0 以上。古いセーブで省略時は 0 |
 | `vfHits` | integer | venus flytrap の共有ダメージカウンタ。0 以上。古いセーブで省略時は 0 |
 | `flytrapHold` | boolean | venus flytrap に拘束されているか。古いセーブで省略時は false |
+| `previousRoom` | object/null | 直前までいた部屋（`rooms[]` と同形式）。古いセーブで省略時は null |
 | `player` | object | 3.4 |
 | `levels` | array | 訪問済みの階層。3.6 |
 | `items` | array | ラン全体のアイテム。3.7 |
@@ -249,6 +261,9 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
   venus flytrap の追加ダメージを決めるため、`gameDigest` に含める。
 - `flytrapHold` もスキーマ v1 の任意フィールドで、省略時は false。
   flytrap の拘束はターンで解けないため、`gameDigest` に含める。
+- `previousRoom` もスキーマ v1 の任意フィールドで、省略時は null。
+  指定する場合は現在の階の `rooms` に同じ部屋が含まれなければならない。
+  追跡の中間目標と drain life の対象部屋に使うため、`gameDigest` に含める。
 - `foundItems` もスキーマ v1 の任意フィールドで、省略時は空リスト。
   pack に入ったことのある ID を保持し、scare monster 巻物の再取得判定と
   `gameDigest` に使う。各 ID は `nextItemId` 未満でなければならない。
@@ -592,6 +607,7 @@ seedHex : Bits64 -> String
   スロットの種別（武器・防具・指輪）が一致し、左右に同じ指輪がない。
 - `weaponDice` / `weaponSides` / `weaponBonus`、`armor`、指輪の常時補正が
   装備から再計算した値と一致する。
+- `previousRoom` がある場合、現在の階の `rooms` に同じ部屋が含まれる。
 - `nextMonsterId` / `nextItemId` が既存の最大 ID より大きい。
 - 床アイテムの `depth` が `levels` に存在し、モンスター所持の ID が
   実在する。
@@ -601,8 +617,8 @@ seedHex : Bits64 -> String
   JSON/テキスト往復、不正な ID カウンタ、存在しない所持品、
   `inventory` にない装備、装備種別の不一致、左右の指輪の重複、
   派生値の改ざん、非正の最大 HP・筋力・上限超過のレベル・飢餓度、
-  HP 0 のモンスター、範囲外の座標、ファイル往復、`.bak`、
-  壊れたファイル、欠損ファイルを検証する。
+  HP 0 のモンスター、範囲外の座標、`previousRoom` の往復、ファイル往復、
+  `.bak`、壊れたファイル、欠損ファイルを検証する。
 - `appearances` の重複・網羅性はまだ検証しない。
 
 ### 8.2 リプレイ（実装済み）
