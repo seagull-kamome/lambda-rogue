@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.20（M5 スライス 91 のセーブ検証強化を反映。セーブ形式は変更なし）
+- Status: Draft 0.21（M5 スライス 95 のセーブ検証強化を反映。セーブ形式は変更なし）
 - Date: 2026-12-16
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.104, `doc/core-api.md` Draft 1.62
+- 前提: `doc/design.md` Draft 1.108, `doc/core-api.md` Draft 1.66
 
 ## 1. 方針
 
@@ -261,14 +261,22 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
 
 - `pos`: `{ "x": 0..79, "y": 0..21 }`。
 - `hp`, `maxHp`, `strength`, `maxStrength`, `armor`, `level`, `exp`,
-  `gold`, `hunger`: 整数。`0 <= hp <= maxHp`、`0 <= strength <= maxStrength`、
-  `level >= 1`、`exp >= 0`、`gold >= 0`、`hunger > -850`（`-850` は飢餓死）。
+  `gold`, `hunger`: 整数。`maxHp >= 1`、`0 <= hp <= maxHp`、
+  `maxStrength >= 1`、`0 <= strength <= maxStrength`、`1 <= level <= 21`、
+  `exp >= 0`、`gold >= 0`、`-850 < hunger <= 2000`
+  （`-850` は飢餓死、2000 は胃の上限）。
 - `inventory`: `ItemId` の配列。所持順で、長さは 23 以下。重複禁止。
   各 ID は `items` に存在し、`location.kind = "pack"` でなければならない。
 - `wielded`, `worn`, `leftRing`, `rightRing`: `ItemId` または `null`。
   指定した ID は `inventory` に含まれ、`location.kind = "pack"` でなければならない。
+  さらに `wielded` は `Weapon`、`worn` は `Armor`、左右の指輪は `Ring` の
+  アイテムでなければならず、同じ指輪を左右に重複して装備できない。
 - `weaponDice`, `weaponSides`, `weaponBonus`: 装備武器の展開値。
-- `ringArmor`, `ringDamage`, `ringAccuracy`, `ringStrength`: 指輪の常時補正。
+  武器なしは `1d4 +0`、武器ありは `weaponDamage` と `enchant` から求めた値に
+  一致しなければならない。
+- `armor`: 装備防具の `armorValue - enchant`。防具なしは 10。
+- `ringArmor`, `ringDamage`, `ringAccuracy`, `ringStrength`: 左右の指輪の
+  常時補正の合計。装備中の指輪から再計算した値に一致しなければならない。
 - `statuses`: `{ "kind": StatusKind, "remaining": Int }`。
   `kind` は `show StatusKind` の安定文字列（`confused`, `poisoned`,
   `sleeping`, `fainted`, `mimicking an object` など）。
@@ -319,7 +327,7 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
 - `id`: ラン全体で一意。
 - `kind`: モンスター名の安定文字列（例 `"kobold"`, `"venus flytrap"`）。
 - `pos`: 現在の座標（`0 <= x < 80`, `0 <= y < 22`）。
-- `hp`, `maxHp`: `hp <= maxHp`。
+- `hp`, `maxHp`: `maxHp >= 1` かつ `1 <= hp <= maxHp`。
 - `state`: `"asleep"`, `"awake"`, `"chasing"`, `"fleeing"` のいずれか。
 - `statuses`: `player.statuses` と同じ形式。同じ `kind` を重複させない。
 - `mimicking an object` は `MimicObject` を持つ Xeroc だけが持てる。
@@ -573,12 +581,17 @@ seedHex : Bits64 -> String
 - `tiles` が 22x80、文字コードが既知。
 - プレイヤー、モンスター、罠、`upStairs` / `downStairs`、床アイテムの
   座標が `0 <= x < 80` かつ `0 <= y < 22`。
-- モンスター ID がラン全体で一意。`hp <= maxHp`、状態が既知、
-  状態異常が重複せず `remaining >= 0`。
+- モンスター ID がラン全体で一意。`maxHp >= 1`、`1 <= hp <= maxHp`、
+  状態が既知、状態異常が重複せず `remaining >= 0`。
 - アイテム ID が一意で、`count > 0`、`charges >= 0`。
 - `inventory` の長さ <= 23、ID が重複せず、`items` に存在し、
   `location.kind = "pack"`。
+- プレイヤーの `maxHp >= 1`、`maxStrength >= 1`、`1 <= level <= 21`、
+  `-850 < hunger <= 2000`。
 - 装備中の ID は `inventory` に含まれ、`location.kind = "pack"`。
+  スロットの種別（武器・防具・指輪）が一致し、左右に同じ指輪がない。
+- `weaponDice` / `weaponSides` / `weaponBonus`、`armor`、指輪の常時補正が
+  装備から再計算した値と一致する。
 - `nextMonsterId` / `nextItemId` が既存の最大 ID より大きい。
 - 床アイテムの `depth` が `levels` に存在し、モンスター所持の ID が
   実在する。
@@ -586,7 +599,9 @@ seedHex : Bits64 -> String
 - `messages` が 200 件以下。
 - `PersistTest` がスキーマ・種別・バージョン・`savedAt` の検証、
   JSON/テキスト往復、不正な ID カウンタ、存在しない所持品、
-  `inventory` にない装備、範囲外の座標、ファイル往復、`.bak`、
+  `inventory` にない装備、装備種別の不一致、左右の指輪の重複、
+  派生値の改ざん、非正の最大 HP・筋力・上限超過のレベル・飢餓度、
+  HP 0 のモンスター、範囲外の座標、ファイル往復、`.bak`、
   壊れたファイル、欠損ファイルを検証する。
 - `appearances` の重複・網羅性はまだ検証しない。
 

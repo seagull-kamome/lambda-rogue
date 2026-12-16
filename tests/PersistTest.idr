@@ -504,8 +504,10 @@ run = do
       equippedGame =
         { items := newItem equippedId (Weapon Dagger) InPack :: g0.items
         , nextItemId := equippedId + 1
-        , player := { inventory := [equippedId], wielded := Just equippedId }
-                      g0.player
+        , player := { inventory := [equippedId]
+                    , wielded := Just equippedId
+                    , weaponDice := 1, weaponSides := 6, weaponBonus := 0
+                    } g0.player
         } g0
   check "a save with an equipped pack item round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp equippedGame)))
@@ -514,6 +516,94 @@ run = do
         { player := { inventory := [] } equippedGame.player } equippedGame
   check "a save with an equipped item outside the inventory is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp equippedNotHeld)))
+  let armorId : Bits32
+      armorId = g0.nextItemId
+      ringId : Bits32
+      ringId = armorId + 1
+      armorItem : Item
+      armorItem = newItem armorId (Armor LeatherArmor) InPack
+      ringItem : Item
+      ringItem = MkItem ringId (Ring RingProtection) InPack 1 2 False 0 False
+      armoredGame : Game
+      armoredGame =
+        { items := armorItem :: ringItem :: g0.items
+        , nextItemId := ringId + 1
+        , player := { inventory := [armorId, ringId]
+                    , worn := Just armorId
+                    , leftRing := Just ringId
+                    , armor := 8
+                    , ringArmor := 2
+                    } g0.player
+        } g0
+  check "a save with valid equipped armor and ring round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp armoredGame)))
+  let armorInWeaponSlot : Game
+      armorInWeaponSlot =
+        { player := { wielded := Just armorId } armoredGame.player }
+        armoredGame
+  check "a save with armor in the weapon slot is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp armorInWeaponSlot)))
+  let weaponInArmorSlot : Game
+      weaponInArmorSlot =
+        { player := { worn := Just equippedId } equippedGame.player }
+        equippedGame
+  check "a save with a weapon in the armor slot is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp weaponInArmorSlot)))
+  let armorInRingSlot : Game
+      armorInRingSlot =
+        { player := { leftRing := Just armorId } armoredGame.player }
+        armoredGame
+  check "a save with a non-ring in a ring slot is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp armorInRingSlot)))
+  let sameRingTwice : Game
+      sameRingTwice =
+        { player := { rightRing := Just ringId, ringArmor := 4 }
+                      armoredGame.player } armoredGame
+  check "a save with the same ring in both slots is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp sameRingTwice)))
+  let tamperedWeapon : Game
+      tamperedWeapon =
+        { player := { weaponBonus := 9 } equippedGame.player } equippedGame
+  check "a save with a tampered weapon profile is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp tamperedWeapon)))
+  let tamperedArmor : Game
+      tamperedArmor =
+        { player := { armor := 2 } armoredGame.player } armoredGame
+  check "a save with a tampered armor class is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp tamperedArmor)))
+  let tamperedRing : Game
+      tamperedRing =
+        { player := { ringArmor := 9 } armoredGame.player } armoredGame
+  check "a save with tampered ring bonuses is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp tamperedRing)))
+  let noMaxHp : Game
+      noMaxHp =
+        { player := { hp := 0, maxHp := 0 } g0.player } g0
+  check "a save with a non-positive max HP is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp noMaxHp)))
+  let noMaxStrength : Game
+      noMaxStrength =
+        { player := { strength := 0, maxStrength := 0 } g0.player } g0
+  check "a save with a non-positive max strength is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp noMaxStrength)))
+  let tooHighLevel : Game
+      tooHighLevel = { player := { level := 22 } g0.player } g0
+  check "a save above the maximum player level is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp tooHighLevel)))
+  let overfed : Game
+      overfed = { player := { hunger := 2001 } g0.player } g0
+  check "a save with hunger above the stomach limit is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp overfed)))
+  let deadMonsterOnLevel : Monster
+      deadMonsterOnLevel =
+        MkMonster g0.nextMonsterId Emu (MkCoord 10 5) 0 4 Asleep []
+      deadMonsterGame : Game
+      deadMonsterGame =
+        updateCurrentLevel
+          (\l => { monsters := l.monsters ++ [deadMonsterOnLevel] } l)
+          ({ nextMonsterId := g0.nextMonsterId + 1 } g0)
+  check "a save with a zero-HP monster is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp deadMonsterGame)))
   let oobPlayer : Game
       oobPlayer = { player := ({ pos := MkCoord 80 0 } g0.player) } g0
   check "a save with an out-of-bounds player position is rejected"

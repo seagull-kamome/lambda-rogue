@@ -349,6 +349,63 @@ validStatuses ss =
   length (nub (map (.statusKind) ss)) == length ss
   && all (\s => s.remaining >= 0) ss
 
+findItemById : ItemId -> List Item -> Maybe Item
+findItemById iid = find (\i => i.id == iid)
+
+equippedItem : Maybe ItemId -> List Item -> Maybe (Maybe Item)
+equippedItem Nothing _ = Just Nothing
+equippedItem (Just iid) items = map Just (findItemById iid items)
+
+weaponProfile : Maybe Item -> Maybe (Int32, Int32, Int32)
+weaponProfile Nothing =
+  let (d, s) = unarmedDamage
+  in Just (d, s, 0)
+weaponProfile (Just it) =
+  case it.kind of
+    Weapon w => let (d, s) = weaponDamage w in Just (d, s, it.enchant)
+    _ => Nothing
+
+armorClassFor : Maybe Item -> Maybe Int32
+armorClassFor Nothing = Just 10
+armorClassFor (Just it) =
+  case it.kind of
+    Armor a => Just (armorValue a - it.enchant)
+    _ => Nothing
+
+ringBonuses : Maybe Item -> Maybe (Int32, Int32, Int32, Int32)
+ringBonuses Nothing = Just (0, 0, 0, 0)
+ringBonuses (Just it) =
+  case it.kind of
+    Ring RingProtection => Just (it.enchant, 0, 0, 0)
+    Ring RingIncreaseDamage => Just (0, it.enchant, 0, 0)
+    Ring RingDexterity => Just (0, 0, it.enchant, 0)
+    Ring RingAddStrength => Just (0, 0, 0, it.enchant)
+    Ring _ => Just (0, 0, 0, 0)
+    _ => Nothing
+
+equipmentConsistent : Player -> List Item -> Bool
+equipmentConsistent p items =
+  case (equippedItem p.wielded items, equippedItem p.worn items,
+        equippedItem p.leftRing items, equippedItem p.rightRing items) of
+    (Just mw, Just ma, Just ml, Just mr) =>
+      case (weaponProfile mw, armorClassFor ma,
+            ringBonuses ml, ringBonuses mr) of
+        (Just (d, s, b), Just ac, Just (la, ld, lacc, ls),
+         Just (ra, rd, racc, rs)) =>
+          distinctRings
+          && p.weaponDice == d && p.weaponSides == s && p.weaponBonus == b
+          && p.armor == ac
+          && p.ringArmor == la + ra && p.ringDamage == ld + rd
+          && p.ringAccuracy == lacc + racc && p.ringStrength == ls + rs
+        _ => False
+    _ => False
+  where
+    distinctRings : Bool
+    distinctRings =
+      case (p.leftRing, p.rightRing) of
+        (Just l, Just r) => l /= r
+        _ => True
+
 validPlayer : Game -> Bool
 validPlayer g =
   let p = g.player
@@ -358,14 +415,17 @@ validPlayer g =
       equipped : List (Maybe Bits32)
       equipped = [p.wielded, p.worn, p.leftRing, p.rightRing]
   in inBounds p.pos
-     && p.hp >= 0 && p.hp <= p.maxHp
+     && p.maxHp >= 1 && p.hp >= 0 && p.hp <= p.maxHp
+     && p.maxStrength >= 1
      && p.strength >= 0 && p.strength <= p.maxStrength
      && p.gold >= 0 && p.hunger > starvingDeathAt
-     && p.level >= 1 && p.exp >= 0
+     && p.hunger <= stomachSize
+     && p.level >= 1 && p.level <= 21 && p.exp >= 0
      && length p.inventory <= maxPack
      && length (nub p.inventory) == length p.inventory
      && all inPack p.inventory
      && all (\m => maybe True (\i => inInventory i && inPack i) m) equipped
+     && equipmentConsistent p g.items
      && validStatuses p.statuses
      && not (any (\s => s.statusKind == Mimicking) p.statuses)
 
@@ -377,7 +437,8 @@ validLevels g =
      && length (nub depths) == length depths
      && all (\d => d >= 1 && d <= 26) depths
      && found g.depth
-     && all (\l => all (\m => inBounds m.pos && m.hp <= m.maxHp) l.monsters
+     && all (\l => all (\m => inBounds m.pos && m.maxHp >= 1
+                               && m.hp >= 1 && m.hp <= m.maxHp) l.monsters
                 && all (\t : Trap => inBounds t.pos) l.traps
                 && all (\m => validStatuses m.statuses) l.monsters
                 && all (\m => not (isMimicking m)
