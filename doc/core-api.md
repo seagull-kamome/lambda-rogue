@@ -1,9 +1,9 @@
 # lambda-rogue Core API 設計
 
-- Status: Draft 1.60（M5 スライス 89 の飢餓中の食事加算修正を反映）
-- Date: 2026-12-15
+- Status: Draft 1.61（M5 スライス 90 の秘密ドア判定順の文書整合を反映）
+- Date: 2026-12-16
 - 対象: `LambdaRogue.Core.*` と `LambdaRogue.UI.*`、`LambdaRogue.Persist.*`
-- 前提: `doc/design.md` Draft 1.101
+- 前提: `doc/design.md` Draft 1.103
 
 ## 1. 境界
 
@@ -4329,6 +4329,8 @@ data Command
 
 - `concealDoors` は `Depth -> Grid -> Rng -> (Grid, Rng)` になり、
   完成後の閉じたドアを行優先（y 昇順、x 昇順）で走査する。
+  （スライス 76 で、完成マップの行優先ではなく `Dungeon.doorOrder` の
+  構築順にロールを消費するよう変更した。§104 を参照。）
 - 各ドアで `uniform 10` を 1 回消費し、`depthRoll + 1 < cast depth` の
   ときだけ `uniform 5` を追加で消費する。0 なら `Door Secret` にする。
   `uniform 10` の結果が条件を満たさない浅い階では、2 回目のロールを
@@ -4895,3 +4897,22 @@ data Command
 - `M3Test` に、空腹度 -100 から food ration を食べたとき、
   `-100 + 1100 + rnd(400) - 1` になることの 1 チェックを追加した。
 - 全体は 1365 チェックから 1366 チェックへ増えた。
+
+## 118. M5 スライス 90 実装ノート（2026-12-16、秘密ドア判定順の文書整合）
+
+### 118.1 変更
+
+- コードとテストは変更せず、文書だけを現行実装に合わせた。
+- `README.md` / `README.ja.md` の忠実性の差分から、秘密ドアを完成後の
+  マップの行順に走査するという記述を、通路を掘った順（`Dungeon.doorOrder`）に
+  判定する記述へ置き換えた。部屋の接続順が簡略化されているため、どのドアが
+  秘密になるかは原本と異なり得ることを併記した。
+- `doc/design.md` D112 と §93.1 の旧 `concealDoors` 記述に、D125・スライス 76
+  で `doorOrder` の構築順に変更した旨の注記を追加した。
+- `doc/design.md` M4 残り項目に、searching・orc の強欲・xeroc の擬態・
+  飢餓の失神と死亡が M5 で解消済みである注記を追加した。
+
+### 118.2 テスト
+
+- テストの追加はない。全体は 1366 チェックのまま。
+- ゴールデンリプレイのダイジェストも変わらない。

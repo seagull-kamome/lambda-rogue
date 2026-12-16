@@ -182,8 +182,9 @@ Differences from Rogue 5.4.4 are collected in chapter 17 of
 - Some scroll targets and secondary wand effects are simplified.
 - The generated appearance lists may not match the original's exact lists, and
   a Xeroc's choice of disguise is deterministic rather than rolled.
-- Secret doors use the original per-door probability, but lambda-rogue scans
-  the finished map in row order, so the order of the rolls differs.
+- Secret doors use the original per-door probability and are rolled in the
+  order the corridors were dug (`doorOrder`). Because the room layout itself
+  is simplified, which doors become secret can still differ from the original.
 
 M5 slice 1 aligned search, the searching ring, the healing / extra healing
 dice and maximum-HP increase, and magic missile's 1d4 with 5.4.4. M5 slice 2
