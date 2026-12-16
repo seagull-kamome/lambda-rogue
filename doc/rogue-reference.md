@@ -1,6 +1,6 @@
 # Rogue 5.4.4 リファレンス
 
-- Status: Draft 1.47（M5 スライス 94 の文書整合を含む）
+- Status: Draft 1.48（M5 スライス 96 の文書整合を含む）
 - Date: 2026-12-16
 - Target: Rogue 5.4.4 (Berkeley Rogue)
 - 目的: lambda-rogue の忠実性の基準を、再現可能な公開データと実装の対応で固定する。
@@ -87,12 +87,12 @@ HP は `レベル d8`（**導出**）。攻撃は `個数 d 面` の並び。
 | F | venus flytrap | 8 | 8d8 | 0d0 | 3 | 80 | 12–21 | ホールド、不動、追加ダメージ |
 | G | griffin | 13 | 13d8 | 4d3 / 3d5 | 2 | 2000 | 20–26 | 再生、飛行 |
 | H | hobgoblin | 1 | 1d8 | 1d8 | 5 | 3 | 1–10 | — |
-| I | ice monster | 1 | 1d8 | 0d0 | 9 | 5 | 2–11 | 凍結、通常睡眠 |
+| I | ice monster | 1 | 1d8 | 0d0 | 9 | 5 | 2–11 | 凍結 |
 | J | jabberwock | 15 | 15d8 | 2d12 / 2d4 | 6 | 3000 | 21–26 | — |
 | K | kestrel | 1 | 1d8 | 1d4 | 7 | 1 | 1–6 | 飛行 |
-| L | leprechaun | 3 | 3d8 | 1d1 | 8 | 10 | 6–15 | 金窃取、通常睡眠 |
+| L | leprechaun | 3 | 3d8 | 1d1 | 8 | 10 | 6–15 | 金窃取 |
 | M | medusa | 8 | 8d8 | 3d4 / 3d4 / 2d5 | 2 | 200 | 18–26 | — |
-| N | nymph | 3 | 3d8 | 0d0 | 9 | 37 | 10–19 | アイテム窃取、通常睡眠 |
+| N | nymph | 3 | 3d8 | 0d0 | 9 | 37 | 10–19 | アイテム窃取 |
 | O | orc | 1 | 1d8 | 1d8 | 6 | 5 | 4–13 | 強欲 |
 | P | phantom | 8 | 8d8 | 4d4 | 3 | 120 | 15–24 | 透明、不規則移動 |
 | Q | quagga | 3 | 3d8 | 1d5 / 1d5 | 3 | 15 | 8–17 | — |
@@ -423,7 +423,9 @@ HP は `レベル d8`（**導出**）。攻撃は `個数 d 面` の並び。
 | levitation | 6 | 75 | 29–31 ターン浮遊（`spread(30)`） |
 
 - 重みの合計は 100。
-- ポーションは飲むと種別を識別し、消費する。1 ターン消費する。
+- ポーションは飲むと消費し、1 ターン消費する。ふつうは種別を識別するが、
+  `magic detection` と `monster detection` は同階に表示対象が 1 つ以上
+  あるときだけ識別する（下記）。
 - 毒は幻覚の有無で文面を変える。幻覚がなければ「You feel weaker.」、
   幻覚中なら「You feel weaker and your head clears.」を出して幻覚を解く。
   sustain strength 中は筋力を減らさず「You feel a little sick, but your
@@ -487,8 +489,8 @@ HP は `レベル d8`（**導出**）。攻撃は `個数 d 面` の並び。
 | protect armor | 2 | 250 | 装備中の防具を `protected` にする |
 
 - 重みの合計は 100。
-- 巻物は読むと種別を識別し、消費する。1 ターン消費する。ただし
-  `food detection` は対象がないと識別しない。
+- 巻物は読むと消費し、1 ターン消費する。ふつうは種別を識別するが、
+  `food detection` と `hold monster` は対象がいるときだけ識別する。
 - `food detection` は乱数を振らず、同階の床の食料だけを探す
   （モンスターの所持品は対象外）。食料があれば 1 行動分の `DetectFood`
   を付けて「Your nose tingles and you smell food.」と表示する。感知状態の
