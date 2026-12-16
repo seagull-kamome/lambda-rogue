@@ -1,9 +1,9 @@
 # lambda-rogue Core API 設計
 
-- Status: Draft 1.63（M5 スライス 92 の文書整合を反映）
+- Status: Draft 1.64（M5 スライス 93 の効果表文書整合を反映）
 - Date: 2026-12-16
 - 対象: `LambdaRogue.Core.*` と `LambdaRogue.UI.*`、`LambdaRogue.Persist.*`
-- 前提: `doc/design.md` Draft 1.105
+- 前提: `doc/design.md` Draft 1.106
 
 ## 1. 境界
 
@@ -1256,10 +1256,10 @@ data Command
 | 種別 | 効果 |
 |---|---|
 | `ScrollConfuseMonster` | 読み手に時間制限なしの `ConfuseNext` を付与。次の近接・投擲武器の命中で対象を時間制限なしの `Confused 0` にする |
-| `ScrollMagicMapping` | 現在の階層を全探索済みにする |
+| `ScrollMagicMapping` | 現在の階層を全探索済みにし、同階の未発見トラップもすべて発見済みにする |
 | `ScrollHoldMonster` | 2 マス以内で追跡中のモンスターに、ターン経過では解けない `Held` を付与。プレイヤーの攻撃、`aggravate`、ビーム杖の `runto` で解除。既に `Held` のモンスターは対象外。対象がいなければ「You feel a strange sense of loss.」で未識別 |
 | `ScrollSleep` | 読み手を `Sleeping 5〜9`（実効 4〜8 行動）にし、乱数を 1 回消費する |
-| `ScrollEnchantArmor` | 装備中の防具の `enchant` を +1 し、AC を再計算 |
+| `ScrollEnchantArmor` | 装備中の防具の `enchant` を +1 して呪いを解除し、AC を再計算 |
 | `ScrollIdentifyPotion` | 所持する最初の未識別ポーションを識別 |
 | `ScrollIdentifyScroll` | 所持する最初の未識別巻物を識別 |
 | `ScrollIdentifyWeapon` | 所持する最初の未識別武器を識別 |
@@ -1268,10 +1268,10 @@ data Command
 | `ScrollScareMonster` | 読むと「You hear maniacal laughter in the distance.」だけ。床に置くとモンスターの侵入を防ぎ、一度拾って置き直したものを再び拾うと塵になる |
 | `ScrollFoodDetection` | 同階の床の食料を探し、1 行動分の `DetectFood` を付ける。対象のマスは探索済みにしない。対象がなければ未識別 |
 | `ScrollTeleportation` | プレイヤーをランダムな歩行可能セルへ移動 |
-| `ScrollEnchantWeapon` | 装備中の武器の `enchant` を +1 し、戦闘値を再計算 |
+| `ScrollEnchantWeapon` | 装備中の武器の `enchant` を +1 して呪いを解除し、戦闘値を再計算 |
 | `ScrollCreateMonster` | 隣接 8 マスから一様に選んでモンスターを 1 体生成。空きがなければ `FaintCry` |
-| `ScrollRemoveCurse` | 所持品すべての `cursed` を False にする |
-| `ScrollAggravateMonsters` | 全モンスターを `Chasing` にする |
+| `ScrollRemoveCurse` | 装備中の武器・防具・左右の指輪の `cursed` を False にし、派生値を再計算。所持しているだけの品は対象外 |
+| `ScrollAggravateMonsters` | 全モンスターから睡眠と `Held` を除き、`Chasing` にする |
 | `ScrollProtectArmor` | 装備中の防具を `protected = True` にする |
 
 装備中の防具/武器がない場合の強化・保護は警告を出し、ターンを消費しない。
@@ -1281,7 +1281,7 @@ data Command
 
 | 種別 | 効果 |
 |---|---|
-| `WandLight` | 現在の階層を全探索済みにする |
+| `WandLight` | 現在いる部屋とその壁を探索済みにする（通路・ドアでは何もしない） |
 | `WandInvisibility` | プレイヤーに `Invisible 20` |
 | `WandLightning` / `WandFire` / `WandCold` | ビーム上のモンスターに 6d6。魔法セーヴ成功時は通過し、奥のモンスターを判定する |
 | `WandMagicMissile` | 同 1d4。魔法セーヴ成功時は消える（通過しない） |
@@ -4956,6 +4956,25 @@ data Command
   `doc/core-api.md` の `DetectFood` 表示とテスト説明を更新した。
 
 ### 120.2 テスト
+
+- テストの追加はない。全体は 1374 チェックのまま。
+- ゴールデンリプレイのダイジェストも変わらない。
+
+## 121. M5 スライス 93 実装ノート（2026-12-16、効果表の文書整合）
+
+### 121.1 変更
+
+- コードとテストは変更せず、`doc/core-api.md` §19.3 の巻物・杖の効果表を
+  現行実装に合わせた。
+- `ScrollRemoveCurse` は所持品すべてではなく、装備中の武器・防具・
+  左右の指輪だけを対象とする記述に直した。
+- `ScrollMagicMapping` にトラップ発見、`ScrollEnchantArmor` と
+  `ScrollEnchantWeapon` に呪い解除、`ScrollAggravateMonsters` に睡眠と
+  `Held` の解除を追記した。
+- `WandLight` を階全体ではなく、現在いる部屋とその壁だけを探索済みに
+  する記述に直した。
+
+### 121.2 テスト
 
 - テストの追加はない。全体は 1374 チェックのまま。
 - ゴールデンリプレイのダイジェストも変わらない。
