@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.19（M5 スライス 17 の回復ポーションを反映。セーブ形式は変更なし）
-- Date: 2026-11-15
+- Status: Draft 0.20（M5 スライス 91 のセーブ検証強化を反映。セーブ形式は変更なし）
+- Date: 2026-12-16
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.28, `doc/core-api.md` Draft 1.22
+- 前提: `doc/design.md` Draft 1.104, `doc/core-api.md` Draft 1.62
 
 ## 1. 方針
 
@@ -310,13 +310,15 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
   ビットは `i mod 64` の最下位ビットから。余った 32 bit は 0。
 - `tiles` の行数・各行の長さが 22x80 でない場合はロードエラー。
 - `levels` は空でなく、現在の階層を含む。
+- モンスター、罠、`upStairs`、`downStairs` の座標は
+  `0 <= x < 80` かつ `0 <= y < 22` でなければロードエラー。
 - 同じ ID のモンスターをラン全体で重複させない。
 
 #### 3.6.1 `monsters[]`
 
 - `id`: ラン全体で一意。
 - `kind`: モンスター名の安定文字列（例 `"kobold"`, `"venus flytrap"`）。
-- `pos`: 現在の座標。
+- `pos`: 現在の座標（`0 <= x < 80`, `0 <= y < 22`）。
 - `hp`, `maxHp`: `hp <= maxHp`。
 - `state`: `"asleep"`, `"awake"`, `"chasing"`, `"fleeing"` のいずれか。
 - `statuses`: `player.statuses` と同じ形式。同じ `kind` を重複させない。
@@ -340,7 +342,8 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
   - `{ "kind": "pack" }`
   - `{ "kind": "floor", "depth": 1..26, "x": 0..79, "y": 0..21 }`
   - `{ "kind": "monster", "monster": MonsterId }`
-- `floor` の `depth` は `levels` に存在し、`monster` の ID は
+- `floor` の `depth` は `levels` に存在し、座標は `0 <= x < 80` かつ
+  `0 <= y < 22` でなければならない。`monster` の ID は
   `levels[].monsters[].id` に存在しなければならない。
 - 識別状態はアイテムごとではなく `game.knownKinds` が持つ。
   アイテムごとの `identified` / `appearance` フィールドは v1 にはない。
@@ -568,12 +571,14 @@ seedHex : Bits64 -> String
 - `turn >= 0`、`1 <= depth <= 26`。
 - `levels` の `depth` が一意で、現在の `depth` を含む。
 - `tiles` が 22x80、文字コードが既知。
+- プレイヤー、モンスター、罠、`upStairs` / `downStairs`、床アイテムの
+  座標が `0 <= x < 80` かつ `0 <= y < 22`。
 - モンスター ID がラン全体で一意。`hp <= maxHp`、状態が既知、
   状態異常が重複せず `remaining >= 0`。
 - アイテム ID が一意で、`count > 0`、`charges >= 0`。
 - `inventory` の長さ <= 23、ID が重複せず、`items` に存在し、
   `location.kind = "pack"`。
-- 装備中の ID が `inventory` に含まれる。
+- 装備中の ID は `inventory` に含まれ、`location.kind = "pack"`。
 - `nextMonsterId` / `nextItemId` が既存の最大 ID より大きい。
 - 床アイテムの `depth` が `levels` に存在し、モンスター所持の ID が
   実在する。
@@ -581,7 +586,8 @@ seedHex : Bits64 -> String
 - `messages` が 200 件以下。
 - `PersistTest` がスキーマ・種別・バージョン・`savedAt` の検証、
   JSON/テキスト往復、不正な ID カウンタ、存在しない所持品、
-  ファイル往復、`.bak`、壊れたファイル、欠損ファイルを検証する。
+  `inventory` にない装備、範囲外の座標、ファイル往復、`.bak`、
+  壊れたファイル、欠損ファイルを検証する。
 - `appearances` の重複・網羅性はまだ検証しない。
 
 ### 8.2 リプレイ（実装済み）

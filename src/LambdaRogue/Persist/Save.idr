@@ -18,6 +18,7 @@ import Data.String.RC2
 import Data.Vect
 import Language.JSON
 import LambdaRogue.Core.Bitset
+import LambdaRogue.Core.Geometry
 import LambdaRogue.Core.Monster
 import LambdaRogue.Core.Rng
 import LambdaRogue.Core.Survival
@@ -353,16 +354,18 @@ validPlayer g =
   let p = g.player
       packIds = map (.id) (filter (\i => i.location == InPack) g.items)
       inPack = \i => elem i packIds
+      inInventory = \i => elem i p.inventory
       equipped : List (Maybe Bits32)
       equipped = [p.wielded, p.worn, p.leftRing, p.rightRing]
-  in p.hp >= 0 && p.hp <= p.maxHp
+  in inBounds p.pos
+     && p.hp >= 0 && p.hp <= p.maxHp
      && p.strength >= 0 && p.strength <= p.maxStrength
      && p.gold >= 0 && p.hunger > starvingDeathAt
      && p.level >= 1 && p.exp >= 0
      && length p.inventory <= maxPack
      && length (nub p.inventory) == length p.inventory
      && all inPack p.inventory
-     && all (\m => maybe True inPack m) equipped
+     && all (\m => maybe True (\i => inInventory i && inPack i) m) equipped
      && validStatuses p.statuses
      && not (any (\s => s.statusKind == Mimicking) p.statuses)
 
@@ -374,10 +377,13 @@ validLevels g =
      && length (nub depths) == length depths
      && all (\d => d >= 1 && d <= 26) depths
      && found g.depth
-     && all (\l => all (\m => m.hp <= m.maxHp) l.monsters
+     && all (\l => all (\m => inBounds m.pos && m.hp <= m.maxHp) l.monsters
+                && all (\t : Trap => inBounds t.pos) l.traps
                 && all (\m => validStatuses m.statuses) l.monsters
                 && all (\m => not (isMimicking m)
-                               || hasAbility MimicObject m.kind) l.monsters)
+                               || hasAbility MimicObject m.kind) l.monsters
+                && maybe True inBounds l.upStairs
+                && maybe True inBounds l.downStairs)
              g.levels
 
 validItems : Game -> Bool
@@ -389,7 +395,7 @@ validItems g =
   in length (nub itemIds) == length itemIds
      && all (\i => i.count > 0 && i.charges >= 0) g.items
      && all (\i => case i.location of
-                     OnFloor d _ => elem d levelDepths
+                     OnFloor d c => elem d levelDepths && inBounds c
                      InPack => True
                      CarriedBy m => elem m monIds) g.items
      && all (\i => elem i packIds) g.player.inventory

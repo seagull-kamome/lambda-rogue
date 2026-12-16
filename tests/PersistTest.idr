@@ -498,6 +498,62 @@ run = do
                 ]
   check "a save with a missing inventory item is rejected"
     (isNothing (saveFromJSON badInventorySave))
+  let equippedId : Bits32
+      equippedId = g0.nextItemId
+      equippedGame : Game
+      equippedGame =
+        { items := newItem equippedId (Weapon Dagger) InPack :: g0.items
+        , nextItemId := equippedId + 1
+        , player := { inventory := [equippedId], wielded := Just equippedId }
+                      g0.player
+        } g0
+  check "a save with an equipped pack item round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp equippedGame)))
+  let equippedNotHeld : Game
+      equippedNotHeld =
+        { player := { inventory := [] } equippedGame.player } equippedGame
+  check "a save with an equipped item outside the inventory is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp equippedNotHeld)))
+  let oobPlayer : Game
+      oobPlayer = { player := ({ pos := MkCoord 80 0 } g0.player) } g0
+  check "a save with an out-of-bounds player position is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp oobPlayer)))
+  let oobFloorItem : Game
+      oobFloorItem =
+        { items := newItem g0.nextItemId (Food FoodRation)
+                     (OnFloor 1 (MkCoord (-1) 0)) :: g0.items
+        , nextItemId := g0.nextItemId + 1
+        } g0
+  check "a save with an out-of-bounds floor item is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp oobFloorItem)))
+  let oobMonster : Monster
+      oobMonster = MkMonster g0.nextMonsterId Emu (MkCoord 10 22) 4 4 Asleep []
+      oobMonsterGame : Game
+      oobMonsterGame =
+        updateCurrentLevel
+          (\l => { monsters := l.monsters ++ [oobMonster] } l)
+          ({ nextMonsterId := g0.nextMonsterId + 1 } g0)
+  check "a save with an out-of-bounds monster is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp oobMonsterGame)))
+  let oobTrap : Trap
+      oobTrap = MkTrap (MkCoord (-1) 0) Bear False
+      oobTrapGame : Game
+      oobTrapGame =
+        updateCurrentLevel (\l => { traps := l.traps ++ [oobTrap] } l) g0
+  check "a save with an out-of-bounds trap is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp oobTrapGame)))
+  let oobUpStairs : Game
+      oobUpStairs =
+        updateCurrentLevel
+          (\l => { upStairs := Just (MkCoord 80 0) } l) g0
+  check "a save with out-of-bounds up stairs is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp oobUpStairs)))
+  let oobDownStairs : Game
+      oobDownStairs =
+        updateCurrentLevel
+          (\l => { downStairs := Just (MkCoord 10 (-1)) } l) g0
+  check "a save with out-of-bounds down stairs is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp oobDownStairs)))
   check "a save without a savedAt value is rejected"
     (isNothing (saveFromJSON
       (JObject [ ("schema", JString saveFileSchema)
