@@ -1,6 +1,6 @@
 # lambda-rogue 設計書
 
-- Status: Draft 1.110（M5 スライス 97 完了。セーブ例と previousRoom の文書整合）
+- Status: Draft 1.111（M5 スライス 98 完了。セーブの knownKinds・appearances 検証）
 - Date: 2026-12-16
 - Target: Idris 2 0.8.0 / rc2 backend / termui 0.1.0 / rc2base 0.1.0
 - Reference: Rogue 5.4.4 (Berkeley Rogue) を第一候補とする
@@ -2823,6 +2823,22 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
 - [x] `PersistTest` の検証項目に `previousRoom` の往復を追記した。セーブ形式と
   コードは変えず、全体は 1387 チェックのまま。
 
+#### M5 スライス 98: セーブの knownKinds・appearances 検証（完了）
+
+- [x] `Core.Item.validAppearances` を追加し、`appearances` がポーション・
+  巻物・杖・指輪の全 60 種を過不足なく含み、カテゴリごとに正規の外見名を
+  重複なくすべて使うことを判定するようにした。
+- [x] `Persist.Save.validGame` で `knownKinds` の重複と
+  `appearances` の妥当性を検証するようにした。
+- [x] `doc/persistence.md` の §3.3・§8.1・§9 を更新し、検証内容と
+  未決事項の解消を反映した。
+- [x] `PersistTest` に、`appearances` の欠落・重複種別・未知名・重複名・
+  非外見種別の拒否 5 チェック、`knownKinds` の重複拒否と一意な既知種別の
+  往復 2 チェックを追加した。`ScareScrollTest` のセーブ往復用ゲームにも
+  妥当な `appearances` を持たせた。全体は 1387 チェックから 1394 チェックに
+  なった。
+- [x] セーブ形式と `gameDigest` は変えない。
+
 ## 10. リスクと未決事項
 
 ### 10.1 リスク
@@ -3033,3 +3049,4 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
 | D143 | 2026-12-16 | セーブ読み込み時、装備スロットの種別と、装備から再計算される武器ダイス・武器補正・AC・指輪補正の一致を検証する。あわせてプレイヤーの最大 HP・最大筋力・最大レベル・胃の上限と、モンスターの HP 下限も検証する。 | スライス 91 は装備 ID の存在と座標範囲だけを見ており、防具を武器スロットに置いたり `weaponBonus` や `armor` を書き換えたセーブも受理していた。`Core.Game` の装備変更は常に `recomputeWeapon` / `recomputeArmor` / `recomputeRings` を通るため、再計算値との一致は正当なセーブで必ず成立する。壊れたセーブを境界で拒否し、形式・`gameDigest`・既存の正常データは変えない。 |
 | D144 | 2026-12-16 | `rogue-reference` のモンスター表と `design` の能力一覧から「通常睡眠」を除き、ポーションと巻物の識別条件を「対象があるときだけ識別する種類がある」に揃える。 | D108 で `UsuallyAsleep` を廃止し、生成時の睡眠確率ロールもなくなったが、`rogue-reference` §4.1 の I/L/N と `design` §3.5 は通常睡眠を実装済み能力として残していた。また §10 / §11 の要約は全ポーション・全巻物が無条件に識別されるように読めたが、実装は `magic detection` / `monster detection` と `food detection` / `hold monster` を対象なしでは識別しない。挙動は変えず、文書だけを現行実装に揃える。 |
 | D145 | 2026-12-16 | `persistence` のセーブ例を現行スキーマと検証に整合する値に直し、`previousRoom` を §3.1・§3.3・§8.1 に追記する。 | 例は `inventory` にある ID 2 の物品がなく、装備中の防具が `monster` 所持、`worn` の `armor` と防具値が不一致、`statuses[].kind` が大文字始まり、現行 26 種にない `kobold`、現在の `depth` にない階の床アイテム、という状態だった。また `previousRoom` は D117 以降セーブに書かれ読み込まれるが、フィールド表と検証の説明が抜けていた。コードとセーブ形式は変えず、文書だけを実装に揃える。 |
+| D146 | 2026-12-17 | セーブ読み込み時、`knownKinds` の重複を拒否し、`appearances` が全 60 種を過不足なく含みカテゴリごとに正規の外見名を重複なく使うことを検証する。 | `rollAppearances` は毎回ポーション・巻物・杖・指輪の全種をカテゴリごとの外見名に一対一で割り当てるため、正当なセーブは必ずこの条件を満たす。これまで壊れた `appearances` や重複した `knownKinds` も読み込めてしまい、表示名の欠落や重複を招く余地があった。セーブ形式・`gameDigest`・既存の正常データは変えず、破損セーブを境界で拒否する。 |

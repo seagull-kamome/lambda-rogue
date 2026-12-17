@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.22（M5 スライス 97 のセーブ例・previousRoom 文書整合を反映。セーブ形式は変更なし）
+- Status: Draft 0.23（M5 スライス 98 の knownKinds・appearances 検証を反映。セーブ形式は変更なし）
 - Date: 2026-12-16
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.110, `doc/core-api.md` Draft 1.68
+- 前提: `doc/design.md` Draft 1.111, `doc/core-api.md` Draft 1.69
 
 ## 1. 方針
 
@@ -269,8 +269,11 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
   `gameDigest` に使う。各 ID は `nextItemId` 未満でなければならない。
 - `knownKinds` と `appearances` はランごとの知識・外見で、`settings.json`
   とは独立している。
+- `knownKinds` は重複禁止。
+- `appearances` はポーション 14 種・巻物 18 種・杖 14 種・指輪 14 種の
+  全 60 種を過不足なく含み、カテゴリごとに正規の外見名を重複なくすべて
+  使っていなければならない。
 - `messages` は `gameDigest` の対象外。リプレイ検証では状態だけを比較する。
-- 現在の検証は `appearances` の重複や全種別の網羅性までは見ない。
 
 ### 3.4 `player`
 
@@ -608,6 +611,9 @@ seedHex : Bits64 -> String
 - `weaponDice` / `weaponSides` / `weaponBonus`、`armor`、指輪の常時補正が
   装備から再計算した値と一致する。
 - `previousRoom` がある場合、現在の階の `rooms` に同じ部屋が含まれる。
+- `knownKinds` に重複がない。
+- `appearances` は全 60 種を過不足なく含み、各種別が対応カテゴリの外見名を
+  重複なくすべて使う。
 - `nextMonsterId` / `nextItemId` が既存の最大 ID より大きい。
 - 床アイテムの `depth` が `levels` に存在し、モンスター所持の ID が
   実在する。
@@ -619,7 +625,9 @@ seedHex : Bits64 -> String
   派生値の改ざん、非正の最大 HP・筋力・上限超過のレベル・飢餓度、
   HP 0 のモンスター、範囲外の座標、`previousRoom` の往復、ファイル往復、
   `.bak`、壊れたファイル、欠損ファイルを検証する。
-- `appearances` の重複・網羅性はまだ検証しない。
+- `knownKinds` の重複、`appearances` の欠落・重複種別・未知の外見名・
+  カテゴリ内の重複名・外見対象外の種別を拒否し、一意な `knownKinds` の
+  セーブを受理することを検証する。
 
 ### 8.2 リプレイ（実装済み）
 
@@ -651,6 +659,5 @@ seedHex : Bits64 -> String
 - スコアの名前・殺害数・日時・並び替え UI。
 - スコアの同時書き込みが必要になったときのロック方式。
 - `settings.json` のアトミック書き込み。
-- `appearances` / `knownKinds` の重複・網羅性検証。
 - PID 再利用を厳密に扱うための `bootId` / プロセス開始時刻の記録。
 - セーブの暗号化・改ざん検知は非目標。ローカルゲームの利便性を優先する。

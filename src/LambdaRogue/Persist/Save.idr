@@ -19,6 +19,7 @@ import Data.Vect
 import Language.JSON
 import LambdaRogue.Core.Bitset
 import LambdaRogue.Core.Geometry
+import LambdaRogue.Core.Item
 import LambdaRogue.Core.Monster
 import LambdaRogue.Core.Rng
 import LambdaRogue.Core.Survival
@@ -463,6 +464,11 @@ validItems g =
      && all (\i => elem i itemIds) g.player.inventory
      && length (nub monIds) == length monIds
 
+validKnowledge : Game -> Bool
+validKnowledge g =
+  length (nub g.knownKinds) == length g.knownKinds
+  && validAppearances g.appearances
+
 validCounters : Game -> Bool
 validCounters g =
   let itemIds = ids g.items
@@ -484,6 +490,7 @@ validGame g =
   && validPlayer g
   && validLevels g
   && validItems g
+  && validKnowledge g
   && validCounters g
 
 -- Game ---------------------------------------------------------------------

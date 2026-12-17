@@ -604,6 +604,55 @@ run = do
           ({ nextMonsterId := g0.nextMonsterId + 1 } g0)
   check "a save with a zero-HP monster is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp deadMonsterGame)))
+  let apps = g0.appearances
+      missingApp : Game
+      missingApp =
+        case apps of
+          (_ :: rest) => { appearances := rest } g0
+          [] => g0
+  check "a save missing an appearance kind is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp missingApp)))
+  let duplicateKindApp : Game
+      duplicateKindApp =
+        case apps of
+          (first :: _) => { appearances := apps ++ [first] } g0
+          [] => g0
+  check "a save with a duplicate appearance kind is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp duplicateKindApp)))
+  let badAppName : Game
+      badAppName =
+        case apps of
+          ((k, _) :: rest) =>
+            { appearances := (k, "bogus appearance") :: rest } g0
+          [] => g0
+  check "a save with an unknown appearance name is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp badAppName)))
+  let duplicateAppName : Game
+      duplicateAppName =
+        case apps of
+          ((k1, n1) :: (k2, _) :: rest) =>
+            { appearances := (k1, n1) :: (k2, n1) :: rest } g0
+          _ => g0
+  check "a save with a duplicate appearance name is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp duplicateAppName)))
+  let nonAppearanceKind : Game
+      nonAppearanceKind =
+        case apps of
+          ((_, n) :: rest) =>
+            { appearances := (Food FoodRation, n) :: rest } g0
+          [] => g0
+  check "a save with a non-appearance kind in the appearance table is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp nonAppearanceKind)))
+  let duplicateKnown : Game
+      duplicateKnown =
+        { knownKinds := [Potion PotionHealing, Potion PotionHealing] } g0
+  check "a save with duplicate known kinds is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp duplicateKnown)))
+  let uniqueKnown : Game
+      uniqueKnown =
+        { knownKinds := [Potion PotionHealing, Scroll ScrollFoodDetection] } g0
+  check "a save with unique known kinds round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp uniqueKnown)))
   let oobPlayer : Game
       oobPlayer = { player := ({ pos := MkCoord 80 0 } g0.player) } g0
   check "a save with an out-of-bounds player position is rejected"

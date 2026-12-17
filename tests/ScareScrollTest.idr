@@ -10,7 +10,9 @@ import Data.List
 import LambdaRogue.Core.Dungeon
 import LambdaRogue.Core.Game
 import LambdaRogue.Core.Geometry
+import LambdaRogue.Core.Item
 import LambdaRogue.Core.Replay
+import LambdaRogue.Core.Rng
 import LambdaRogue.Core.Types
 import LambdaRogue.Persist.Save
 import System
@@ -35,8 +37,10 @@ scroll iid k =
 
 withScroll : Item -> Game -> Game
 withScroll it g =
-  { items := [it], foundItems := [], nextItemId := it.id + 1,
-    player := { inventory := [] } g.player } g
+  let (apps, _) = rollAppearances (fromSeed 1)
+  in { items := [it], foundItems := [], nextItemId := it.id + 1,
+       appearances := apps,
+       player := { inventory := [] } g.player } g
 
 inPack : ItemId -> Game -> Bool
 inPack iid g = elem iid g.player.inventory

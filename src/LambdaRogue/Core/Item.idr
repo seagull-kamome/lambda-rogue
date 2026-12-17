@@ -545,6 +545,32 @@ rollAppearances g0 =
                                  ringAppearanceNames g3
   in (potions ++ scrolls ++ wands ++ rings, g4)
 
+||| True when an appearance table contains each potion, scroll, wand and
+||| ring kind exactly once and maps each category bijectively onto its
+||| canonical names.  Used by save validation so a damaged appearance
+||| table is rejected instead of silently changing display names.
+public export
+validAppearances : List (ItemKind, String) -> Bool
+validAppearances pairs =
+  let kinds = map fst pairs
+      appearanceKinds = map Potion allPotions ++ map Scroll allScrolls
+                        ++ map Wand allWands ++ map Ring allRings
+      categoryOk : List ItemKind -> List String -> Bool
+      categoryOk ks names =
+        let entries = filter (\p => elem (fst p) ks) pairs
+            mapped = map snd entries
+        in length entries == length ks
+           && length (nub mapped) == length mapped
+           && all (\n => elem n names) mapped
+           && length names == length ks
+  in length (nub kinds) == length kinds
+     && all (\k => elem k appearanceKinds) kinds
+     && length kinds == length appearanceKinds
+     && categoryOk (map Potion allPotions) potionAppearanceNames
+     && categoryOk (map Scroll allScrolls) scrollAppearanceNames
+     && categoryOk (map Wand allWands) wandAppearanceNames
+     && categoryOk (map Ring allRings) ringAppearanceNames
+
 ||| The appearance of a kind in this run, falling back to the fixed
 ||| presentation table for fixtures that do not carry a mapping.
 public export
