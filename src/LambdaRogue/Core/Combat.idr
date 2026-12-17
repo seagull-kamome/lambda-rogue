@@ -3,9 +3,9 @@
 ||| The formulas are the Rogue 5.4.4 rules described in the public guide:
 ||| the player hits with `5 + 5*level + 5*monsterAC` percent, a monster
 ||| hits with `20 + 5*level + 5*playerAC` percent, and strength adds to
-||| damage.  The weapon's enchantment adds to both the hit chance and the
-||| damage.  Armor class counts down from 10, so lower is better.
-||| Multi-attack monsters roll each attack separately.
+||| damage.  A weapon carries separate hit and damage bonuses.  Armor class
+||| counts down from 10, so lower is better.  Multi-attack monsters roll
+||| each attack separately.
 module LambdaRogue.Core.Combat
 
 import LambdaRogue.Core.Monster
@@ -79,20 +79,20 @@ swing atLevel opArm wplus g =
 clampPercent : Int32 -> Int32
 clampPercent n = max 0 (min 100 n)
 
-||| The player's to-hit percentage.  The weapon enchantment is the
-||| lambda-rogue single value that stands for the original's `o_hplus`
-||| and `o_dplus`, so it raises both the hit chance and the damage.
+||| The player's to-hit percentage.  `weaponHitBonus` is the weapon's
+||| `o_hplus` term and does not affect damage.
 public export
 playerHitChance : Player -> Monster -> Int32
 playerHitChance p m =
   clampPercent
     (5 + 5 * p.level + 5 * (monsterSpec m.kind).ac
-       + p.ringAccuracy + p.weaponBonus)
+       + p.ringAccuracy + p.weaponHitBonus)
 
 ||| Player attack: the chance above, adjusted by the dexterity ring and
-||| the weapon enchantment.  Damage is the equipped weapon's dice plus
-||| strength, enchantment and ring damage.  Strength affects damage only;
-||| the Rogue Vade-Mecum to-hit formula does not mention strength.
+||| the weapon hit bonus.  Damage is the equipped weapon's dice plus
+||| strength, the weapon damage bonus and ring damage.  Strength affects
+||| damage only; the Rogue Vade-Mecum to-hit formula does not mention
+||| strength.
 public export
 playerAttack : Player -> Monster -> Rng -> (AttackResult, Rng)
 playerAttack p m g =

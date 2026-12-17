@@ -91,13 +91,13 @@ addToPack items g =
   in { items := g.items ++ items, player := p } g
 
 ringItem : ItemId -> RingKind -> Item
-ringItem iid k = MkItem iid (Ring k) InPack 1 0 False 0 False
+ringItem iid k = MkItem iid (Ring k) InPack 1 0 False 0 False 0
 
 armorItem : ItemId -> ArmorKind -> Bool -> Item
-armorItem iid k cursed = MkItem iid (Armor k) InPack 1 0 cursed 0 False
+armorItem iid k cursed = MkItem iid (Armor k) InPack 1 0 cursed 0 False 0
 
 scrollItem : ItemId -> ScrollKind -> Item
-scrollItem iid k = MkItem iid (Scroll k) InPack 1 0 False 0 False
+scrollItem iid k = MkItem iid (Scroll k) InPack 1 0 False 0 False 0
 
 equipLeft : Item -> Game -> Game
 equipLeft it g =
@@ -107,10 +107,10 @@ equipLeft it g =
   in { items := it :: g.items, player := p } g
 
 wand : ItemId -> WandKind -> Int32 -> Item
-wand iid k charges = MkItem iid (Wand k) InPack 1 0 False charges False
+wand iid k charges = MkItem iid (Wand k) InPack 1 0 False charges False 0
 
 potion : ItemId -> PotionKind -> Item
-potion iid k = MkItem iid (Potion k) InPack 1 0 False 0 False
+potion iid k = MkItem iid (Potion k) InPack 1 0 False 0 False 0
 
 allDirs : List Dir
 allDirs = [N, NE, E, SE, S, SW, W, NW]
@@ -294,7 +294,7 @@ wandTests = do
 
 greedyTests : IO ()
 greedyTests = do
-  let gold = MkItem 600 Gold (OnFloor 1 (MkCoord 14 5)) 25 0 False 0 False
+  let gold = MkItem 600 Gold (OnFloor 1 (MkCoord 14 5)) 25 0 False 0 False 0
       orc = MkMonster 1 Orc (MkCoord 10 5) 6 6 Awake []
       g = setMonster orc (setItems [gold] base)
       afterMove = (step Wait g).game
@@ -307,26 +307,26 @@ greedyTests = do
   check "picked-up gold leaves the floor"
     (isNothing (goldAt (MkCoord 14 5) afterPickup))
 
-  let underfoot = MkItem 601 Gold (OnFloor 1 (MkCoord 10 5)) 25 0 False 0 False
+  let underfoot = MkItem 601 Gold (OnFloor 1 (MkCoord 10 5)) 25 0 False 0 False 0
       orcOnGold = MkMonster 2 Orc (MkCoord 10 5) 6 6 Awake []
       picked = (step Wait (setMonster orcOnGold (setItems [underfoot] base))).game
   check "a greedy monster picks up gold underfoot"
     (itemLocationOf 601 picked == Just (CarriedBy 2))
 
-  let adjacentGold = MkItem 602 Gold (OnFloor 1 (MkCoord 5 5)) 25 0 False 0 False
+  let adjacentGold = MkItem 602 Gold (OnFloor 1 (MkCoord 5 5)) 25 0 False 0 False 0
       orcAdjacent = MkMonster 3 Orc (MkCoord 5 5) 6 6 Awake []
       attacked = (step Wait (setMonster orcAdjacent (setItems [adjacentGold] base))).game
   check "a greedy monster still attacks an adjacent player"
     (maybe False (\i => i.location == OnFloor 1 (MkCoord 5 5))
        (find (\i => i.id == 602) attacked.items))
 
-  let zombieGold = MkItem 603 Gold (OnFloor 1 (MkCoord 10 5)) 25 0 False 0 False
+  let zombieGold = MkItem 603 Gold (OnFloor 1 (MkCoord 10 5)) 25 0 False 0 False 0
       zombie = MkMonster 4 Zombie (MkCoord 10 5) 6 6 Awake []
       zombieMoved = (step Wait (setMonster zombie (setItems [zombieGold] base))).game
   check "a non-greedy monster ignores gold underfoot"
     (itemLocationOf 603 zombieMoved == Just (OnFloor 1 (MkCoord 10 5)))
 
-  let carriedGold = MkItem 604 Gold (CarriedBy 1) 25 0 False 0 False
+  let carriedGold = MkItem 604 Gold (CarriedBy 1) 25 0 False 0 False 0
       carrying = MkMonster 1 Orc (MkCoord 10 5) 1 1 Asleep []
       strongPlayer = setPlayerStats
                        (\p => { pos := MkCoord 9 5, hp := 100, maxHp := 100
@@ -400,7 +400,7 @@ withStatus k turns =
 curseTests : IO ()
 curseTests = do
   let cursedArmor = armorItem 900 LeatherArmor True
-      cursedRing = MkItem 901 (Ring RingProtection) InPack 1 0 True 0 False
+      cursedRing = MkItem 901 (Ring RingProtection) InPack 1 0 True 0 False 0
       curseScroll = scrollItem 902 ScrollRemoveCurse
       g0 = setPlayerStats
              (\p => { worn := Just 900
@@ -418,7 +418,7 @@ curseTests = do
     (isNothing (find (\i => i.id == 902) out.game.items))
 
   let scrollOnly = scrollItem 903 ScrollRemoveCurse
-      ringOnly = MkItem 904 (Ring RingProtection) InPack 1 0 True 0 False
+      ringOnly = MkItem 904 (Ring RingProtection) InPack 1 0 True 0 False 0
       noArmor = setPlayerStats
                   (\p => { inventory := [903, 904] ++ p.inventory } p)
                   (setItems [scrollOnly, ringOnly] base)
@@ -426,8 +426,8 @@ curseTests = do
   check "remove curse without worn armor leaves carried items cursed"
     (itemCursed 904 outNoArmor.game)
 
-  let cursedWeapon = MkItem 905 (Weapon LongSword) InPack 1 0 True 0 False
-      wornRing = MkItem 906 (Ring RingProtection) InPack 1 0 True 0 False
+  let cursedWeapon = MkItem 905 (Weapon LongSword) InPack 1 0 True 0 False 0
+      wornRing = MkItem 906 (Ring RingProtection) InPack 1 0 True 0 False 0
       equippedScroll = scrollItem 907 ScrollRemoveCurse
       gEquipped = setPlayerStats
                     (\p => { wielded := Just 905
@@ -460,7 +460,7 @@ levitationTests = do
 
   let floorFood : Item
       floorFood = MkItem 700 (Food FoodRation)
-                         (OnFloor 1 (MkCoord 4 5)) 1 0 False 0 False
+                         (OnFloor 1 (MkCoord 4 5)) 1 0 False 0 False 0
       withFood = setItems [floorFood] base
       floatingFood = withStatus Levitated 10 withFood
       outPick = step PickUp floatingFood
@@ -553,16 +553,16 @@ scoreTests = do
     (finalScore (dead Starved 9) == 9)
   let win : List Item -> Game
       win its = { over := Just Won } (setGold 10 (addToPack its base))
-      dagger = MkItem 900 (Weapon Dagger) InPack 1 2 False 0 False
-      cursedDagger = MkItem 901 (Weapon Dagger) InPack 1 (-2) True 0 False
-      plate = MkItem 902 (Armor PlateMail) InPack 1 2 False 0 False
-      arrows = MkItem 903 (Weapon Arrow) InPack 20 0 False 0 False
-      food = MkItem 904 (Food FoodRation) InPack 2 0 False 0 False
-      amulet = MkItem 905 Amulet InPack 1 0 False 0 False
+      dagger = MkItem 900 (Weapon Dagger) InPack 1 2 False 0 False 2
+      cursedDagger = MkItem 901 (Weapon Dagger) InPack 1 (-2) True 0 False (-2)
+      plate = MkItem 902 (Armor PlateMail) InPack 1 2 False 0 False 0
+      arrows = MkItem 903 (Weapon Arrow) InPack 20 0 False 0 False 0
+      food = MkItem 904 (Food FoodRation) InPack 2 0 False 0 False 0
+      amulet = MkItem 905 Amulet InPack 1 0 False 0 False 0
       heal1 = potion 906 PotionHealing
       heal2 = potion 907 PotionHealing
-      ring1 = MkItem 908 (Ring RingProtection) InPack 1 2 False 0 False
-      ring2 = MkItem 909 (Ring RingProtection) InPack 1 2 False 0 False
+      ring1 = MkItem 908 (Ring RingProtection) InPack 1 2 False 0 False 0
+      ring2 = MkItem 909 (Ring RingProtection) InPack 1 2 False 0 False 0
       fire1 = wand 910 WandFire 5
       fire2 = wand 911 WandFire 5
   check "winning adds food and the Amulet to the purse"

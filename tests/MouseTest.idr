@@ -219,7 +219,7 @@ run = do
     (isPickUp (mouseMsg mItem (leftDown 7 6)))
 
   let potion : Item
-      potion = MkItem 2 (Potion PotionHealing) InPack 1 0 False 0 False
+      potion = MkItem 2 (Potion PotionHealing) InPack 1 0 False 0 False 0
       pPack : Player
       pPack = { inventory := [2] } sampleGame.player
       gPack : Game

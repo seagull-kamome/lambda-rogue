@@ -335,7 +335,7 @@ itemTests = do
                 _ => False
        _ => False)
 
-  let gold = MkItem 1 Gold (OnFloor 1 sampleStart) 37 0 False 0 False
+  let gold = MkItem 1 Gold (OnFloor 1 sampleStart) 37 0 False 0 False 0
       gGold = setItems [gold] g0
       outGold = step PickUp gGold
   check "picking up gold increases the purse"

@@ -1,7 +1,7 @@
 ||| Combat-formula and experience tests.
 |||
 ||| The formulas are the public Rogue 5.4.4 rules: player to-hit is
-||| 5 + 5*level + 5*monsterAC plus the weapon enchantment, monster to-hit
+||| 5 + 5*level + 5*monsterAC plus the weapon hit bonus, monster to-hit
 ||| is 20 + 5*level + 5*playerAC, and experience thresholds are cumulative.
 module CombatTest
 
@@ -49,12 +49,14 @@ run = do
     (playerArmorClass ({ armor := 10, ringArmor := 3 } basePlayer) == 7)
   check "a base weapon has the unmodified hit chance"
     (playerHitChance basePlayer (rat 100) == 45)
-  check "the weapon enchantment adds to hit chance"
-    (playerHitChance ({ weaponBonus := 2 } basePlayer) (rat 100) == 47)
+  check "the weapon hit bonus adds to hit chance"
+    (playerHitChance ({ weaponHitBonus := 2 } basePlayer) (rat 100) == 47)
+  check "the weapon damage bonus does not change hit chance"
+    (playerHitChance ({ weaponBonus := 2 } basePlayer) (rat 100) == 45)
   check "hit chance never exceeds 100"
-    (playerHitChance ({ weaponBonus := 100 } basePlayer) (rat 100) == 100)
+    (playerHitChance ({ weaponHitBonus := 100 } basePlayer) (rat 100) == 100)
   check "hit chance never drops below zero"
-    (playerHitChance ({ weaponBonus := -100 } basePlayer) (rat 100) == 0)
+    (playerHitChance ({ weaponHitBonus := -100 } basePlayer) (rat 100) == 0)
   check "experience threshold starts at 10" (expForNext 1 == 10)
   check "experience threshold is cumulative" (expForNext 5 == 160)
   check "experience threshold at level 21" (expForNext 20 == 8000000)
@@ -81,6 +83,18 @@ run = do
       (minimumResult, _) = playerAttack minimum (rat 100) g0
   check "damage is never below one"
     (case minimumResult of
+       Hit d => d >= 1 && d <= 4
+       _ => False)
+  let damageBonus = { level := 100, strength := 10, weaponBonus := 3 } basePlayer
+      (damageBonusResult, _) = playerAttack damageBonus (rat 100) g0
+  check "the weapon damage bonus adds to damage"
+    (case damageBonusResult of
+       Hit d => d >= 4 && d <= 7
+       _ => False)
+  let hitOnly = { level := 100, strength := 10, weaponHitBonus := 100 } basePlayer
+      (hitOnlyResult, _) = playerAttack hitOnly (rat 100) g0
+  check "the weapon hit bonus does not change damage"
+    (case hitOnlyResult of
        Hit d => d >= 1 && d <= 4
        _ => False)
 

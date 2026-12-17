@@ -83,7 +83,7 @@ run = do
     (case scoreOf gDead of
        Just s => s.result == Dead Starved
        Nothing => False)
-  let plate = MkItem 700 (Armor PlateMail) InPack 1 2 False 0 False
+  let plate = MkItem 700 (Armor PlateMail) InPack 1 2 False 0 False 0
       pRich : Player
       pRich = { gold := 10, inventory := [700] } g0.player
       gRich : Game

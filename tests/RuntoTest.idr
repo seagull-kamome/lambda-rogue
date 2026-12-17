@@ -82,16 +82,16 @@ released i out =
     (monsterById i out.game)
 
 scroll : ItemId -> ScrollKind -> Item
-scroll iid k = MkItem iid (Scroll k) InPack 1 0 False 0 False
+scroll iid k = MkItem iid (Scroll k) InPack 1 0 False 0 False 0
 
 wand : ItemId -> WandKind -> Int32 -> Item
-wand iid k charges = MkItem iid (Wand k) InPack 1 0 False charges False
+wand iid k charges = MkItem iid (Wand k) InPack 1 0 False charges False 0
 
 weapon : ItemId -> WeaponKind -> Int32 -> Bool -> Item
-weapon iid k ench cursed = MkItem iid (Weapon k) InPack 1 ench cursed 0 False
+weapon iid k ench cursed = MkItem iid (Weapon k) InPack 1 ench cursed 0 False ench
 
 potion : ItemId -> PotionKind -> Item
-potion iid k = MkItem iid (Potion k) InPack 1 0 False 0 False
+potion iid k = MkItem iid (Potion k) InPack 1 0 False 0 False 0
 
 ||| A monster used by the beam-wand seed search.  The magic saving throw
 ||| only depends on the kind's level and the RNG.

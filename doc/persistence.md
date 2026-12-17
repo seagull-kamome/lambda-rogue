@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.23（M5 スライス 98 の knownKinds・appearances 検証を反映。セーブ形式は変更なし）
-- Date: 2026-12-16
+- Status: Draft 0.24（M5 スライス 99 の武器命中・ダメージ補正分離を反映。セーブ形式は v1 のまま）
+- Date: 2026-12-17
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.111, `doc/core-api.md` Draft 1.69
+- 前提: `doc/design.md` Draft 1.112, `doc/core-api.md` Draft 1.70
 
 ## 1. 方針
 
@@ -140,6 +140,7 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
       "wielded": 2, "worn": 4,
       "leftRing": null, "rightRing": null,
       "weaponDice": 1, "weaponSides": 6, "weaponBonus": 0,
+      "weaponHitBonus": 0,
       "ringArmor": 0, "ringDamage": 0,
       "ringAccuracy": 0, "ringStrength": 0,
       "statuses": [
@@ -173,25 +174,25 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
         "id": 1, "kind": "food ration",
         "location": { "kind": "pack" },
         "count": 1, "enchant": 0, "cursed": false,
-        "charges": 0, "protected": false
+        "charges": 0, "protected": false, "hitBonus": 0
       },
       {
         "id": 2, "kind": "dagger",
         "location": { "kind": "pack" },
         "count": 1, "enchant": 0, "cursed": false,
-        "charges": 0, "protected": false
+        "charges": 0, "protected": false, "hitBonus": 0
       },
       {
         "id": 3, "kind": "potion of healing",
         "location": { "kind": "floor", "depth": 1, "x": 13, "y": 7 },
         "count": 1, "enchant": 0, "cursed": false,
-        "charges": 0, "protected": false
+        "charges": 0, "protected": false, "hitBonus": 0
       },
       {
         "id": 4, "kind": "ring mail",
         "location": { "kind": "pack" },
         "count": 1, "enchant": 0, "cursed": false,
-        "charges": 0, "protected": false
+        "charges": 0, "protected": false, "hitBonus": 0
       }
     ],
     "foundItems": [1, 2, 3, 4],
@@ -289,9 +290,13 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
   指定した ID は `inventory` に含まれ、`location.kind = "pack"` でなければならない。
   さらに `wielded` は `Weapon`、`worn` は `Armor`、左右の指輪は `Ring` の
   アイテムでなければならず、同じ指輪を左右に重複して装備できない。
-- `weaponDice`, `weaponSides`, `weaponBonus`: 装備武器の展開値。
-  武器なしは `1d4 +0`、武器ありは `weaponDamage` と `enchant` から求めた値に
-  一致しなければならない。
+- `weaponDice`, `weaponSides`, `weaponBonus`, `weaponHitBonus`: 装備武器の
+  展開値。武器なしは `weaponDice = 1`, `weaponSides = 4` で両補正とも 0。
+  武器ありは `weaponDice` / `weaponSides` が `weaponDamage`、
+  `weaponBonus` が武器の `enchant`、`weaponHitBonus` が武器の `hitBonus` に
+  一致しなければならない。古いセーブで `weaponHitBonus` を省略した場合は
+  `weaponBonus` を既定値として読み込む（その後の再計算一致検証は通常どおり
+  行う）。
 - `armor`: 装備防具の `armorValue - enchant`。防具なしは 10。
 - `ringArmor`, `ringDamage`, `ringAccuracy`, `ringStrength`: 左右の指輪の
   常時補正の合計。装備中の指輪から再計算した値に一致しなければならない。
@@ -363,7 +368,12 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
 | `cursed` | boolean | 呪い |
 | `charges` | integer | 0 以上 |
 | `protected` | boolean | 劣化耐性 |
+| `hitBonus` | integer | 武器の命中補正。略時は武器なら `enchant`、非武器なら 0 |
 
+- `hitBonus` は武器（`Weapon`）の命中補正で、生成時は `enchant` と同じ値に
+  なる。非武器では常に 0 で、非武器に非ゼロの `hitBonus` が書かれていれば
+  セーブ全体を拒否する。古いセーブで省略されていれば、武器は `enchant`、
+  非武器は 0 として読み込む。
 - `location` は次のいずれか。
   - `{ "kind": "pack" }`
   - `{ "kind": "floor", "depth": 1..26, "x": 0..79, "y": 0..21 }`
@@ -601,15 +611,16 @@ seedHex : Bits64 -> String
   座標が `0 <= x < 80` かつ `0 <= y < 22`。
 - モンスター ID がラン全体で一意。`maxHp >= 1`、`1 <= hp <= maxHp`、
   状態が既知、状態異常が重複せず `remaining >= 0`。
-- アイテム ID が一意で、`count > 0`、`charges >= 0`。
+- アイテム ID が一意で、`count > 0`、`charges >= 0`。非武器の
+  `hitBonus` は 0。
 - `inventory` の長さ <= 23、ID が重複せず、`items` に存在し、
   `location.kind = "pack"`。
 - プレイヤーの `maxHp >= 1`、`maxStrength >= 1`、`1 <= level <= 21`、
   `-850 < hunger <= 2000`。
 - 装備中の ID は `inventory` に含まれ、`location.kind = "pack"`。
   スロットの種別（武器・防具・指輪）が一致し、左右に同じ指輪がない。
-- `weaponDice` / `weaponSides` / `weaponBonus`、`armor`、指輪の常時補正が
-  装備から再計算した値と一致する。
+- `weaponDice` / `weaponSides` / `weaponBonus` / `weaponHitBonus`、`armor`、
+  指輪の常時補正が装備から再計算した値と一致する。
 - `previousRoom` がある場合、現在の階の `rooms` に同じ部屋が含まれる。
 - `knownKinds` に重複がない。
 - `appearances` は全 60 種を過不足なく含み、各種別が対応カテゴリの外見名を
@@ -622,9 +633,11 @@ seedHex : Bits64 -> String
 - `PersistTest` がスキーマ・種別・バージョン・`savedAt` の検証、
   JSON/テキスト往復、不正な ID カウンタ、存在しない所持品、
   `inventory` にない装備、装備種別の不一致、左右の指輪の重複、
-  派生値の改ざん、非正の最大 HP・筋力・上限超過のレベル・飢餓度、
-  HP 0 のモンスター、範囲外の座標、`previousRoom` の往復、ファイル往復、
-  `.bak`、壊れたファイル、欠損ファイルを検証する。
+  派生値の改ざん、武器の命中補正の改ざん、分割強化値の往復、
+  非武器の命中補正拒否、省略時の旧セーブ既定値、非正の最大 HP・筋力・
+  上限超過のレベル・飢餓度、HP 0 のモンスター、範囲外の座標、
+  `previousRoom` の往復、ファイル往復、`.bak`、壊れたファイル、
+  欠損ファイルを検証する。
 - `knownKinds` の重複、`appearances` の欠落・重複種別・未知の外見名・
   カテゴリ内の重複名・外見対象外の種別を拒否し、一意な `knownKinds` の
   セーブを受理することを検証する。

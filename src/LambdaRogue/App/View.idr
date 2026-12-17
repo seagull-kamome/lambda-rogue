@@ -396,9 +396,17 @@ categoryName m Amulet = t m CategoryAmulet
 signed : Int32 -> String
 signed n = if n >= 0 then "+" ++ show n else show n
 
+enchantText : Item -> String
+enchantText i =
+  case i.kind of
+    Weapon _ => if i.hitBonus == i.enchant
+                   then signed i.enchant
+                   else signed i.hitBonus ++ "," ++ signed i.enchant
+    _ => signed i.enchant
+
 enchantLines : Model -> Item -> List (Node Msg)
 enchantLines m i =
-  [line (styled m BodyRole) (tf m Enchantment [signed i.enchant])]
+  [line (styled m BodyRole) (tf m Enchantment [enchantText i])]
   ++ (if i.cursed
          then [line (styled m DangerRole) (t m CursedCannotRemove)]
          else [])

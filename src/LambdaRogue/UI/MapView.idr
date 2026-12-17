@@ -165,7 +165,7 @@ trapAt lvl c = find (\t => t.pos == c) lvl.traps
 public export
 mimicItem : Monster -> Item
 mimicItem m =
-  MkItem m.id (mimicKindFor m.id) (OnFloor 0 (MkCoord 0 0)) 1 0 False 0 False
+  MkItem m.id (mimicKindFor m.id) (OnFloor 0 (MkCoord 0 0)) 1 0 False 0 False 0
 
 public export
 mimicDisplayName : Game -> Monster -> String

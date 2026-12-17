@@ -92,6 +92,8 @@ playerCode p =
   ++ "|rr:" ++ maybeCode (\i => show i) p.rightRing
   ++ "|wd:" ++ show p.weaponDice ++ "/" ++ show p.weaponSides
   ++ "/" ++ show p.weaponBonus
+  ++ (if p.weaponHitBonus /= p.weaponBonus
+         then "|wh:" ++ show p.weaponHitBonus else "")
   ++ "|ring:" ++ show p.ringArmor ++ "/" ++ show p.ringDamage
   ++ "/" ++ show p.ringAccuracy ++ "/" ++ show p.ringStrength
   ++ "|st:" ++ listCode statusCode p.statuses
@@ -108,6 +110,12 @@ itemCode i =
   ++ ":" ++ show i.count ++ ":" ++ show i.enchant
   ++ ":" ++ show i.cursed ++ ":" ++ show i.charges
   ++ ":" ++ show i.protected
+  ++ (let expected : Int32
+          expected = case i.kind of
+                       Weapon _ => i.enchant
+                       _ => 0
+      in if i.hitBonus /= expected
+            then ":h" ++ show i.hitBonus else "")
 
 trapCode : Trap -> String
 trapCode t = show t.pos ++ ":" ++ show t.kind ++ ":" ++ show t.revealed

@@ -27,7 +27,7 @@ hasMessage text out = any (\m => m.text == text) out.messages
 
 scroll : ItemId -> Item
 scroll iid =
-  MkItem iid (Scroll ScrollHoldMonster) InPack 1 0 False 0 False
+  MkItem iid (Scroll ScrollHoldMonster) InPack 1 0 False 0 False 0
 
 addToPack : List Item -> Game -> Game
 addToPack items g =

@@ -125,6 +125,7 @@ itemToJSON i =
     , ("cursed", JBoolean i.cursed)
     , ("charges", jsonInt i.charges)
     , ("protected", JBoolean i.protected)
+    , ("hitBonus", jsonInt i.hitBonus)
     ]
 
 public export
@@ -138,7 +139,12 @@ itemFromJSON j = do
   cursed <- field "cursed" j >>= asBool
   charges <- field "charges" j >>= asInt32
   protected <- field "protected" j >>= asBool
-  pure (MkItem iid kind loc count enchant cursed charges protected)
+  hitBonus <- case field "hitBonus" j of
+                Nothing => pure (case kind of
+                                   Weapon _ => enchant
+                                   _ => the Int32 0)
+                Just v => asInt32 v
+  pure (MkItem iid kind loc count enchant cursed charges protected hitBonus)
 
 -- Monsters, traps, rooms and levels ---------------------------------------
 
@@ -263,6 +269,7 @@ playerToJSON p =
     , ("weaponDice", jsonInt p.weaponDice)
     , ("weaponSides", jsonInt p.weaponSides)
     , ("weaponBonus", jsonInt p.weaponBonus)
+    , ("weaponHitBonus", jsonInt p.weaponHitBonus)
     , ("ringArmor", jsonInt p.ringArmor)
     , ("ringDamage", jsonInt p.ringDamage)
     , ("ringAccuracy", jsonInt p.ringAccuracy)
@@ -290,6 +297,9 @@ playerFromJSON j = do
   weaponDice <- field "weaponDice" j >>= asInt32
   weaponSides <- field "weaponSides" j >>= asInt32
   weaponBonus <- field "weaponBonus" j >>= asInt32
+  weaponHitBonus <- case field "weaponHitBonus" j of
+                      Nothing => pure weaponBonus
+                      Just v => asInt32 v
   ringArmor <- field "ringArmor" j >>= asInt32
   ringDamage <- field "ringDamage" j >>= asInt32
   ringAccuracy <- field "ringAccuracy" j >>= asInt32
@@ -297,7 +307,7 @@ playerFromJSON j = do
   statuses <- field "statuses" j >>= statusesFromJSON
   pure (MkPlayer pos hp maxHp strength maxStrength armor level exp gold
                   hunger inventory wielded worn leftRing rightRing
-                  weaponDice weaponSides weaponBonus
+                  weaponDice weaponSides weaponBonus weaponHitBonus
                   ringArmor ringDamage ringAccuracy ringStrength statuses)
 
 messageToJSON : Message -> JSON
@@ -357,13 +367,15 @@ equippedItem : Maybe ItemId -> List Item -> Maybe (Maybe Item)
 equippedItem Nothing _ = Just Nothing
 equippedItem (Just iid) items = map Just (findItemById iid items)
 
-weaponProfile : Maybe Item -> Maybe (Int32, Int32, Int32)
+weaponProfile : Maybe Item -> Maybe (Int32, Int32, Int32, Int32)
 weaponProfile Nothing =
   let (d, s) = unarmedDamage
-  in Just (d, s, 0)
+  in Just (d, s, 0, 0)
 weaponProfile (Just it) =
   case it.kind of
-    Weapon w => let (d, s) = weaponDamage w in Just (d, s, it.enchant)
+    Weapon w =>
+      let (d, s) = weaponDamage w
+      in Just (d, s, it.hitBonus, it.enchant)
     _ => Nothing
 
 armorClassFor : Maybe Item -> Maybe Int32
@@ -391,10 +403,11 @@ equipmentConsistent p items =
     (Just mw, Just ma, Just ml, Just mr) =>
       case (weaponProfile mw, armorClassFor ma,
             ringBonuses ml, ringBonuses mr) of
-        (Just (d, s, b), Just ac, Just (la, ld, lacc, ls),
+        (Just (d, s, hit, dmg), Just ac, Just (la, ld, lacc, ls),
          Just (ra, rd, racc, rs)) =>
           distinctRings
-          && p.weaponDice == d && p.weaponSides == s && p.weaponBonus == b
+          && p.weaponDice == d && p.weaponSides == s
+          && p.weaponBonus == dmg && p.weaponHitBonus == hit
           && p.armor == ac
           && p.ringArmor == la + ra && p.ringDamage == ld + rd
           && p.ringAccuracy == lacc + racc && p.ringStrength == ls + rs
@@ -456,6 +469,9 @@ validItems g =
       packIds = map (.id) (filter (\i => i.location == InPack) g.items)
   in length (nub itemIds) == length itemIds
      && all (\i => i.count > 0 && i.charges >= 0) g.items
+     && all (\i => case i.kind of
+                      Weapon _ => True
+                      _ => i.hitBonus == 0) g.items
      && all (\i => case i.location of
                      OnFloor d c => elem d levelDepths && inBounds c
                      InPack => True

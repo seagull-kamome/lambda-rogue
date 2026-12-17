@@ -259,7 +259,7 @@ isMagicalItem i =
     Scroll _ => True
     Ring _ => True
     Wand _ => True
-    Weapon _ => i.enchant /= 0 || i.cursed
+    Weapon _ => i.enchant /= 0 || i.hitBonus /= 0 || i.cursed
     Armor _ => i.enchant /= 0 || i.cursed || i.protected
     Amulet => True
     Food _ => False
@@ -421,18 +421,21 @@ makeItem depth iid kind c g0 =
       (charges, g2) = wandCharges kind g1
   in if weaponOrArmor kind
         then let (enchant, cursed, g3) = enchantRoll kind g2
+                 hit = case kind of
+                         Weapon _ => enchant
+                         _ => 0
                  item : Item
                  item = MkItem iid kind (OnFloor depth c) count enchant
-                               cursed charges False
+                               cursed charges False hit
              in (item, g3)
         else case kind of
                Ring r =>
                  let (enchant, cursed, g3) = ringEnchantRoll r g2
                      item : Item
                      item = MkItem iid kind (OnFloor depth c) count enchant
-                                   cursed charges False
+                                   cursed charges False 0
                  in (item, g3)
-               _ => (MkItem iid kind (OnFloor depth c) count 0 False charges False,
+               _ => (MkItem iid kind (OnFloor depth c) count 0 False charges False 0,
                      g2)
 
 ||| Spawn ordinary objects and gold on the given candidate cells, removing
@@ -584,6 +587,9 @@ itemKnown : List ItemKind -> Item -> Bool
 itemKnown known i =
   elem i.kind known || i.kind == Gold || i.kind == Amulet
 
+signedEnchant : Int32 -> String
+signedEnchant n = if n > 0 then "+" ++ show n else show n
+
 enchantSuffix : Item -> String
 enchantSuffix i =
   (if i.enchant > 0 then " +" ++ show i.enchant
@@ -591,10 +597,20 @@ enchantSuffix i =
    else "")
   ++ (if i.cursed then " (cursed)" else "")
 
+weaponSuffix : Item -> String
+weaponSuffix i =
+  (if i.hitBonus == i.enchant
+      then if i.enchant > 0 then " +" ++ show i.enchant
+           else if i.enchant < 0 then " " ++ show i.enchant
+           else ""
+      else " " ++ signedEnchant i.hitBonus ++ ","
+                ++ signedEnchant i.enchant)
+  ++ (if i.cursed then " (cursed)" else "")
+
 nameSuffix : Item -> String
 nameSuffix i =
   case i.kind of
-    Weapon _ => enchantSuffix i
+    Weapon _ => weaponSuffix i
     Armor _ => enchantSuffix i
     Ring _ => enchantSuffix i
     Wand _ => " (" ++ show i.charges ++ " charges)"
@@ -651,13 +667,12 @@ ringHasBonus RingIncreaseDamage = True
 ringHasBonus _ = False
 
 ||| The value of one item before the unknown-kind discount.  This is the
-||| sale table used by Rogue 5.4.4's `total_winner()`.  lambda-rogue has a
-||| single weapon enchantment that acts as both hit and damage bonus, so a
-||| weapon counts it twice in the original `hplus + dplus` term.
+||| sale table used by Rogue 5.4.4's `total_winner()`, including the
+||| weapon `hplus + dplus` term.
 saleWorth : Item -> Int32
 saleWorth i =
   case i.kind of
-    Weapon w => weaponValue w * (3 * (2 * i.enchant) + i.count)
+    Weapon w => weaponValue w * (3 * (i.hitBonus + i.enchant) + i.count)
     Armor a =>
       let ac = armorValue a - i.enchant
       in armorGoldValue a + (9 - ac) * 100

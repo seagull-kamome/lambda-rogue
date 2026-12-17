@@ -355,7 +355,7 @@ generateLevelWithFood depth nextMonster nextItem noFood g0 =
                   (Just c, g') =>
                     let amulet : Item
                         amulet = MkItem nextItemAfterPacks Amulet
-                                        (OnFloor depth c) 1 0 False 0 False
+                                        (OnFloor depth c) 1 0 False 0 False 0
                         amulets' : List Item
                         amulets' = [amulet]
                     in (amulets', nextItemAfterPacks + 1, g')

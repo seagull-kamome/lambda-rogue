@@ -40,10 +40,10 @@ withStatus k turns g =
   in { player := p } g
 
 poison : ItemId -> Item
-poison iid = MkItem iid (Potion PotionPoison) InPack 1 0 False 0 False
+poison iid = MkItem iid (Potion PotionPoison) InPack 1 0 False 0 False 0
 
 sustainRing : ItemId -> Item
-sustainRing iid = MkItem iid (Ring RingSustainStrength) InPack 1 0 False 0 False
+sustainRing iid = MkItem iid (Ring RingSustainStrength) InPack 1 0 False 0 False 0
 
 base : Game
 base = withoutMonsters sampleGame

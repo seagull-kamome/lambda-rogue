@@ -101,7 +101,7 @@ inventoryIds = map (\n => 100 + n) [0 .. 22]
 
 inventoryItems : List Item
 inventoryItems =
-  map (\iid => MkItem iid (Food FoodRation) InPack 1 0 False 0 False)
+  map (\iid => MkItem iid (Food FoodRation) InPack 1 0 False 0 False 0)
       inventoryIds
 
 inventoryGame : Game

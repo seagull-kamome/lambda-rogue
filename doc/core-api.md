@@ -1,9 +1,9 @@
 # lambda-rogue Core API 設計
 
-- Status: Draft 1.69（M5 スライス 98 のセーブ検証強化を反映）
-- Date: 2026-12-16
+- Status: Draft 1.70（M5 スライス 99 の武器命中・ダメージ分離を反映）
+- Date: 2026-12-17
 - 対象: `LambdaRogue.Core.*` と `LambdaRogue.UI.*`、`LambdaRogue.Persist.*`
-- 前提: `doc/design.md` Draft 1.111
+- 前提: `doc/design.md` Draft 1.112
 
 ## 1. 境界
 
@@ -165,7 +165,7 @@ record Player where
   inventory : List ItemId
   wielded, worn : Maybe ItemId
   leftRing, rightRing : Maybe ItemId
-  weaponDice, weaponSides, weaponBonus : Int32
+  weaponDice, weaponSides, weaponBonus, weaponHitBonus : Int32
   ringArmor, ringDamage, ringAccuracy, ringStrength : Int32
   statuses : List Status
 
@@ -194,8 +194,10 @@ record Monster where
   `MonsterState` は AI の基本状態（睡眠・起床・追跡・逃走）だけを表す。
 - `Player.armor` は装備中の防具の AC（10 が素手、低いほど良い）。強化値は
   `防具の AC - enchant` として `recomputeArmor` が反映する。
-- `weaponDice` / `weaponSides` / `weaponBonus` は装備中の武器から展開した
-  攻撃プロファイル。素手は `1d4`、武器なしの投擲は別経路。
+- `weaponDice` / `weaponSides` / `weaponBonus` / `weaponHitBonus` は
+  装備中の武器から展開した攻撃プロファイル。`weaponBonus` は武器のダメージ
+  補正（`Item.enchant`）、`weaponHitBonus` は命中補正（`Item.hitBonus`）。
+  素手は `1d4` で両補正とも 0、武器なしの投擲は別経路。
 - `ringArmor` / `ringDamage` / `ringAccuracy` / `ringStrength` は装備中の
   指輪の合計補正。`ringStrength` は `effectiveStrength` で基礎筋力に加算する。
 - `hunger` は栄養値。初期値 1300、1 消費ターンごとに 1 減る。
@@ -238,13 +240,16 @@ record Item where
   cursed : Bool
   charges : Int32
   protected : Bool
+  hitBonus : Int32
 ```
 
 - `WeaponKind` / `ArmorKind` / `FoodKind` / `PotionKind` / `ScrollKind` /
   `WandKind` / `RingKind` は `doc/rogue-reference.md` 7〜12 章の表に対応する
   有限列挙。名前・記号・重み・価値・ダイスは `Core.Types` と `Core.Item` を正とする。
-- `enchant` は武器・防具・指輪の強化値。武器は命中とダメージの両方に、
-  防具は AC に、指輪は種類ごとの効果に使う。負値は呪い・逆効果を表す。
+- `enchant` は武器・防具・指輪の強化値。武器ではダメージ補正、防具では
+  AC 補正、指輪では種類ごとの効果に使う。負値は呪い・逆効果を表す。
+- `hitBonus` は武器の命中補正。生成時は武器の `enchant` と同じ値になり、
+  非武器では常に 0。命中率には `hitBonus`、ダメージには `enchant` を使う。
 - `cursed` は外せない状態。`protected` は防具が錆びない状態。
 - `charges` は杖の残り充填数。光の杖は生成時 10–19、それ以外は 3–7。
 - 識別状態はアイテム個体ではなく `Game.knownKinds : List ItemKind` に持つ。
@@ -1185,7 +1190,7 @@ record Player where
   inventory : List ItemId
   wielded, worn : Maybe ItemId
   leftRing, rightRing : Maybe ItemId
-  weaponDice, weaponSides, weaponBonus : Int32
+  weaponDice, weaponSides, weaponBonus, weaponHitBonus : Int32
   ringArmor, ringDamage, ringAccuracy, ringStrength : Int32
   statuses : List Status
 
@@ -1268,7 +1273,7 @@ data Command
 | `ScrollScareMonster` | 読むと「You hear maniacal laughter in the distance.」だけ。床に置くとモンスターの侵入を防ぎ、一度拾って置き直したものを再び拾うと塵になる |
 | `ScrollFoodDetection` | 同階の床の食料を探し、1 行動分の `DetectFood` を付ける。対象のマスは探索済みにしない。対象がなければ未識別 |
 | `ScrollTeleportation` | プレイヤーをランダムな歩行可能セルへ移動 |
-| `ScrollEnchantWeapon` | 装備中の武器の `enchant` を +1 して呪いを解除し、戦闘値を再計算 |
+| `ScrollEnchantWeapon` | 装備中の武器があるとき `uniform 2` を振り、0 なら `hitBonus`、1 なら `enchant` を +1 して呪いを解除し、戦闘値を再計算 |
 | `ScrollCreateMonster` | 隣接 8 マスから一様に選んでモンスターを 1 体生成。空きがなければ `FaintCry` |
 | `ScrollRemoveCurse` | 装備中の武器・防具・左右の指輪の `cursed` を False にし、派生値を再計算。所持しているだけの品は対象外 |
 | `ScrollAggravateMonsters` | 全モンスターから睡眠と `Held` を除き、`Chasing` にする |
@@ -1341,7 +1346,7 @@ AC・命中・ダメージ・筋力の派生値を再計算する。`RingDexteri
 
 - 装備中の武器・防具・指輪は投げられない（外すよう警告し、ターン消費なし）。
 - 方向の先を最大 6 セルまで歩行可能セルでたどり、最初のモンスターで止まる。
-- 武器は武器ダイス + `enchant` + 筋力ボーナス、それ以外は 1d2 のダメージ。
+- 武器は武器ダイス + ダメージ補正 `enchant` + 筋力ボーナス、それ以外は 1d2 のダメージ。
 - ポーションは対象に当たると割れて消える。対象がいなければ他のアイテムと
   同じく経路の最後の歩行可能セルに落ちる。それ以外のアイテムは対象の手前、
   または経路の最後の歩行可能セルに落ちる。
@@ -2329,14 +2334,15 @@ releaseSessionLock : IO ()
   不一致、未知コマンド、不正方向、ファイル往復、壊れたファイルの拒否。
 - セーブのスキーマ・種別・バージョン・`savedAt`、JSON/テキスト往復、
   不正な ID カウンタ、存在しない所持品、`inventory` にない装備、
-  装備スロットの種別不一致・派生値の改ざん・非正の最大値・上限超過・
-  HP 0 のモンスター、範囲外のプレイヤー・床アイテム・モンスター・罠・
-  上下階段の座標、`knownKinds` の重複、`appearances` の欠落・重複種別・
-  未知名・外見対象外の種別、ファイル往復、`.bak`、壊れたファイル、
-  欠損ファイル。
+  装備スロットの種別不一致・派生値の改ざん・武器の命中補正の改ざん・
+  非武器の命中補正・分割強化値の往復と旧セーブの既定値・非正の最大値・
+  上限超過・HP 0 のモンスター、範囲外のプレイヤー・床アイテム・
+  モンスター・罠・上下階段の座標、`knownKinds` の重複、`appearances` の
+  欠落・重複種別・未知名・外見対象外の種別、ファイル往復、`.bak`、
+  壊れたファイル、欠損ファイル。
 - セッションロックの取得、生存 PID の拒否、解放、死んだ PID と
   壊れたファイルの再利用。
-- `verify.sh` はクリーンビルド、1394 件のテスト、PTY スモークを実行する。
+- `verify.sh` はクリーンビルド、1403 件のテスト、PTY スモークを実行する。
 
 ### 28.7 既知の制約
 
@@ -2407,11 +2413,11 @@ M4 の最後に、`Core` のデータ表・式・生成確率を 5.4.4 の公開
 
   ```
   clamp 0 100 (5 + 5 * p.level + 5 * (monsterSpec m.kind).ac
-               + p.ringAccuracy + p.weaponBonus)
+               + p.ringAccuracy + p.weaponHitBonus)
   ```
 
-  1d100 を振り、出目が命中率以下なら命中。`weaponBonus` は武器の単一
-  強化値で、ダメージ側の `p.weaponBonus` と同じ値を使う。
+  1d100 を振り、出目が命中率以下なら命中。`weaponHitBonus` は武器の
+  命中補正（`Item.hitBonus`）で、ダメージには使わない。
 - `strengthDamageBonus s` は 5.4.4 の筋力表:
 
   ```
@@ -2427,7 +2433,8 @@ M4 の最後に、`Core` のデータ表・式・生成確率を 5.4.4 の公開
 
 - プレイヤーのダメージは
   `max 1 (武器ダイス + strengthDamageBonus (effectiveStrength p)
-          + p.weaponBonus + p.ringDamage)`。
+          + p.weaponBonus + p.ringDamage)`。`p.weaponBonus` は武器の
+  ダメージ補正（`Item.enchant`）で、命中率には使わない。
 - `monsterChance p m = clamp 0 100 (20 + 5 * (monsterSpec m.kind).level
   + 5 * playerArmorClass p)`。
 - `monsterAttack` は `attacks` の各要素を独立に振り、合計ダメージを返す。
@@ -2471,13 +2478,17 @@ M4 の最後に、`Core` のデータ表・式・生成確率を 5.4.4 の公開
   - `Wand WandLight` は `uniform 10` で 10–19。
   - それ以外の杖は `roll 1 5` で 3–7。
 - `makeItem` は装備品のときだけ強化値・呪いを振り、指輪のときだけ
-  `ringEnchantRoll` を振る。Gold の `count` は `1d10 * depth`（最低 1）。
+  `ringEnchantRoll` を振る。生成した武器は `hitBonus` を `enchant` と同じ
+  値にし、非武器の `hitBonus` は 0 にする。Gold の `count` は
+  `1d10 * depth`（最低 1）。
 
 ### 29.4 アイテム効果
 
 - 防具の AC は `armorValue a - enchant`。`recomputeArmor` が `p.armor` に入れる。
-- 武器のダメージは `weaponDamage` のダイス + `enchant`。投擲は
-  `weaponThrowDamage` を使う。
+- 武器の命中は `hitBonus`、ダメージは `weaponDamage` のダイス + `enchant`。
+  投擲は `weaponThrowDamage` とダメージ補正 `enchant` を使う。
+- `enchant weapon` は装備中の武器があるとき `uniform 2` を振り、
+  0 なら `hitBonus`、1 なら `enchant` を +1 して呪いを解除する。
 - 指輪の常時補正は `recomputeRings` が `ringArmor`, `ringDamage`,
   `ringAccuracy`, `ringStrength` に展開する。dexterity は `ringAccuracy` のみ。
 - 回復の指輪は `survivalTurn` で 1 個につき HP +1。
@@ -2505,12 +2516,11 @@ M4 の最後に、`Core` のデータ表・式・生成確率を 5.4.4 の公開
 
 現行でも残る主な差分:
 
-- 武器の命中・ダメージ強化値を単一の `enchant` で表す（17.1-1）。
-- 出現選択は深度帯の等確率で、原本の `level + rnd(10) - 6` ではない（17.1-2）。
-- 群れ生成は未実装で、1 体ずつ生成する（17.1-3）。
-- 部屋・モンスター・アイテム・金塊の密度は公開データのない暫定値（17.1-4）。
+- 出現選択は深度帯の等確率で、原本の `level + rnd(10) - 6` ではない（17.1-1）。
+- 群れ生成は未実装で、1 体ずつ生成する（17.1-2）。
+- 部屋・モンスター・アイテム・金塊の密度は公開データのない暫定値（17.1-3）。
 - 自然回復は `Game.quietTurns` による静穏ターン方式で、HP を失うと 0 に戻る。
-- 弓・矢の遠距離攻撃、両手持ちの制約、武器の速度差は未実装（17.2-10）。
+- 弓・矢の遠距離攻撃、両手持ちの制約、武器の速度差は未実装（17.2-9）。
 
 ### 29.6 テスト
 
@@ -2597,7 +2607,7 @@ data Command
   「HP が増え、最大 HP を超えない」ことを検証する形に更新した。
 - `tests/SettingsTest.idr`、`tests/SubsTest.idr`、`tests/ViewTest.idr` に
   `s` キー、パレット 25 項目、ヘルプの search 表示を追加した。
-- 全体は 795 チェックから始まり、スライス 4 時点で 1003、スライス 5 で 1010、スライス 6 で 1013、スライス 7 で 1023、スライス 8 で 1027、スライス 9 で 1031、スライス 10 で 1035、スライス 11 で 1036、スライス 12 で 1037、スライス 13 で 1042、スライス 14 で 1046、スライス 15 で 1049、スライス 16 で 1053、スライス 17 で 1056、スライス 18 で 1061、スライス 19 で 1065、スライス 20 で 1071、スライス 21 で 1074、スライス 22 で 1077、スライス 23 で 1088、スライス 24 で 1094、スライス 25 で 1101、スライス 26 で 1102、スライス 27 で 1105、スライス 28 で 1106、スライス 29 で 1109、スライス 30 で 1112、スライス 31 で 1114、スライス 32 で 1119、スライス 33 で 1123、スライス 34 で 1125、スライス 35 で 1128、スライス 36 で 1131、スライス 37 で 1139、スライス 38 で 1145、スライス 39 で 1152、スライス 40 で 1157、スライス 41 で 1160、スライス 42 で 1169、スライス 43 で 1172、スライス 44 で 1178、スライス 45 で 1183、スライス 46 で 1192、スライス 47 で 1196、スライス 48 で 1199、スライス 49 で 1201、スライス 50 で 1204、スライス 51 で 1206、スライス 52 で 1212、スライス 53 で 1216、スライス 54 で 1218、スライス 55 で 1228、スライス 56 で 1233、スライス 57 で 1237、スライス 58 で 1241、スライス 59 で 1248、スライス 60 で 1268、スライス 61 で 1279、スライス 62 で 1288、スライス 63 で 1293、スライス 64 で 1295、スライス 65 で 1298、スライス 66 で 1301、スライス 67 で 1305、スライス 68 で 1315、スライス 69 は 1315 のまま、スライス 70 で 1319、スライス 71 で 1322、スライス 72 で 1326、スライス 73 は 1326 のまま、スライス 74 で 1339、スライス 75 で 1343、スライス 76 で 1346、スライス 77 で 1348、スライス 78 で 1350、スライス 79 で 1351、スライス 80 で 1353、スライス 81 で 1354、スライス 82 で 1356、スライス 83 で 1358、スライス 84 で 1360、スライス 85 で 1361、スライス 86 で 1363、スライス 87 で 1364、スライス 88 で 1365、スライス 89 で 1366、スライス 90 は 1366 のまま、スライス 91 で 1374、スライス 92〜94 は 1374 のまま、スライス 95 で 1387、スライス 96 は 1387 のまま、スライス 97 も 1387 のまま、スライス 98 で 1394、現在は 1394 チェック。
+- 全体は 795 チェックから始まり、スライス 4 時点で 1003、スライス 5 で 1010、スライス 6 で 1013、スライス 7 で 1023、スライス 8 で 1027、スライス 9 で 1031、スライス 10 で 1035、スライス 11 で 1036、スライス 12 で 1037、スライス 13 で 1042、スライス 14 で 1046、スライス 15 で 1049、スライス 16 で 1053、スライス 17 で 1056、スライス 18 で 1061、スライス 19 で 1065、スライス 20 で 1071、スライス 21 で 1074、スライス 22 で 1077、スライス 23 で 1088、スライス 24 で 1094、スライス 25 で 1101、スライス 26 で 1102、スライス 27 で 1105、スライス 28 で 1106、スライス 29 で 1109、スライス 30 で 1112、スライス 31 で 1114、スライス 32 で 1119、スライス 33 で 1123、スライス 34 で 1125、スライス 35 で 1128、スライス 36 で 1131、スライス 37 で 1139、スライス 38 で 1145、スライス 39 で 1152、スライス 40 で 1157、スライス 41 で 1160、スライス 42 で 1169、スライス 43 で 1172、スライス 44 で 1178、スライス 45 で 1183、スライス 46 で 1192、スライス 47 で 1196、スライス 48 で 1199、スライス 49 で 1201、スライス 50 で 1204、スライス 51 で 1206、スライス 52 で 1212、スライス 53 で 1216、スライス 54 で 1218、スライス 55 で 1228、スライス 56 で 1233、スライス 57 で 1237、スライス 58 で 1241、スライス 59 で 1248、スライス 60 で 1268、スライス 61 で 1279、スライス 62 で 1288、スライス 63 で 1293、スライス 64 で 1295、スライス 65 で 1298、スライス 66 で 1301、スライス 67 で 1305、スライス 68 で 1315、スライス 69 は 1315 のまま、スライス 70 で 1319、スライス 71 で 1322、スライス 72 で 1326、スライス 73 は 1326 のまま、スライス 74 で 1339、スライス 75 で 1343、スライス 76 で 1346、スライス 77 で 1348、スライス 78 で 1350、スライス 79 で 1351、スライス 80 で 1353、スライス 81 で 1354、スライス 82 で 1356、スライス 83 で 1358、スライス 84 で 1360、スライス 85 で 1361、スライス 86 で 1363、スライス 87 で 1364、スライス 88 で 1365、スライス 89 で 1366、スライス 90 は 1366 のまま、スライス 91 で 1374、スライス 92〜94 は 1374 のまま、スライス 95 で 1387、スライス 96 は 1387 のまま、スライス 97 も 1387 のまま、スライス 98 で 1394、スライス 99 で 1403、現在は 1403 チェック。
 
 ## 31. M5 スライス 2 実装ノート（2026-11-10、メッセージカタログ）
 
@@ -3160,7 +3170,7 @@ data Command
   `ring_info` / `ws_info` の `oi_worth` である。武器は `weaponValue`、
   防具は `armorGoldValue` を使う。
 - `Core.Item.itemWorth` は 1 個分の売却額と、売却後の既知種別を返す。
-  武器は `weaponValue * (3 * (2 * enchant) + count)`、防具は
+  武器は `weaponValue * (3 * (hitBonus + enchant) + count)`、防具は
   `armorGoldValue + (9 - ac) * 100 + 10 * (armorValue - ac)`（`ac` は
   `armorValue - enchant`）、食料は `2 * count`、アミュレットは 1000、
   杖は `wandGoldValue + 20 * charges`、指輪は種類ごとの価格に
@@ -4317,7 +4327,7 @@ data Command
 - 追跡者または目標が通路・ドアの上にいると `roomAt` が `Nothing` を
   返す。ドア上の追跡者はスライス 65 で通路の出口へ切り替えた。
   ドア上のプレイヤーに対する `proom`（直前の部屋）はスライス 68 で
-  実装した（17.2-9）。
+  実装した（17.2-8）。
 
 ### 92.2 テスト
 
@@ -4615,9 +4625,10 @@ data Command
 - `Combat.playerHitChance` を追加し、命中率を
   `clamp 0 100 (5 + 5*level + 5*monsterAC + ringAccuracy + weaponBonus)`
   とした。`playerAttack` はこの関数を使う。
-- `core-api.md` §3 と `rogue-reference.md` 17.1-1 は、単一の `enchant` を
+- 当時の `core-api.md` §3 と `rogue-reference.md` 17.1-1 は、単一の `enchant` を
   原本の `o_hplus` と `o_dplus` の両方として扱うとしていた。実装は
   ダメージにしか加算していなかったため、命中率にも加算して記述に合わせた。
+  当該の単一強化値の差分はスライス 99 で分離により解消した。
 - 強化値が 0 の武器と、武器を装備しないゴールデンリプレイのダイジェストは
   変わらない。
 
@@ -4956,7 +4967,7 @@ data Command
   する旧説明を除き、`DetectFood` / `DetectMagic` の状態の間だけ
   視界・探索済みを問わず表示する現状に合わせた。
 - `doc/rogue-reference.md` §17.2 の欠番を詰めて武器の簡略化を 10 番にし、
-  現行の参照を 17.2-10 に更新した。
+  現行の参照を当時 17.2-10 に更新した（スライス 99 の再編で 17.2-9）。
 - `doc/design.md` §6.3 のスコア画面の件数を上位 10 件に合わせ、
   `doc/core-api.md` の `DetectFood` 表示とテスト説明を更新した。
 
@@ -4993,7 +5004,7 @@ data Command
 - `rollAppearances` の内訳をポーション 14 種・合計 60 個に直し、`M4Test` の
   外見数も 60 種に揃えた。
 - 投げたポーションは対象に当たると `1d2` の一般投擲ダメージだけを与えて
-  割れ、種別ごとの効果は発動しないことを明記し、`rogue-reference` §17.2-11
+  割れ、種別ごとの効果は発動しないことを明記し、`rogue-reference` §17.2-11（現在は 17.2-10）
   に既知の簡略化として追加した。
 - 飢餓死の表の根拠を、実装とスライス 13 のテストに合わせて
   `food_left <= -850` に直した。
@@ -5086,4 +5097,42 @@ data Command
 - `ScareScrollTest` のセーブ往復用ゲームが空の `appearances` を持っていたため、
   `rollAppearances` の結果を持つように直した。
 - 全体は 1387 チェックから 1394 チェックへ増えた。
+- ゴールデンリプレイのダイジェストは変わらない。
+
+## 127. M5 スライス 99 実装ノート（2026-12-17、武器の命中・ダメージ補正分離）
+
+### 127.1 変更
+
+- `Item.hitBonus` を追加し、武器の命中補正（原本 `o_hplus`）と既存の
+  `enchant` のダメージ補正（`o_dplus`）を分離した。生成した武器は
+  `hitBonus = enchant` で、既存のロール結果と表示を保つ。非武器の
+  `hitBonus` は 0 とする。
+- `Player.weaponHitBonus` を追加し、`recomputeWeapon` が装備武器の
+  `hitBonus` を展開する。`Combat.playerHitChance` は `weaponHitBonus`、
+  ダメージは `weaponBonus` を使う。投擲ダメージは従来どおり `enchant` を
+  ダメージ補正として使う。
+- `ScrollEnchantWeapon` は装備中の武器があるとき `uniform 2` を振り、
+  0 なら `hitBonus`、1 なら `enchant` を +1 して呪いを解除する。
+- 武器の表示名は命中とダメージの補正が異なるとき `+h,+d` を付け、
+  同じ値なら従来の `+n` / `-n` を保つ。UI の詳細では
+  `Enchantment: +h,+d` になる。`isMagicalItem` は `hitBonus` も見て、
+  売却額は武器の `hitBonus + enchant` を使う。
+- `Replay` のダイジェストは `hitBonus` / `weaponHitBonus` が従来の
+  対応値（武器は `enchant`、プレイヤーは `weaponBonus`）と異なるときだけ
+  追加入力する。既存のゴールデンリプレイのダイジェストは変わらない。
+- セーブに `items[].hitBonus` と `player.weaponHitBonus` を書く。
+  スキーマ v1 の任意フィールドとして読み込み、省略時は武器なら `enchant`、
+  非武器なら 0、プレイヤーは `weaponBonus` とする。非武器の非ゼロ
+  `hitBonus` と装備から再計算した `weaponHitBonus` の不一致は拒否する。
+
+### 127.2 テスト
+
+- `CombatTest` に、命中補正が命中率だけを変えること、ダメージ補正が
+  ダメージだけを変えることの 3 チェックを追加・更新した。
+- `M4Test` で `enchant weapon` が命中・ダメージのどちらか一方だけを
+  上げることを確認し、`M3Test` で装備プロファイルが両補正を持つことを
+  確認した。
+- `PersistTest` に、分割補正の往復、命中プロファイルの改ざん拒否、
+  非武器の `hitBonus` 拒否、省略時の旧セーブ既定値の 6 チェックを追加した。
+- 全体は 1394 チェックから 1403 チェックへ増えた。
 - ゴールデンリプレイのダイジェストは変わらない。

@@ -126,7 +126,10 @@ setItems xs g = { items := xs } g
 
 floorItem : ItemId -> ItemKind -> Coord -> Int32 -> Bool -> Item
 floorItem iid kind c ench cursed =
-  MkItem iid kind (OnFloor 1 c) 1 ench cursed 0 False
+  let hit = case kind of
+              Weapon _ => ench
+              _ => 0
+  in MkItem iid kind (OnFloor 1 c) 1 ench cursed 0 False hit
 
 addToPack : List Item -> Game -> Game
 addToPack items g =
@@ -148,22 +151,22 @@ monsterById : MonsterId -> Game -> Maybe Monster
 monsterById i g = find (\m => m.id == i) (currentLevel g).monsters
 
 scroll : ItemId -> ScrollKind -> Item
-scroll iid k = MkItem iid (Scroll k) InPack 1 0 False 0 False
+scroll iid k = MkItem iid (Scroll k) InPack 1 0 False 0 False 0
 
 wand : ItemId -> WandKind -> Int32 -> Item
-wand iid k charges = MkItem iid (Wand k) InPack 1 0 False charges False
+wand iid k charges = MkItem iid (Wand k) InPack 1 0 False charges False 0
 
 ring : ItemId -> RingKind -> Int32 -> Bool -> Item
-ring iid k ench cursed = MkItem iid (Ring k) InPack 1 ench cursed 0 False
+ring iid k ench cursed = MkItem iid (Ring k) InPack 1 ench cursed 0 False 0
 
 weapon : ItemId -> WeaponKind -> Int32 -> Bool -> Item
-weapon iid k ench cursed = MkItem iid (Weapon k) InPack 1 ench cursed 0 False
+weapon iid k ench cursed = MkItem iid (Weapon k) InPack 1 ench cursed 0 False ench
 
 armor : ItemId -> ArmorKind -> Int32 -> Bool -> Item
-armor iid k ench cursed = MkItem iid (Armor k) InPack 1 ench cursed 0 False
+armor iid k ench cursed = MkItem iid (Armor k) InPack 1 ench cursed 0 False 0
 
 potion : ItemId -> PotionKind -> Item
-potion iid k = MkItem iid (Potion k) InPack 1 0 False 0 False
+potion iid k = MkItem iid (Potion k) InPack 1 0 False 0 False 0
 
 base : Game
 base = withoutMonsters sampleGame
@@ -282,10 +285,13 @@ scrollTests = do
       outWield = step (Wield 306) gEnch
       outEnch = step (Read 307) outWield.game
       enchItem = findPackItem outEnch.game 306
-  check "enchant weapon raises the weapon enchantment"
-    (maybe False (\i => i.enchant == 1) enchItem)
+  check "enchant weapon raises exactly one weapon bonus"
+    (maybe False (\i => (i.enchant == 1 && i.hitBonus == 0)
+                        || (i.enchant == 0 && i.hitBonus == 1)) enchItem)
   check "enchant weapon updates the combat profile"
-    (outEnch.game.player.weaponBonus == 1)
+    (maybe False (\i => outEnch.game.player.weaponBonus == i.enchant
+                         && outEnch.game.player.weaponHitBonus == i.hitBonus)
+                 enchItem)
 
   -- Enchant armor improves the worn armor.
   let leather = armor 308 LeatherArmor 0 False
@@ -525,7 +531,7 @@ potionDetectionTests = do
 
   let carrier = MkMonster 30 Orc (MkCoord 60 15) 10 10 Asleep []
       carried = MkItem 612 (Potion PotionHealing) (CarriedBy 30)
-                        1 0 False 0 False
+                        1 0 False 0 False 0
       gCarried0 = setMonster carrier (addToPack [detection] base)
       gCarried : Game
       gCarried = { items := carried :: gCarried0.items } gCarried0
@@ -1154,7 +1160,7 @@ monsterAbilityTests = do
            Nothing => False))
 
   let carried = MkItem 702 (Potion PotionHealing) (CarriedBy 18)
-                          1 0 False 0 False
+                          1 0 False 0 False 0
       gDrop = { items := [carried] }
                 (setPlayerStats (\p => { strength := 100, level := 100 } p)
                   (setMonster (MkMonster 18 Nymph (MkCoord 5 5)

@@ -189,7 +189,7 @@ run : IO ()
 run = do
   c <- newCanvas (the Len 80) (the Len 22)
   let potion : Item
-      potion = MkItem 2 (Potion PotionHealing) InPack 1 0 False 0 False
+      potion = MkItem 2 (Potion PotionHealing) InPack 1 0 False 0 False 0
       p : Player
       p = { inventory := [2] } sampleGame.player
       g : Game
@@ -249,7 +249,7 @@ run = do
     (isActOn ReadAction 2 (key mIntent (Press (KChar 'a') noMods)))
 
   let wandItem : Item
-      wandItem = MkItem 3 (Wand WandLight) InPack 1 0 False 5 False
+      wandItem = MkItem 3 (Wand WandLight) InPack 1 0 False 5 False 0
       gWand : Game
       gWand = { player := { inventory := [3] } sampleGame.player
               , items := [wandItem] } sampleGame

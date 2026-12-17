@@ -29,7 +29,7 @@ withoutMonsters g =
   in updateCurrentLevel (const lvl) g
 
 scroll : ItemId -> ScrollKind -> Item
-scroll iid k = MkItem iid (Scroll k) InPack 1 0 False 0 False
+scroll iid k = MkItem iid (Scroll k) InPack 1 0 False 0 False 0
 
 addToPack : List Item -> Game -> Game
 addToPack items g =

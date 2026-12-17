@@ -85,16 +85,16 @@ itemAt : Coord -> Game -> Maybe Item
 itemAt c g = find (\i => i.location == OnFloor g.depth c) g.items
 
 potion : ItemId -> PotionKind -> Item
-potion iid k = MkItem iid (Potion k) InPack 1 0 False 0 False
+potion iid k = MkItem iid (Potion k) InPack 1 0 False 0 False 0
 
 food : ItemId -> Item
-food iid = MkItem iid (Food FoodRation) InPack 1 0 False 0 False
+food iid = MkItem iid (Food FoodRation) InPack 1 0 False 0 False 0
 
 weapon : ItemId -> WeaponKind -> Int32 -> Bool -> Item
-weapon iid k ench cursed = MkItem iid (Weapon k) InPack 1 ench cursed 0 False
+weapon iid k ench cursed = MkItem iid (Weapon k) InPack 1 ench cursed 0 False ench
 
 armor : ItemId -> ArmorKind -> Int32 -> Bool -> Item
-armor iid k ench cursed = MkItem iid (Armor k) InPack 1 ench cursed 0 False
+armor iid k ench cursed = MkItem iid (Armor k) InPack 1 ench cursed 0 False 0
 
 base : Game
 base = withoutMonsters sampleGame
@@ -311,7 +311,7 @@ foodTests = do
   check "eating removes the food from the pack"
     (null outFood.game.player.inventory)
 
-  let mold = MkItem 121 (Food SlimeMold) InPack 1 0 False 0 False
+  let mold = MkItem 121 (Food SlimeMold) InPack 1 0 False 0 False 0
       gMold = setPlayerStats (\p => { hunger := 100 } p)
                 (addToPack [mold] base)
       outMold = step (Eat 121) gMold
@@ -450,7 +450,8 @@ equipmentTests = do
   check "a weapon profile comes from the weapon table"
     (outWield.game.player.weaponDice == 1
      && outWield.game.player.weaponSides == 6
-     && outWield.game.player.weaponBonus == 1)
+     && outWield.game.player.weaponBonus == 1
+     && outWield.game.player.weaponHitBonus == 1)
   check "wielding identifies the weapon kind"
     (elem (Weapon Dagger) outWield.game.knownKinds)
   check "wielding reports the enchantment"
@@ -515,12 +516,12 @@ equipmentTests = do
   check "a known weapon shows enchantment and curse"
     (itemDisplayName [Weapon LongSword] hidden == "long sword +2 (cursed)")
   check "gold and the amulet are always known"
-    (itemKnown [] (MkItem 141 Gold InPack 1 0 False 0 False)
-     && itemKnown [] (MkItem 142 Amulet InPack 1 0 False 0 False))
+    (itemKnown [] (MkItem 141 Gold InPack 1 0 False 0 False 0)
+     && itemKnown [] (MkItem 142 Amulet InPack 1 0 False 0 False 0))
   check "food uses the original display labels"
     (itemDisplayName [] (food 143) == "some food"
      && itemDisplayNameIn base
-          (MkItem 144 (Food SlimeMold) InPack 1 0 False 0 False)
+          (MkItem 144 (Food SlimeMold) InPack 1 0 False 0 False 0)
           == "slime-mold")
 
 
@@ -540,7 +541,7 @@ amuletTests = do
                     _ => False)
        _ => False)
 
-  let amulet = MkItem 150 Amulet (OnFloor 1 start) 1 0 False 0 False
+  let amulet = MkItem 150 Amulet (OnFloor 1 start) 1 0 False 0 False 0
       gAmulet = setItems [amulet] base
       outAmulet = step PickUp gAmulet
   check "picking up the amulet consumes a turn" outAmulet.turnConsumed
@@ -554,7 +555,7 @@ amuletTests = do
 
   -- Win condition ---------------------------------------------------------
   let gWin = setPlayerStats (\p => { inventory := [150] } p)
-               (setDepth 1 (setItems [MkItem 150 Amulet InPack 1 0 False 0 False]
+               (setDepth 1 (setItems [MkItem 150 Amulet InPack 1 0 False 0 False 0]
                  (withoutMonsters (setPlayerStats (\p => { pos := MkCoord 3 8 } p)
                     base))))
       outWin = step Ascend gWin
@@ -575,7 +576,7 @@ ascentTests = do
       outDown1 = step Descend gAtDown
       level2 = currentLevel outDown1.game
       up2 = fromMaybe (MkCoord 1 1) level2.upStairs
-      gAmulet2 = addToPack [MkItem 151 Amulet InPack 1 0 False 0 False]
+      gAmulet2 = addToPack [MkItem 151 Amulet InPack 1 0 False 0 False 0]
                    outDown1.game
       gAtUp2 = setPlayerStats (\p => { pos := up2 } p) gAmulet2
       outUp1 = step Ascend gAtUp2

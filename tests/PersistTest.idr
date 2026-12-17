@@ -53,6 +53,17 @@ replaceField name value ((key, old) :: rest) =
      then (name, value) :: rest
      else (key, old) :: replaceField name value rest
 
+removeField : String -> List (String, JSON) -> List (String, JSON)
+removeField name = filter (\p => fst p /= name)
+
+stripItemHitBonus : JSON -> JSON
+stripItemHitBonus (JObject fs) = JObject (removeField "hitBonus" fs)
+stripItemHitBonus other = other
+
+stripItemsHitBonus : JSON -> JSON
+stripItemsHitBonus (JArray xs) = JArray (map stripItemHitBonus xs)
+stripItemsHitBonus other = other
+
 replaceMessageList : JSON -> JSON -> Maybe JSON
 replaceMessageList messages (JObject fields) =
   Just (JObject (replaceField "messages" messages fields))
@@ -523,7 +534,7 @@ run = do
       armorItem : Item
       armorItem = newItem armorId (Armor LeatherArmor) InPack
       ringItem : Item
-      ringItem = MkItem ringId (Ring RingProtection) InPack 1 2 False 0 False
+      ringItem = MkItem ringId (Ring RingProtection) InPack 1 2 False 0 False 0
       armoredGame : Game
       armoredGame =
         { items := armorItem :: ringItem :: g0.items
@@ -566,6 +577,93 @@ run = do
         { player := { weaponBonus := 9 } equippedGame.player } equippedGame
   check "a save with a tampered weapon profile is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp tamperedWeapon)))
+  let tamperedHit : Game
+      tamperedHit =
+        { player := { weaponHitBonus := 9 } equippedGame.player } equippedGame
+  check "a save with a tampered weapon hit profile is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp tamperedHit)))
+  let splitId : Bits32
+      splitId = g0.nextItemId
+      splitItem : Item
+      splitItem = MkItem splitId (Weapon Dagger) InPack 1 1 False 0 False 2
+      splitGame : Game
+      splitGame =
+        { items := splitItem :: g0.items
+        , nextItemId := splitId + 1
+        , player := { inventory := [splitId]
+                    , wielded := Just splitId
+                    , weaponDice := 1, weaponSides := 6
+                    , weaponBonus := 1, weaponHitBonus := 2
+                    } g0.player
+        } g0
+  check "a split weapon bonus round-trips"
+    (case saveFromJSON (saveToJSON Manual stamp splitGame) of
+       Just saved => case (find (\i => i.id == splitId) saved.game.items,
+                           saved.game.player.weaponBonus,
+                           saved.game.player.weaponHitBonus) of
+                       (Just i, d, h) => i.enchant == 1 && i.hitBonus == 2
+                                          && d == 1 && h == 2
+                       _ => False
+       Nothing => False)
+  let nonWeaponHit : Item
+      nonWeaponHit = { hitBonus := 1 } armorItem
+      nonWeaponHitGame : Game
+      nonWeaponHitGame =
+        { items := nonWeaponHit :: ringItem :: g0.items
+        , nextItemId := ringId + 1
+        , player := { inventory := [armorId, ringId]
+                    , worn := Just armorId
+                    , leftRing := Just ringId
+                    , armor := 8
+                    , ringArmor := 2
+                    } g0.player
+        } g0
+  check "a save with a hit bonus on non-weapon equipment is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp nonWeaponHitGame)))
+  let legacyWeaponJSON : JSON
+      legacyWeaponJSON =
+        case itemToJSON splitItem of
+          JObject fs => JObject (removeField "hitBonus" fs)
+          other => other
+  check "a legacy weapon item defaults its hit bonus to the enchantment"
+    (case itemFromJSON legacyWeaponJSON of
+       Just i => i.enchant == 1 && i.hitBonus == 1
+       Nothing => False)
+  let legacyArmorJSON : JSON
+      legacyArmorJSON =
+        case itemToJSON armorItem of
+          JObject fs => JObject (removeField "hitBonus" fs)
+          other => other
+  check "a legacy non-weapon item defaults its hit bonus to zero"
+    (case itemFromJSON legacyArmorJSON of
+       Just i => i.hitBonus == 0
+       Nothing => False)
+  let legacyPlayerSave : JSON
+      legacyPlayerSave =
+        case saveToJSON Manual stamp splitGame of
+          JObject top =>
+            case lookup "game" top of
+              Just (JObject gs) =>
+                JObject (replaceField "game"
+                  (JObject (map (\p =>
+                    if fst p == "player"
+                       then (fst p, case snd p of
+                                      JObject ps =>
+                                        JObject (removeField "weaponHitBonus" ps)
+                                      other => other)
+                       else if fst p == "items"
+                               then (fst p, stripItemsHitBonus (snd p))
+                               else p) gs)) top)
+              _ => JObject top
+          other => other
+  check "a legacy save defaults the player hit bonus to the damage bonus"
+    (case saveFromJSON legacyPlayerSave of
+       Just saved => saved.game.player.weaponBonus == 1
+                     && saved.game.player.weaponHitBonus == 1
+                     && (case find (\i => i.id == splitId) saved.game.items of
+                           Just i => i.hitBonus == 1
+                           Nothing => False)
+       Nothing => False)
   let tamperedArmor : Game
       tamperedArmor =
         { player := { armor := 2 } armoredGame.player } armoredGame

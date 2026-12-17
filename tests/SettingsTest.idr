@@ -208,7 +208,7 @@ run = do
     (isNothing (key mInventory (Press (KChar 'i') noMods)))
 
   let potion : Item
-      potion = MkItem 2 (Potion PotionHealing) InPack 1 0 False 0 False
+      potion = MkItem 2 (Potion PotionHealing) InPack 1 0 False 0 False 0
       potionGame : Game
       potionGame =
         { player := { inventory := [2] } sampleGame.player

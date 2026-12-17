@@ -1087,6 +1087,7 @@ record Item where
   cursed : Bool
   charges : Int32
   protected : Bool
+  hitBonus : Int32
 
 public export
 Eq Item where
@@ -1094,13 +1095,14 @@ Eq Item where
            && a.location == b.location && a.count == b.count
            && a.enchant == b.enchant && a.cursed == b.cursed
            && a.charges == b.charges && a.protected == b.protected
+           && a.hitBonus == b.hitBonus
 
 ||| A plain item at +0, not cursed, with no charges and unprotected.
 ||| Spawned equipment and wands override these fields after the RNG has
 ||| chosen their enchantment, curse state and charges.
 public export
 newItem : ItemId -> ItemKind -> ItemLocation -> Item
-newItem i k loc = MkItem i k loc 1 0 False 0 False
+newItem i k loc = MkItem i k loc 1 0 False 0 False 0
 
 ||| The classic Rogue carrying capacity: a-z are display slots, but only
 ||| 23 items fit in the pack.
@@ -1114,8 +1116,9 @@ startingHunger : Int32
 startingHunger = 1300
 
 ||| `armor` is the total AC bonus from worn armor.  `weaponDice`,
-||| `weaponSides` and `weaponBonus` are the derived attack profile so that
-||| `Combat.playerAttack` does not need the whole item list.
+||| `weaponSides`, `weaponBonus` (damage) and `weaponHitBonus` (accuracy)
+||| are the derived attack profile so that `Combat.playerAttack` does not
+||| need the whole item list.
 public export
 record Player where
   constructor MkPlayer
@@ -1130,7 +1133,7 @@ record Player where
   inventory : List ItemId
   wielded, worn : Maybe ItemId
   leftRing, rightRing : Maybe ItemId
-  weaponDice, weaponSides, weaponBonus : Int32
+  weaponDice, weaponSides, weaponBonus, weaponHitBonus : Int32
   ringArmor, ringDamage, ringAccuracy, ringStrength : Int32
   statuses : List Status
 
@@ -1162,7 +1165,7 @@ public export
 initialPlayer : Coord -> Player
 initialPlayer c =
   MkPlayer c 12 12 16 16 10 1 0 0 startingHunger [] Nothing Nothing
-           Nothing Nothing 1 4 0 0 0 0 0 []
+           Nothing Nothing 1 4 0 0 0 0 0 0 []
 
 public export
 data TrapKind

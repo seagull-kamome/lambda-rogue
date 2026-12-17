@@ -60,7 +60,7 @@ idris2-rc2 --codegen rc2 --build lambda-rogue.ipkg
 ./verify.sh
 ```
 
-This runs a clean build, the full test suite (1394 checks), and a PTY smoke test
+This runs a clean build, the full test suite (1403 checks), and a PTY smoke test
 that starts, draws and quits the executable. Test data is isolated under
 `build/verify-data`; real saves, scores and settings are not touched.
 
@@ -173,7 +173,6 @@ Data lives in `$XDG_DATA_HOME/lambda-rogue`, or
 Differences from Rogue 5.4.4 are collected in chapter 17 of
 [`doc/rogue-reference.md`](doc/rogue-reference.md). The main ones are:
 
-- Weapon accuracy and damage bonuses are represented by a single `enchant`.
 - Monsters appear with equal probability within a depth band rather than by
   the original table lookup. Monster groups and ranged bow attacks are not
   implemented.

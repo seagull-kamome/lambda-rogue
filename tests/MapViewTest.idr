@@ -125,16 +125,16 @@ run = do
        Just c => c.glyph == '.' && not (hasAttr Dim c.style)
        Nothing => False)
 
-  let amulet = MkItem 9 Amulet (OnFloor 1 (MkCoord 8 5)) 1 0 False 0 False
+  let amulet = MkItem 9 Amulet (OnFloor 1 (MkCoord 8 5)) 1 0 False 0 False 0
       gAmulet = { items := [amulet] } g0
   check "the amulet is drawn as a quote"
     (case cellFor gAmulet (MkCoord 8 5) Floor of
        Just c => c.glyph == '"'
        Nothing => False)
 
-  let scrollItem = MkItem 10 (Scroll ScrollMagicMapping) (OnFloor 1 (MkCoord 8 5)) 1 0 False 0 False
-      wandItem = MkItem 11 (Wand WandLightning) (OnFloor 1 (MkCoord 9 5)) 1 0 False 5 False
-      ringItem = MkItem 12 (Ring RingProtection) (OnFloor 1 (MkCoord 10 5)) 1 0 False 0 False
+  let scrollItem = MkItem 10 (Scroll ScrollMagicMapping) (OnFloor 1 (MkCoord 8 5)) 1 0 False 0 False 0
+      wandItem = MkItem 11 (Wand WandLightning) (OnFloor 1 (MkCoord 9 5)) 1 0 False 5 False 0
+      ringItem = MkItem 12 (Ring RingProtection) (OnFloor 1 (MkCoord 10 5)) 1 0 False 0 False 0
       gKinds = { items := [scrollItem, wandItem, ringItem] } g0
   check "a scroll is drawn as a question mark"
     (case cellFor gKinds (MkCoord 8 5) Floor of
@@ -320,7 +320,7 @@ run = do
        Just c => c.glyph == 'P'
        Nothing => False)
 
-  let ring = MkItem 13 (Ring RingSeeInvisible) InPack 1 0 False 0 False
+  let ring = MkItem 13 (Ring RingSeeInvisible) InPack 1 0 False 0 False 0
       pRing : Player
       pRing = { inventory := [13], leftRing := Just 13 } gStalker.player
       gRing : Game

@@ -56,7 +56,7 @@ withStatus k turns g =
 ||| Put a ring on the left hand without spending a turn.
 wearRing : ItemId -> RingKind -> Game -> Game
 wearRing iid k g =
-  let it = MkItem iid (Ring k) InPack 1 0 False 0 False
+  let it = MkItem iid (Ring k) InPack 1 0 False 0 False 0
       p : Player
       p = { leftRing := Just iid
           , inventory := iid :: g.player.inventory } g.player

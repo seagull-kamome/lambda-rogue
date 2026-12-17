@@ -33,7 +33,7 @@ hasMessageContaining text out = any (\m => contains text m.text) out.messages
 
 scroll : ItemId -> ScrollKind -> Item
 scroll iid k =
-  MkItem iid (Scroll k) (OnFloor 1 (MkCoord 4 5)) 1 0 False 0 False
+  MkItem iid (Scroll k) (OnFloor 1 (MkCoord 4 5)) 1 0 False 0 False 0
 
 withScroll : Item -> Game -> Game
 withScroll it g =

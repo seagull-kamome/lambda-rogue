@@ -106,7 +106,7 @@ run = do
     (any (\l => contains "Terminal too small" l) small)
 
   let invItem : Item
-      invItem = MkItem 1 (Food FoodRation) InPack 1 0 False 0 False
+      invItem = MkItem 1 (Food FoodRation) InPack 1 0 False 0 False 0
       pInv : Player
       pInv = { inventory := [1] } sampleGame.player
       gInv : Game
@@ -126,7 +126,7 @@ run = do
   let ids : List ItemId
       ids = map (\n : Nat => cast n) [1 .. 23]
       manyItems : List Item
-      manyItems = map (\i => MkItem i (Food FoodRation) InPack 1 0 False 0 False) ids
+      manyItems = map (\i => MkItem i (Food FoodRation) InPack 1 0 False 0 False 0) ids
       pMany : Player
       pMany = { inventory := ids } sampleGame.player
       gMany : Game
@@ -138,8 +138,8 @@ run = do
     (any (\l => contains "a   some food" l) manyLines
      && any (\l => contains "w   some food" l) manyLines)
 
-  let ringItem = MkItem 20 (Ring RingProtection) InPack 1 2 False 0 False
-      wandItem = MkItem 21 (Wand WandLight) InPack 1 0 False 5 False
+  let ringItem = MkItem 20 (Ring RingProtection) InPack 1 2 False 0 False 0
+      wandItem = MkItem 21 (Wand WandLight) InPack 1 0 False 5 False 0
       pRing : Player
       pRing = { inventory := [20, 21], leftRing := Just 20 }
                 sampleGame.player

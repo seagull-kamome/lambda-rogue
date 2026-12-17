@@ -25,7 +25,7 @@ check name ok =
        exitFailure
 
 wand : ItemId -> WandKind -> Int32 -> Item
-wand iid k charges = MkItem iid (Wand k) InPack 1 0 False charges False
+wand iid k charges = MkItem iid (Wand k) InPack 1 0 False charges False 0
 
 addToPack : List Item -> Game -> Game
 addToPack items g =

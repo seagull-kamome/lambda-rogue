@@ -56,7 +56,7 @@ idris2-rc2 --codegen rc2 --build lambda-rogue.ipkg
 ./verify.sh
 ```
 
-クリーンビルド、全テスト（1394 チェック）、PTY 上での起動・描画・終了を
+クリーンビルド、全テスト（1403 チェック）、PTY 上での起動・描画・終了を
 順に実行します。テストデータは `build/verify-data` に隔離され、
 実際のセーブ・戦績・設定には触れません。
 
@@ -162,7 +162,6 @@ idris2-rc2 --codegen rc2 --build lambda-rogue.ipkg
 Rogue 5.4.4 との差分は [`doc/rogue-reference.md`](doc/rogue-reference.md)
 17 章にまとめています。主なものは次の通りです。
 
-- 武器の命中・ダメージ強化値は単一の `enchant` で表します。
 - モンスターの出現は深度帯からの等確率で、原本の表引きとは異なります。
   群れと弓の遠距離攻撃は未実装です。
 - 部屋・モンスター・アイテム・金塊の密度は暫定値で、水・溶岩の地形処理は

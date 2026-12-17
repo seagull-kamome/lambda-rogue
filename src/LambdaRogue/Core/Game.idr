@@ -294,11 +294,13 @@ dropCarriedBy mid pos g =
                           _ => i)
                 g.items } g
 
-weaponStats : Item -> (Int32, Int32, Int32)
+||| The derived weapon profile: damage dice, damage bonus (`enchant`) and
+||| hit bonus (`hitBonus`).  Unarmed uses 1d4 with no bonus.
+weaponStats : Item -> (Int32, Int32, Int32, Int32)
 weaponStats it =
   case it.kind of
-    Weapon w => let (d, s) = weaponDamage w in (d, s, it.enchant)
-    _ => let (d, s) = unarmedDamage in (d, s, 0)
+    Weapon w => let (d, s) = weaponDamage w in (d, s, it.hitBonus, it.enchant)
+    _ => let (d, s) = unarmedDamage in (d, s, 0, 0)
 
 recomputeWeapon : Game -> Game
 recomputeWeapon g =
@@ -306,14 +308,16 @@ recomputeWeapon g =
     Nothing =>
       let (d, s) = unarmedDamage
           p : Player
-          p = { weaponDice := d, weaponSides := s, weaponBonus := 0 } g.player
+          p = { weaponDice := d, weaponSides := s,
+                weaponBonus := 0, weaponHitBonus := 0 } g.player
       in { player := p } g
     Just iid =>
       case findPackItem g iid of
         Just it =>
-          let (d, s, b) = weaponStats it
+          let (d, s, hit, dmg) = weaponStats it
               p : Player
-              p = { weaponDice := d, weaponSides := s, weaponBonus := b } g.player
+              p = { weaponDice := d, weaponSides := s,
+                    weaponBonus := dmg, weaponHitBonus := hit } g.player
           in { player := p } g
         Nothing => g
 
@@ -1741,14 +1745,18 @@ applyScroll ScrollEnchantWeapon st =
       case findPackItem st.game iid of
         Nothing => say WarningMsg NotWieldingWeapon st
         Just it =>
-          let g1 : Game
-              g1 = updateItem iid
-                     (\i => { enchant := i.enchant + 1, cursed := False } i)
-                     st.game
+          let (choice, rng') = uniform 2 st.game.rng
+              updated : Item
+              updated = if choice == 0
+                           then { hitBonus := it.hitBonus + 1, cursed := False } it
+                           else { enchant := it.enchant + 1, cursed := False } it
+              g1 : Game
+              g1 = updateItem iid (const updated)
+                     ({ rng := rng' } st.game)
               g2 : Game
               g2 = recomputeWeapon g1
           in say ItemMsg
-               (WeaponGlowsBlue (itemDisplayNameIn g2 it))
+               (WeaponGlowsBlue (itemDisplayNameIn g2 updated))
                ({ game := g2 } st)
 applyScroll ScrollCreateMonster st = createMonsterNear st
 applyScroll ScrollRemoveCurse st =
