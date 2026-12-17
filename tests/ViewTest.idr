@@ -173,6 +173,24 @@ run = do
     (any (\l => contains "Rings: ring of protection +2 / none" l)
          wideRingLines)
 
+  let phantom = MkMonster 1 Phantom (MkCoord 36 5) 100 100 Asleep []
+      cancelledPhantom = MkMonster 2 Phantom (MkCoord 36 5) 100 100 Asleep
+                           [MkStatus Cancelled 1]
+      withMonsters : List Monster -> Model
+      withMonsters ms =
+        { width := 120, height := 40 }
+          (initModel c120
+            (updateCurrentLevel (\lvl => { monsters := ms } lvl)
+                                sampleGame))
+  phantomLines <- renderLines 120 40 (withMonsters [phantom])
+  cancelledPhantomLines <- renderLines 120 40
+                             (withMonsters [cancelledPhantom])
+  check "a cancelled invisible monster appears in the sidebar"
+    (any (\l => contains "Monsters: none" l) phantomLines
+     && not (any (\l => contains "phantom" l) phantomLines)
+     && any (\l => contains "Monsters: 1  phantom" l)
+             cancelledPhantomLines)
+
   let mPrompt : Model
       mPrompt = { pendingDir := Just (ZapDir 1) } (initModel c80 sampleGame)
   promptLines <- renderLines 80 24 mPrompt
