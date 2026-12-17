@@ -174,16 +174,28 @@ Differences from Rogue 5.4.4 are collected in chapter 17 of
 [`doc/rogue-reference.md`](doc/rogue-reference.md). The main ones are:
 
 - Monsters appear with equal probability within a depth band rather than by
-  the original table lookup. Monster groups and ranged bow attacks are not
-  implemented.
-- Room, monster, item and gold densities are provisional, and water and lava
-  terrain are not modelled.
-- Some scroll targets and secondary wand effects are simplified.
-- The generated appearance lists may not match the original's exact lists, and
-  a Xeroc's choice of disguise is deterministic rather than rolled.
-- Secret doors use the original per-door probability and are rolled in the
-  order the corridors were dug (`doorOrder`). Because the room layout itself
-  is simplified, which doors become secret can still differ from the original.
+  the original lookup; monster groups are not generated.
+- Every level has all 9 rooms, with no reduced-room or maze levels. Room,
+  monster, item and gold densities are provisional.
+- Unidentified appearance lists may not match the original's exact lists, and
+  a Xeroc's disguise is chosen deterministically from its monster ID.
+- Secret doors use the original per-door probability and are rolled in
+  corridor-dig order (`doorOrder`). Because the room layout itself is
+  simplified, which doors become secret can still differ from the original.
+- Identify scrolls choose one unidentified item kind from the pack instead of
+  offering the original target-selection UI. Continuous run/rest commands are
+  not implemented; actions happen one turn at a time.
+- Water and lava terrain is not modelled. Levitation blocks traps, item
+  pickup and stairs as documented.
+- Lightning, fire and cold wands have no secondary effects beyond damage and
+  saves (fire breath reflection is implemented). Thrown potions deal only
+  `1d2` general damage without their kind-specific effects.
+- Bows and arrows cannot be fired, and two-handed restrictions and weapon
+  speed differences are absent. Weapon dice, values and weights match the
+  reference table.
+- Detection effects show temporary one-action map marks, polymorph prints a
+  change message, and scoring follows the documented formulas (top 10 entries,
+  integer gold loss on death, and winner sale values).
 
 M5 slice 1 aligned search, the searching ring, the healing / extra healing
 dice and maximum-HP increase, and magic missile's 1d4 with 5.4.4. M5 slice 2
@@ -211,12 +223,15 @@ limited the scroll of hold monster to monsters within two paces and made
 attacking a held monster break the hold. M5 slice 16 added slime mold as the
 one-in-ten fruit in the food slot. M5 slice 17 made healing potions cure
 blindness, confusion and hallucination, and see invisible cure blindness.
-Later M5 slices, through slice 72, are recorded in `doc/design.md`.
+Later M5 slices, through slice 99, are recorded in `doc/design.md`; slice 99
+separated weapon hit and damage bonuses into distinct fields.
 
 ## Next priorities
 
-1. **Remaining fidelity**: monster groups, ranged attacks, and scroll/wand/trap
-   details from chapter 17 of `doc/rogue-reference.md`.
+1. **Remaining fidelity**: room counts and mazes, monster groups, ranged bow
+   attacks, two-handed and weapon-speed rules, run/rest, identify target
+   selection, wand secondary effects and thrown potions from chapter 17 of
+   `doc/rogue-reference.md`.
 2. **Release work**: fuzzing, performance and packaging.
 
 ## Documentation

@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.24（M5 スライス 99 の武器命中・ダメージ補正分離を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.25（M5 スライス 100 の既知差分の文書整理を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-17
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.112, `doc/core-api.md` Draft 1.70
+- 前提: `doc/design.md` Draft 1.113, `doc/core-api.md` Draft 1.71
 
 ## 1. 方針
 
