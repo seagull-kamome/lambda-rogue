@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.32（M5 スライス 107 のホバー感知表示修正を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.33（M5 スライス 108 の開扉メッセージ可視判定修正を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-17
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.120, `doc/core-api.md` Draft 1.78
+- 前提: `doc/design.md` Draft 1.121, `doc/core-api.md` Draft 1.79
 
 ## 1. 方針
 

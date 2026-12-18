@@ -228,6 +228,44 @@ monsterDoorTests = do
   check "a monster door opening is reported"
     (hasMessage "The kestrel opens the door." outMonsterDoor)
 
+  let gOffscreenDoor = setMonster
+                         (MkMonster 1 Hobgoblin (MkCoord 21 5) 4 4 Chasing [])
+                         (setPlayer (MkCoord 47 5)
+                           (setTileAt (MkCoord 22 5) (Door Closed)
+                             (withoutMonsters g0)))
+      outOffscreenDoor = step Wait gOffscreenDoor
+  check "an off-screen door opening is not reported"
+    (tileAt (currentLevel outOffscreenDoor.game).tiles (MkCoord 22 5)
+       == Just (Door Open)
+     && maybe False (\m => m.pos == MkCoord 22 5)
+                  (monsterOf outOffscreenDoor.game)
+     && not (hasMessageContaining "opens the door" outOffscreenDoor))
+
+  let blindPlayer : Player
+      blindPlayer = { statuses := MkStatus Blinded 5 :: gMonsterDoor.player.statuses }
+                      gMonsterDoor.player
+      gBlindDoor : Game
+      gBlindDoor = { player := blindPlayer } gMonsterDoor
+      outBlindDoor = step Wait gBlindDoor
+  check "a blinded player is not told of a door opening"
+    (tileAt (currentLevel outBlindDoor.game).tiles (MkCoord 22 5)
+       == Just (Door Open)
+     && not (hasMessageContaining "opens the door" outBlindDoor))
+
+  let gPhantomDoor = { rng := fromSeed 0 }
+                       (setMonster
+                         (MkMonster 2 Phantom (MkCoord 21 5) 10 10 Chasing [])
+                         (setPlayer (MkCoord 24 5)
+                           (setTileAt (MkCoord 22 5) (Door Closed)
+                             (withoutMonsters g0))))
+      outPhantomDoor = step Wait gPhantomDoor
+  check "an unseen invisible monster opens the door silently"
+    (tileAt (currentLevel outPhantomDoor.game).tiles (MkCoord 22 5)
+       == Just (Door Open)
+     && maybe False (\m => m.pos == MkCoord 22 5)
+                  (monsterOf outPhantomDoor.game)
+     && not (hasMessageContaining "opens the door" outPhantomDoor))
+
   let gCorridor = runCommands [Move E, Move E, Move E, Move E, Move E, Move E,
                        Move E, Move E, Move E, Move E, Move E, Move E,
                        Move E, Move E, Move E, Move E, Move E] g0

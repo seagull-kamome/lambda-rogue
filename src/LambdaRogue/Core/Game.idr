@@ -2675,6 +2675,16 @@ monsterStrike m st =
 neighborCells : Coord -> List Coord
 neighborCells c = map (\d => add c (delta d)) directions
 
+||| True when the player can see `c` in `lvl` from where they stand: not
+||| blind, within sight radius, and with an unobstructed line.
+playerSeesCell : Game -> Level -> Coord -> Bool
+playerSeesCell g lvl c =
+  not (hasStatus Blinded g.player)
+  && chebyshev c g.player.pos <= sightRadius
+  && canSee lvl.tiles c g.player.pos
+
+||| Move a monster one step.  Opening a closed door is reported only when
+||| the player can see the opened doorway and the monster standing in it.
 moveMonsterTo : Monster -> Coord -> Step -> Step
 moveMonsterTo m target st =
   let lvl0 = currentLevel st.game
@@ -2685,12 +2695,17 @@ moveMonsterTo m target st =
       lvl1 = if opened
                 then { tiles := setTile target (Door Open) lvl0.tiles } lvl0
                 else lvl0
+      moved : Monster
+      moved = { pos := target } m
+      noticed : Bool
+      noticed = playerSeesCell st.game lvl1 target
+                && not (monsterConcealed st.game moved)
       lvl' : Level
       lvl' = updateMonster m.id (\mm => { pos := target } mm) lvl1
       g' : Game
       g' = updateCurrentLevel (const lvl') st.game
       st1 : Step
-      st1 = if opened
+      st1 = if opened && noticed
                then say SystemMsg
                       (MonsterOpensDoor m.kind)
                       ({ game := g' } st)
