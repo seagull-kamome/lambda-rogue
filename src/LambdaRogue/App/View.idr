@@ -155,10 +155,13 @@ header m =
       ++ "   " ++ t m LabelTheme ++ " " ++ show m.theme
       ++ "   " ++ t m LabelSeed ++ " " ++ seedHex m.game.seed
 
+||| The first floor item the player can currently see.  Items outside the
+||| field of view must not leak into the sidebar, just as the map and hover
+||| line only name visible items.
 floorItem : Game -> Maybe Item
 floorItem g =
   find (\i => case i.location of
-                OnFloor d _ => d == g.depth
+                OnFloor d p => d == g.depth && getBit p.x p.y g.visible
                 InPack => False
                 CarriedBy _ => False)
        g.items

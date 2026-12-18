@@ -191,6 +191,27 @@ run = do
      && any (\l => contains "Monsters: 1  phantom" l)
              cancelledPhantomLines)
 
+  let hiddenItem = MkItem 30 (Weapon Dagger) (OnFloor 1 (MkCoord 47 8))
+                           1 0 False 0 False 0
+      visibleItem = MkItem 31 (Food FoodRation) (OnFloor 1 (MkCoord 7 5))
+                            1 0 False 0 False 0
+      hiddenOnlyModel : Model
+      hiddenOnlyModel = { width := 120, height := 40 }
+                          (initModel c120
+                            ({ items := [hiddenItem] } sampleGame))
+      visibleFloorModel : Model
+      visibleFloorModel = { width := 120, height := 40 }
+                            (initModel c120
+                              ({ items := [hiddenItem, visibleItem] }
+                                 sampleGame))
+  hiddenItemLines <- renderLines 120 40 hiddenOnlyModel
+  visibleItemLines <- renderLines 120 40 visibleFloorModel
+  check "the sidebar lists only a visible floor item"
+    (any (\l => contains "Item: none" l) hiddenItemLines
+     && not (any (\l => contains "dagger" l) hiddenItemLines)
+     && any (\l => contains "Item: some food (7, 5)" l) visibleItemLines
+     && not (any (\l => contains "dagger" l) visibleItemLines))
+
   let mPrompt : Model
       mPrompt = { pendingDir := Just (ZapDir 1) } (initModel c80 sampleGame)
   promptLines <- renderLines 80 24 mPrompt
