@@ -193,19 +193,23 @@ joinFeatures : List String -> String
 joinFeatures [] = ""
 joinFeatures (x :: xs) = x ++ concatMap (\s => " / " ++ s) xs
 
-||| What the player knows about a cell, or `Nothing` for unexplored cells.
-||| Visible monsters, items and revealed traps are named; remembered cells
-||| name their terrain and any revealed trap, but never unseen monsters or
-||| items.  Invisible monsters are not leaked.
+||| What the player knows about an explored cell, or `Nothing` for
+||| unexplored cells.  Visible monsters, items and revealed traps are
+||| named, as are monsters or items shown by the detection effects and
+||| revealed traps remembered outside the field of view.  Remembered
+||| cells name their terrain and any known entity, but never unseen
+||| monsters, undetected items or unrevealed traps.  Invisible monsters
+||| remain hidden unless seen.
 public export
 describeCell : Game -> Coord -> Maybe String
 describeCell g c =
   let lvl = currentLevel g
       visible = getBit c.x c.y g.visible
+      shownMonster = visible || hasStatus DetectMonsters g.player
       playerPart = if g.player.pos == c then ["you"] else []
       monsterPart =
         case monsterAt lvl c of
-          Just m => if visible && not (monsterHidden g m)
+          Just m => if shownMonster && not (monsterHidden g m)
                        then [if isMimicking m
                                 then mimicDisplayName g m
                                 else monsterName m.kind]
@@ -213,7 +217,11 @@ describeCell g c =
           Nothing => []
       itemPart =
         case itemAt g c of
-          Just i => if visible then [itemDisplayNameIn g i] else []
+          Just i => if visible
+                       || (hasStatus DetectMagic g.player
+                           && isMagicalItem i)
+                       || (hasStatus DetectFood g.player && isFood i.kind)
+                       then [itemDisplayNameIn g i] else []
           Nothing => []
       trapPart =
         case trapAt lvl c of

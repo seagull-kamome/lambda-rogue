@@ -6,6 +6,7 @@ import Data.Maybe
 import LambdaRogue.Core.Bitset
 import LambdaRogue.Core.Dungeon
 import LambdaRogue.Core.Fov
+import LambdaRogue.Core.Item
 import LambdaRogue.Core.Monster
 import LambdaRogue.Core.Types
 import LambdaRogue.UI.MapView
@@ -180,6 +181,23 @@ run = do
     (case cellFor gDetect monsterPos Floor of
        Just c => c.glyph == 'K' && c.style == detectedMonsterStyle
        Nothing => False)
+  check "hovering a remembered monster names it only when detected"
+    (case (describeCell gRemembered monsterPos,
+           describeCell gDetect monsterPos) of
+       (Just plain, Just detected) =>
+         not (contains "kestrel" plain) && contains "kestrel" detected
+       _ => False)
+  let rememberedPhantom = MkMonster 9 Phantom monsterPos 10 10 Chasing []
+      lvlRememberedPhantom : Level
+      lvlRememberedPhantom =
+        { monsters := [rememberedPhantom] } (currentLevel gDetect)
+      gDetectedPhantom : Game
+      gDetectedPhantom = updateCurrentLevel (const lvlRememberedPhantom) gDetect
+  check "detected hover still hides a concealed invisible monster"
+    (case (cellFor gDetectedPhantom monsterPos Floor,
+           describeCell gDetectedPhantom monsterPos) of
+       (Just c, Just text) => c.glyph == '.' && not (contains "phantom" text)
+       _ => False)
 
   let unexploredPos = MkCoord 78 20
       deepMonster = MkMonster 7 Kestrel unexploredPos 4 4 Awake []
@@ -239,7 +257,6 @@ run = do
     (case cellFor gMagic (MkCoord 7 5) Floor of
        Just c => c.glyph == '!' && c.style == detectedItemStyle
        Nothing => False)
-
   let ordinary = newItem 21 (Weapon Dagger) (OnFloor 1 (MkCoord 7 5))
       gOrdinaryItem : Game
       gOrdinaryItem = { items := [ordinary] } gRoom
@@ -252,6 +269,21 @@ run = do
     (case cellFor gOrdinary (MkCoord 7 5) Floor of
        Just c => c.glyph == '.'
        Nothing => False)
+
+  let magicName = itemDisplayNameIn gMagic magicPotion
+      ordinaryName = itemDisplayNameIn gOrdinary ordinary
+  check "hovering remembered items names only detected ones"
+    (case (describeCell gMagic (MkCoord 7 5),
+           describeCell gOrdinary (MkCoord 7 5),
+           describeCell gFood (MkCoord 7 5),
+           describeCell gRoom (MkCoord 7 5)) of
+       (Just magicText, Just ordinaryText, Just foodText, Just plainText) =>
+         contains magicName magicText
+         && not (contains ordinaryName ordinaryText)
+         && not (contains magicName ordinaryText)
+         && contains "some food" foodText
+         && not (contains "some food" plainText)
+       _ => False)
 
   let deepPotionItem = newItem 30 (Potion PotionHealing)
                                 (OnFloor 1 unexploredPos)
