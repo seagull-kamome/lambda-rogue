@@ -36,6 +36,25 @@ withMonster =
       lvl = { monsters := [m] } (currentLevel sampleGame)
   in updateCurrentLevel (const lvl) sampleGame
 
+farMonsterPos : Coord
+farMonsterPos = MkCoord 60 15
+
+withFarMonster : Game
+withFarMonster =
+  let m : Monster
+      m = MkMonster 99 Rattlesnake farMonsterPos 3 3 Chasing []
+      lvl : Level
+      lvl = { monsters := [m] } (currentLevel sampleGame)
+  in updateCurrentLevel (const lvl) sampleGame
+
+withHiddenPhantom : Game
+withHiddenPhantom =
+  let m : Monster
+      m = MkMonster 99 Phantom (MkCoord 10 5) 3 3 Chasing []
+      lvl : Level
+      lvl = { monsters := [m] } (currentLevel sampleGame)
+  in updateCurrentLevel (const lvl) sampleGame
+
 public export
 run : IO ()
 run = do
@@ -74,6 +93,36 @@ run = do
   check "a trap marks its cell"
     (case trapEffects of
        [e] => e.kind == TrapMark && e.pos == MkCoord 6 5
+       _ => False)
+
+  check "an unseen monster leaves no movement or combat effects"
+    (null (effectsFor withFarMonster withFarMonster
+             [MonsterMoved 99 (MkCoord 61 15)])
+     && null (effectsFor withFarMonster withFarMonster
+                [PlayerAttacked 99 5])
+     && null (effectsFor withFarMonster withFarMonster [MonsterDied 99]))
+  check "a concealed invisible monster leaves no effects"
+    (null (effectsFor withHiddenPhantom withHiddenPhantom
+             [MonsterMoved 99 (MkCoord 11 5)])
+     && null (effectsFor withHiddenPhantom withHiddenPhantom
+                [MonsterDied 99]))
+  let pSees : Player
+      pSees = { statuses := [MkStatus SeeInvisible 10] }
+                withHiddenPhantom.player
+      gSees : Game
+      gSees = { player := pSees } withHiddenPhantom
+      pDetects : Player
+      pDetects = { statuses := [MkStatus DetectMonsters 10] }
+                   withFarMonster.player
+      gDetects : Game
+      gDetects = { player := pDetects } withFarMonster
+  check "seen concealed or detected monsters keep their effects"
+    (case (effectsFor gSees gSees [MonsterDied 99]
+           , effectsFor gDetects gDetects [MonsterMoved 99 (MkCoord 61 15)]) of
+       ([death], [trail]) => death.kind == Death
+                             && death.pos == MkCoord 10 5
+                             && trail.kind == Trail
+                             && trail.pos == farMonsterPos
        _ => False)
 
   let numberCells = effectCells

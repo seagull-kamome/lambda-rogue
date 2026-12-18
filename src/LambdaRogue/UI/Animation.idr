@@ -7,8 +7,10 @@ module LambdaRogue.UI.Animation
 
 import Data.List
 import Data.Maybe
+import LambdaRogue.Core.Bitset
 import LambdaRogue.Core.Game
 import LambdaRogue.Core.Geometry
+import LambdaRogue.Core.Monster
 import LambdaRogue.Core.Types
 import LambdaRogue.UI.Theme
 
@@ -165,6 +167,16 @@ mergeAnimations fresh old = take 24 (fresh ++ old)
 monsterIn : Game -> MonsterId -> Maybe Monster
 monsterIn g i = find (\m => m.id == i) (currentLevel g).monsters
 
+||| Can the player currently perceive this monster on the map?  Movement
+||| and combat effects must not reveal a monster outside the field of view
+||| or a concealed invisible one, while `DetectMonsters` reveals monsters
+||| the same way the map does.
+monsterShown : Game -> Monster -> Bool
+monsterShown g m =
+  not (monsterConcealed g m)
+  && (getBit m.pos.x m.pos.y g.visible
+      || hasStatus DetectMonsters g.player)
+
 itemIn : Game -> ItemId -> Maybe Item
 itemIn g i = find (\it => it.id == i) g.items
 
@@ -179,15 +191,28 @@ effectFor before after e =
   case e of
     PlayerMoved _ => Just (mkEffect Trail before.player.pos)
     MonsterMoved id _ =>
-      map (\m => mkEffect Trail m.pos) (monsterIn before id)
+      case monsterIn before id of
+        Just m => if monsterShown before m
+                     then Just (mkEffect Trail m.pos)
+                     else Nothing
+        Nothing => Nothing
     PlayerAttacked id dmg =>
-      map (\m => mkEffect (if dmg <= 0 then Impact else Damage dmg) m.pos)
-          (monsterIn before id)
+      case monsterIn before id of
+        Just m => if monsterShown before m
+                     then Just (mkEffect
+                                  (if dmg <= 0 then Impact else Damage dmg)
+                                  m.pos)
+                     else Nothing
+        Nothing => Nothing
     MonsterAttacked _ dmg =>
       if dmg <= 0 then Nothing else Just (mkEffect (Damage dmg) before.player.pos)
     MonsterWoke _ => Nothing
     MonsterDied id =>
-      map (\m => mkEffect Death m.pos) (monsterIn before id)
+      case monsterIn before id of
+        Just m => if monsterShown before m
+                     then Just (mkEffect Death m.pos)
+                     else Nothing
+        Nothing => Nothing
     ItemPicked id =>
       map (\c => mkEffect Pickup c) (itemPos =<< itemIn before id)
     ItemUsed _ => Nothing
