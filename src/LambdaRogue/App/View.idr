@@ -9,6 +9,7 @@ import LambdaRogue.App.Keymap
 import LambdaRogue.App.Model
 import LambdaRogue.Core.Bitset
 import LambdaRogue.Core.Combat
+import LambdaRogue.Core.Dungeon
 import LambdaRogue.Core.Game
 import LambdaRogue.Core.Geometry
 import LambdaRogue.Core.Item
@@ -155,6 +156,19 @@ header m =
       ++ "   " ++ t m LabelTheme ++ " " ++ show m.theme
       ++ "   " ++ t m LabelSeed ++ " " ++ seedHex m.game.seed
 
+||| Rooms with at least one explored cell have been discovered by the
+||| player.  Unexplored rooms must not be counted in the sidebar.
+roomCountSeen : Bitset -> List Room -> Nat
+roomCountSeen explored rooms =
+  length (filter (\r => any (\(MkCoord x y) => getBit x y explored)
+                            (roomCells r))
+                 rooms)
+
+||| Only traps the player has found are counted; unrevealed traps must not
+||| leak their number into the sidebar.
+trapCountRevealed : List Trap -> Nat
+trapCountRevealed traps = length (filter (\t => t.revealed) traps)
+
 ||| The first floor item the player can currently see.  Items outside the
 ||| field of view must not leak into the sidebar, just as the map and hover
 ||| line only name visible items.
@@ -224,6 +238,8 @@ sidebarLines m =
   let g = m.game
       p = g.player
       lvl = currentLevel g
+      seenRooms = roomCountSeen lvl.explored lvl.rooms
+      seenTraps = trapCountRevealed lvl.traps
       body = styled m BodyRole
       dim = styled m DimRole
       title = styled m TitleRole
@@ -256,9 +272,9 @@ sidebarLines m =
      , line body (t m LabelVisible ++ " " ++ show (count g.visible)
                   ++ "   " ++ t m LabelExplored ++ " "
                   ++ show (count lvl.explored))
-     , line body (t m LabelRooms ++ " " ++ show (length lvl.rooms)
+     , line body (t m LabelRooms ++ " " ++ show seenRooms
                   ++ "   " ++ t m LabelTraps ++ " "
-                  ++ show (length lvl.traps))
+                  ++ show seenTraps)
      , line dim "------------"
      , line body (monsterLine m)
      , line body (itemLine m)

@@ -6,6 +6,7 @@ import LambdaRogue.App.Canvas
 import LambdaRogue.App.Keymap
 import LambdaRogue.App.Model
 import LambdaRogue.App.View
+import LambdaRogue.Core.Bitset
 import LambdaRogue.Core.Dungeon
 import LambdaRogue.Core.Game
 import LambdaRogue.Core.Message
@@ -235,6 +236,31 @@ run = do
     (any (\l => contains "Monsters: none" l) farMonsterLines
      && not (any (\l => contains "kestrel" l) farMonsterLines)
      && any (\l => contains "Monsters: 1  kestrel" l) detectedLines)
+
+  let hiddenTrap = MkTrap (MkCoord 36 5) ArrowTrap False
+      revealedTrap = MkTrap (MkCoord 38 5) Sleep True
+      markExplored : List Coord -> Bitset -> Bitset
+      markExplored cs bs0 = foldl (\bs, c => setBit c.x c.y bs) bs0 cs
+      withTraps : List Trap -> List Coord -> Model
+      withTraps ts explored =
+        { width := 120, height := 40 }
+          (initModel c120
+            (updateCurrentLevel
+              (\lvl => { traps := ts
+                        , explored := markExplored explored lvl.explored } lvl)
+              sampleGame))
+  hiddenTrapLines <- renderLines 120 40 (withTraps [hiddenTrap] [])
+  revealedTrapLines <- renderLines 120 40
+                         (withTraps [hiddenTrap, revealedTrap] [])
+  exploredTrapLines <- renderLines 120 40
+                         (withTraps [hiddenTrap, revealedTrap]
+                                    [MkCoord 36 5])
+  check "the sidebar counts only discovered rooms and revealed traps"
+    (any (\l => contains "Rooms 1   Traps 0" l) hiddenTrapLines
+     && not (any (\l => contains "Rooms 2" l) hiddenTrapLines)
+     && any (\l => contains "Rooms 1   Traps 1" l) revealedTrapLines)
+  check "an explored room is counted in the sidebar"
+    (any (\l => contains "Rooms 2   Traps 1" l) exploredTrapLines)
 
   let mPrompt : Model
       mPrompt = { pendingDir := Just (ZapDir 1) } (initModel c80 sampleGame)
