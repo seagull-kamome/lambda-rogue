@@ -195,7 +195,8 @@ joinFeatures (x :: xs) = x ++ concatMap (\s => " / " ++ s) xs
 
 ||| What the player knows about a cell, or `Nothing` for unexplored cells.
 ||| Visible monsters, items and revealed traps are named; remembered cells
-||| only name the terrain.  Invisible monsters are not leaked.
+||| name their terrain and any revealed trap, but never unseen monsters or
+||| items.  Invisible monsters are not leaked.
 public export
 describeCell : Game -> Coord -> Maybe String
 describeCell g c =
@@ -216,7 +217,7 @@ describeCell g c =
           Nothing => []
       trapPart =
         case trapAt lvl c of
-          Just trap => if visible && trap.revealed then ["trap"] else []
+          Just trap => if trap.revealed then ["trap"] else []
           Nothing => []
       features = playerPart ++ monsterPart ++ itemPart ++ trapPart
       suffix = if null features
@@ -235,10 +236,10 @@ highlightCell c (Just hovered) cell =
   if c == hovered then { style := withAttr Inverse cell.style } cell else cell
 
 ||| The cell to draw at `(x, y)`, or `Nothing` when the cell is still
-||| unknown.  Monsters, items and revealed traps are shown while they are
-||| visible; remembered terrain is dimmed.  Detection potions can add
-||| monsters (on explored and unexplored cells) and items (on explored
-||| cells) while their status lasts.
+||| unknown.  Monsters and items are shown while visible; revealed traps
+||| stay on explored cells; remembered terrain is dimmed.  Detection
+||| potions can add monsters (on explored and unexplored cells) and items
+||| (on explored cells) while their status lasts.
 public export
 cellForWith : Theme -> Maybe Coord -> Game -> Coord -> Tile -> Maybe Cell
 cellForWith theme hovered g c t =
@@ -272,27 +273,36 @@ cellForWith theme hovered g c t =
                                        else Just (cellOfIn theme t)
                                   Nothing => Just (cellOfIn theme t)
                    else if getBit c.x c.y lvl.explored
-                           then case monsterAt lvl c of
-                                  Just m =>
-                                    if hasStatus DetectMagic g.player
-                                       && carriesMagic m.id
-                                       then Just (MkCell '$'
-                                            (detectedItemStyleIn theme))
-                                       else if hasStatus DetectMonsters g.player
-                                               && not (monsterHidden g m)
-                                               then Just (monsterCellIn theme True m)
-                                               else Just (dimCellIn theme t)
-                                  Nothing =>
-                                    case itemAt g c of
-                                      Just i =>
-                                        if (hasStatus DetectMagic g.player
-                                            && isMagicalItem i)
-                                           || (hasStatus DetectFood g.player
-                                               && isFood i.kind)
-                                           then Just (MkCell (itemGlyph i.kind)
-                                                             (detectedItemStyleIn theme))
-                                           else Just (dimCellIn theme t)
-                                      Nothing => Just (dimCellIn theme t)
+                           then let remembered : Cell
+                                    remembered =
+                                      case trapAt lvl c of
+                                        Just trap =>
+                                          if trap.revealed
+                                             then MkCell trapGlyph
+                                                         (styleFor theme DimCellRole)
+                                             else dimCellIn theme t
+                                        Nothing => dimCellIn theme t
+                                in case monsterAt lvl c of
+                                     Just m =>
+                                       if hasStatus DetectMagic g.player
+                                          && carriesMagic m.id
+                                          then Just (MkCell '$'
+                                               (detectedItemStyleIn theme))
+                                          else if hasStatus DetectMonsters g.player
+                                                  && not (monsterHidden g m)
+                                                  then Just (monsterCellIn theme True m)
+                                                  else Just remembered
+                                     Nothing =>
+                                       case itemAt g c of
+                                         Just i =>
+                                           if (hasStatus DetectMagic g.player
+                                               && isMagicalItem i)
+                                              || (hasStatus DetectFood g.player
+                                                  && isFood i.kind)
+                                              then Just (MkCell (itemGlyph i.kind)
+                                                                (detectedItemStyleIn theme))
+                                              else Just remembered
+                                         Nothing => Just remembered
                            else case monsterAt lvl c of
                                   Just m =>
                                     if hasStatus DetectMagic g.player

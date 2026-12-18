@@ -120,6 +120,23 @@ run = do
     (case cellFor gRoom (MkCoord 5 5) Floor of
        Just c => c.glyph == '.' && hasAttr Dim c.style
        Nothing => False)
+  let rememberedTrap = MkTrap (MkCoord 8 5) ArrowTrap True
+      hiddenTrap = MkTrap (MkCoord 9 5) Sleep False
+      lvlTrap : Level
+      lvlTrap = { traps := [rememberedTrap, hiddenTrap] } (currentLevel gRoom)
+      gTrap : Game
+      gTrap = updateCurrentLevel (const lvlTrap) gRoom
+  check "a revealed trap stays on the remembered map"
+    (case (cellFor gTrap (MkCoord 8 5) Floor, cellFor gTrap (MkCoord 9 5) Floor) of
+       (Just revealedCell, Just hiddenCell) =>
+         revealedCell.glyph == '^' && hasAttr Dim revealedCell.style
+         && hiddenCell.glyph == '.' && hasAttr Dim hiddenCell.style
+       _ => False)
+  check "hovering a remembered trap names only revealed traps"
+    (case (describeCell gTrap (MkCoord 8 5), describeCell gTrap (MkCoord 9 5)) of
+       (Just revealedText, Just hiddenText) =>
+         contains "trap" revealedText && not (contains "trap" hiddenText)
+       _ => False)
   check "currently visible terrain is not dimmed"
     (case cellFor gRoom (MkCoord 32 5) Floor of
        Just c => c.glyph == '.' && not (hasAttr Dim c.style)

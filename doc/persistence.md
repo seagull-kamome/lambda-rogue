@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.29（M5 スライス 104 のサイドバー表示修正を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.30（M5 スライス 105 の記憶マップ罠表示修正を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-17
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.117, `doc/core-api.md` Draft 1.75
+- 前提: `doc/design.md` Draft 1.118, `doc/core-api.md` Draft 1.76
 
 ## 1. 方針
 
