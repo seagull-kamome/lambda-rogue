@@ -169,13 +169,19 @@ roomCountSeen explored rooms =
 trapCountRevealed : List Trap -> Nat
 trapCountRevealed traps = length (filter (\t => t.revealed) traps)
 
-||| The first floor item the player can currently see.  Items outside the
-||| field of view must not leak into the sidebar, just as the map and hover
-||| line only name visible items.
+||| The first floor item the player currently knows about: one in the
+||| field of view, or one shown by the magic- or food-detection status.
+||| Undetected items and ordinary items under magic detection must not
+||| leak into the sidebar; the map and hover line use the same rule.
 floorItem : Game -> Maybe Item
 floorItem g =
   find (\i => case i.location of
-                OnFloor d p => d == g.depth && getBit p.x p.y g.visible
+                OnFloor d p =>
+                  d == g.depth
+                  && (getBit p.x p.y g.visible
+                      || (hasStatus DetectMagic g.player && isMagicalItem i)
+                      || (hasStatus DetectFood g.player
+                          && isFoodKind (Just i.kind)))
                 InPack => False
                 CarriedBy _ => False)
        g.items

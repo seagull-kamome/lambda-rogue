@@ -41,6 +41,7 @@ import SubsTest
 import ThemeTest
 import TrapMessageTest
 import ViewTest
+import ViewItemTest
 
 %default covering
 
@@ -78,6 +79,7 @@ main = do
   PersistTest.run
   SubsTest.run
   ViewTest.run
+  ViewItemTest.run
   ThemeTest.run
   TrapMessageTest.run
   StartupTest.run
