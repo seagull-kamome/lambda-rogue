@@ -166,13 +166,19 @@ floorItem g =
                 CarriedBy _ => False)
        g.items
 
+||| The first monster the player can see, or every monster revealed by the
+||| monster-detection effect.  Hidden monsters and unexplored cells must not
+||| leak into the sidebar.
 monsterLine : Model -> String
 monsterLine m =
   let g = m.game
-  in
-  let ms = filter (\m => not (isMimicking m)
-                         && not (monsterConcealed g m))
-                  (currentLevel g).monsters
+      shown : Monster -> Bool
+      shown mo =
+        not (isMimicking mo)
+        && not (monsterConcealed g mo)
+        && (getBit mo.pos.x mo.pos.y g.visible
+            || hasStatus DetectMonsters g.player)
+      ms = filter shown (currentLevel g).monsters
   in case ms of
        [] => t m MonstersNone
        (mo :: _) => tf m MonsterSummary

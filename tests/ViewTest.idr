@@ -173,8 +173,8 @@ run = do
     (any (\l => contains "Rings: ring of protection +2 / none" l)
          wideRingLines)
 
-  let phantom = MkMonster 1 Phantom (MkCoord 36 5) 100 100 Asleep []
-      cancelledPhantom = MkMonster 2 Phantom (MkCoord 36 5) 100 100 Asleep
+  let phantom = MkMonster 1 Phantom (MkCoord 10 5) 100 100 Asleep []
+      cancelledPhantom = MkMonster 2 Phantom (MkCoord 10 5) 100 100 Asleep
                            [MkStatus Cancelled 1]
       withMonsters : List Monster -> Model
       withMonsters ms =
@@ -211,6 +211,30 @@ run = do
      && not (any (\l => contains "dagger" l) hiddenItemLines)
      && any (\l => contains "Item: some food (7, 5)" l) visibleItemLines
      && not (any (\l => contains "dagger" l) visibleItemLines))
+
+  let farMonster = MkMonster 40 Kestrel (MkCoord 47 8) 4 4 Asleep []
+      farMonsterModel : Model
+      farMonsterModel = { width := 120, height := 40 }
+                          (initModel c120
+                            (updateCurrentLevel
+                              (\lvl => { monsters := [farMonster] } lvl)
+                              sampleGame))
+      detectedModel : Model
+      detectedModel =
+        { width := 120, height := 40 }
+          (initModel c120
+            (updateCurrentLevel
+              (\lvl => { monsters := [farMonster] } lvl)
+              ({ player := { statuses :=
+                               MkStatus DetectMonsters 20
+                                 :: sampleGame.player.statuses }
+                            sampleGame.player } sampleGame)))
+  farMonsterLines <- renderLines 120 40 farMonsterModel
+  detectedLines <- renderLines 120 40 detectedModel
+  check "the sidebar hides an unseen monster until it is detected"
+    (any (\l => contains "Monsters: none" l) farMonsterLines
+     && not (any (\l => contains "kestrel" l) farMonsterLines)
+     && any (\l => contains "Monsters: 1  kestrel" l) detectedLines)
 
   let mPrompt : Model
       mPrompt = { pendingDir := Just (ZapDir 1) } (initModel c80 sampleGame)
