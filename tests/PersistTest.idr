@@ -78,6 +78,11 @@ replaceGameMessages messages (JObject fields) =
     Nothing => Nothing
 replaceGameMessages _ _ = Nothing
 
+withOnlyRooms : List Room -> Game -> Game
+withOnlyRooms rooms g =
+  { previousRoom := Nothing }
+    (updateCurrentLevel (\l => { rooms := rooms } l) g)
+
 sameScore : Score -> Score -> Bool
 sameScore a b =
   a.seed == b.seed && a.depth == b.depth && a.level == b.level
@@ -829,6 +834,43 @@ run = do
           (\l => { downStairs := Just (MkCoord 10 (-1)) } l) g0
   check "a save with out-of-bounds down stairs is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp oobDownStairs)))
+  let negRoomX : Game
+      negRoomX = withOnlyRooms [MkRoom (-1) 2 4 3 False] g0
+  check "a save with a negative room x is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp negRoomX)))
+  let negRoomY : Game
+      negRoomY = withOnlyRooms [MkRoom 2 (-1) 4 3 False] g0
+  check "a save with a negative room y is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp negRoomY)))
+  let zeroWidthRoom : Game
+      zeroWidthRoom = withOnlyRooms [MkRoom 2 2 0 3 False] g0
+  check "a save with a zero-width room is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp zeroWidthRoom)))
+  let negHeightRoom : Game
+      negHeightRoom = withOnlyRooms [MkRoom 2 2 4 (-1) False] g0
+  check "a save with a negative room height is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp negHeightRoom)))
+  let rightRoom : Game
+      rightRoom = withOnlyRooms [MkRoom 75 2 6 3 False] g0
+  check "a save with a room past the right edge is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp rightRoom)))
+  let bottomRoom : Game
+      bottomRoom = withOnlyRooms [MkRoom 2 20 4 3 False] g0
+  check "a save with a room past the bottom edge is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp bottomRoom)))
+  let hugeRoomX : Game
+      hugeRoomX = withOnlyRooms [MkRoom 2147483647 2 4 3 False] g0
+  check "a save with a huge room x is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp hugeRoomX)))
+  let overlappingRooms : Game
+      overlappingRooms =
+        withOnlyRooms [MkRoom 2 2 10 5 False, MkRoom 8 4 10 5 False] g0
+  check "a save with overlapping rooms is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp overlappingRooms)))
+  let cornerRoom : Game
+      cornerRoom = withOnlyRooms [MkRoom 79 21 1 1 False] g0
+  check "a save with a room touching the far corner is accepted"
+    (isJust (saveFromJSON (saveToJSON Manual stamp cornerRoom)))
   check "a save without a savedAt value is rejected"
     (isNothing (saveFromJSON
       (JObject [ ("schema", JString saveFileSchema)

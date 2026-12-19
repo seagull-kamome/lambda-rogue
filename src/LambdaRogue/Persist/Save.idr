@@ -18,6 +18,7 @@ import Data.String.RC2
 import Data.Vect
 import Language.JSON
 import LambdaRogue.Core.Bitset
+import LambdaRogue.Core.Dungeon
 import LambdaRogue.Core.Geometry
 import LambdaRogue.Core.Item
 import LambdaRogue.Core.Monster
@@ -443,6 +444,19 @@ validPlayer g =
      && validStatuses p.statuses
      && not (any (\s => s.statusKind == Mimicking) p.statuses)
 
+validRoom : Room -> Bool
+validRoom r =
+  r.x >= 0 && r.y >= 0
+  && r.w > 0 && r.h > 0
+  && r.w <= 80 && r.h <= 22
+  && r.x <= 80 - r.w
+  && r.y <= 22 - r.h
+
+roomsDisjoint : List Room -> Bool
+roomsDisjoint [] = True
+roomsDisjoint (r :: rest) =
+  not (any (roomsOverlap r) rest) && roomsDisjoint rest
+
 validLevels : Game -> Bool
 validLevels g =
   let depths = map (\l : Level => l.depth) g.levels
@@ -451,7 +465,9 @@ validLevels g =
      && length (nub depths) == length depths
      && all (\d => d >= 1 && d <= 26) depths
      && found g.depth
-     && all (\l => all (\m => inBounds m.pos && m.maxHp >= 1
+     && all (\l => all validRoom l.rooms
+                && roomsDisjoint l.rooms
+                && all (\m => inBounds m.pos && m.maxHp >= 1
                                && m.hp >= 1 && m.hp <= m.maxHp) l.monsters
                 && all (\t : Trap => inBounds t.pos) l.traps
                 && all (\m => validStatuses m.statuses) l.monsters
