@@ -794,6 +794,14 @@ run = do
         { knownKinds := [Potion PotionHealing, Scroll ScrollFoodDetection] } g0
   check "a save with unique known kinds round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp uniqueKnown)))
+  let duplicateFound : Game
+      duplicateFound = { foundItems := [1, 1] } g0
+  check "a save with duplicate found items is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp duplicateFound)))
+  let uniqueFound : Game
+      uniqueFound = { foundItems := [0, 1] } g0
+  check "a save with unique found items round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp uniqueFound)))
   let oobPlayer : Game
       oobPlayer = { player := ({ pos := MkCoord 80 0 } g0.player) } g0
   check "a save with an out-of-bounds player position is rejected"

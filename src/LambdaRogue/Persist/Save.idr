@@ -506,6 +506,7 @@ validCounters g =
   let itemIds = ids g.items
       monIds = monsterIds g.levels
   in g.nextItemId > maxOf itemIds && g.nextMonsterId > maxOf monIds
+     && length (nub g.foundItems) == length g.foundItems
      && all (\i => i < g.nextItemId) g.foundItems
 
 validGame : Game -> Bool

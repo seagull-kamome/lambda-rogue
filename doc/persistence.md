@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.40（M5 スライス 115 の文書整合を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.41（M5 スライス 116 の foundItems 重複検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-19
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.128, `doc/core-api.md` Draft 1.86
+- 前提: `doc/design.md` Draft 1.129, `doc/core-api.md` Draft 1.87
 
 ## 1. 方針
 
@@ -267,7 +267,8 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
   追跡の中間目標と drain life の対象部屋に使うため、`gameDigest` に含める。
 - `foundItems` もスキーマ v1 の任意フィールドで、省略時は空リスト。
   pack に入ったことのある ID を保持し、scare monster 巻物の再取得判定と
-  `gameDigest` に使う。各 ID は `nextItemId` 未満でなければならない。
+  `gameDigest` に使う。各 ID は `nextItemId` 未満でなければならず、
+  同じ ID を重複させてはならない。
 - `knownKinds` と `appearances` はランごとの知識・外見で、`settings.json`
   とは独立している。
 - `knownKinds` は重複禁止。
@@ -631,6 +632,7 @@ seedHex : Bits64 -> String
 - `knownKinds` に重複がない。
 - `appearances` は全 60 種を過不足なく含み、各種別が対応カテゴリの外見名を
   重複なくすべて使う。
+- `foundItems` に重複がなく、各 ID は `nextItemId` 未満。
 - `nextMonsterId` / `nextItemId` が既存の最大 ID より大きい。
 - 床アイテムの `depth` が `levels` に存在し、モンスター所持の ID が
   実在する。
@@ -648,6 +650,8 @@ seedHex : Bits64 -> String
 - `knownKinds` の重複、`appearances` の欠落・重複種別・未知の外見名・
   カテゴリ内の重複名・外見対象外の種別を拒否し、一意な `knownKinds` の
   セーブを受理することを検証する。
+- `foundItems` の重複を拒否し、一意な `foundItems` のセーブを受理することを
+  検証する。
 
 ### 8.2 リプレイ（実装済み）
 
