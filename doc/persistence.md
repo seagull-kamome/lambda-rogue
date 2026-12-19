@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.37（M5 スライス 112 の戦績数値範囲検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.38（M5 スライス 113 の秘匿モンスター起床判定を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-19
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.125, `doc/core-api.md` Draft 1.83
+- 前提: `doc/design.md` Draft 1.126, `doc/core-api.md` Draft 1.84
 
 ## 1. 方針
 

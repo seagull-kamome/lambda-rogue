@@ -2859,9 +2859,8 @@ soberAct m st =
   else case m.state of
             Asleep =>
               let lvl = currentLevel st.game
-                  seen = not (hasStatus Blinded st.game.player)
-                         && chebyshev m.pos st.game.player.pos <= sightRadius
-                         && canSee lvl.tiles m.pos st.game.player.pos
+                  seen = playerSeesCell st.game lvl m.pos
+                         && not (monsterConcealed st.game m)
               in if seen
                     then let (wake, rng') = wakeRoll m st.game
                              g1 : Game

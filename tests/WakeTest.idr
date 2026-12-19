@@ -176,3 +176,26 @@ run = do
     (farOut.game.rng == fromSeed wakeSeed)
   check "a monster outside sight stays asleep"
     (stateOf 1 farOut == Just Asleep)
+
+  let phantomGame = setMonster
+                      (MkMonster 1 Phantom (MkCoord 8 5) 100 100 Asleep [])
+                      (setPlayer (MkCoord 5 5) (withoutMonsters sampleGame))
+      hiddenPhantom = stepWithSeed wakeSeed phantomGame
+  check "a concealed sleeping phantom consumes no wake roll"
+    (hiddenPhantom.game.rng == fromSeed wakeSeed)
+  check "a concealed sleeping phantom stays asleep"
+    (stateOf 1 hiddenPhantom == Just Asleep)
+
+  let adjacentPhantom = stepWithSeed wakeSeed
+        (setMonster (MkMonster 1 Phantom (MkCoord 6 5) 100 100 Asleep [])
+          (setPlayer (MkCoord 5 5) (withoutMonsters sampleGame)))
+      seenPhantom = stepWithSeed wakeSeed
+        (withStatus SeeInvisible 20 phantomGame)
+      cancelledPhantom = stepWithSeed wakeSeed
+        (setMonster (MkMonster 1 Phantom (MkCoord 8 5) 100 100 Asleep
+                      [MkStatus Cancelled 1])
+          (setPlayer (MkCoord 5 5) (withoutMonsters sampleGame)))
+  check "adjacent, seen-invisible and cancelled phantoms consume the wake roll"
+    (adjacentPhantom.game.rng == rngAfterRoll wakeSeed
+     && seenPhantom.game.rng == rngAfterRoll wakeSeed
+     && cancelledPhantom.game.rng == rngAfterRoll wakeSeed)
