@@ -11,6 +11,7 @@ import ChaseTest
 import WakeTest
 import DiagAttackTest
 import RuntoTest
+import DragonBreathTest
 import CombatTest
 import CoreTest
 import DrainTest
@@ -65,6 +66,7 @@ main = do
   WakeTest.run
   DiagAttackTest.run
   RuntoTest.run
+  DragonBreathTest.run
   M3Test.run
   M4Test.run
   M5Test.run

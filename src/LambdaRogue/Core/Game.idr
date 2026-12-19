@@ -2755,12 +2755,14 @@ randomMove m st =
 
 canRanged : Monster -> Game -> Bool
 canRanged m g =
-  let d = chebyshev m.pos g.player.pos
+  let lvl = currentLevel g
+      d = chebyshev m.pos g.player.pos
       dx = abs (m.pos.x - g.player.pos.x)
       dy = abs (m.pos.y - g.player.pos.y)
       aligned = dx == 0 || dy == 0 || dx == dy
   in d > 1 && d <= 6 && aligned
-     && canSee (currentLevel g).tiles m.pos g.player.pos
+     && playerSeesCell g lvl m.pos
+     && not (monsterConcealed g m)
 
 rangedOrChase : Monster -> Step -> Step
 rangedOrChase m st =

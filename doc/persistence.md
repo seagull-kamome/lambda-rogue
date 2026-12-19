@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.35（M5 スライス 110 の魔法感知所持品ホバー修正を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.36（M5 スライス 111 のドラゴン火炎可視判定を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-19
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.123, `doc/core-api.md` Draft 1.81
+- 前提: `doc/design.md` Draft 1.124, `doc/core-api.md` Draft 1.82
 
 ## 1. 方針
 
