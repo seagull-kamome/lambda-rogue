@@ -343,6 +343,80 @@ run = do
        Just c => c.glyph == '$' && c.style == detectedItemStyle
        Nothing => False)
 
+  let carriedName = itemDisplayNameIn gCarrierDetect carriedPotion
+  check "hovering a detected carrier names it and the carried item"
+    (case (describeCell gCarrier monsterPos,
+           describeCell gCarrierDetect monsterPos) of
+       (Just plain, Just detected) =>
+         not (contains carriedName plain)
+         && contains "orc" detected
+         && contains carriedName detected
+       _ => False)
+
+  let gCarrierRemembered = moveFov (MkCoord 20 8) gCarrier
+      pCarrierRemembered : Player
+      pCarrierRemembered =
+        { statuses := [MkStatus DetectMagic 5] }
+          gCarrierRemembered.player
+      gCarrierRememberedMagic : Game
+      gCarrierRememberedMagic = { player := pCarrierRemembered }
+                                  gCarrierRemembered
+      rememberedCarriedName =
+        itemDisplayNameIn gCarrierRememberedMagic carriedPotion
+  check "hovering a remembered carrier names only the detected item"
+    (case (cellFor gCarrierRememberedMagic monsterPos Floor,
+           describeCell gCarrierRemembered monsterPos,
+           describeCell gCarrierRememberedMagic monsterPos) of
+       (Just cell, Just plain, Just detected) =>
+         cell.glyph == '$' && cell.style == detectedItemStyle
+         && not (contains rememberedCarriedName plain)
+         && not (contains "orc" plain)
+         && contains rememberedCarriedName detected
+         && not (contains "orc" detected)
+       _ => False)
+
+  let carriedDagger = newItem 23 (Weapon Dagger) (CarriedBy 11)
+      gCarrierDagger : Game
+      gCarrierDagger = { items := carriedDagger :: gCarrier0.items }
+                         gCarrier0
+      pCarrierDagger : Player
+      pCarrierDagger = { statuses := [MkStatus DetectMagic 5] }
+                         gCarrierDagger.player
+      gCarrierDaggerDetect : Game
+      gCarrierDaggerDetect = { player := pCarrierDagger } gCarrierDagger
+      daggerName = itemDisplayNameIn gCarrierDaggerDetect carriedDagger
+  check "magic detection hover ignores a nonmagical carried item"
+    (case (cellFor gCarrierDaggerDetect monsterPos Floor,
+           describeCell gCarrierDaggerDetect monsterPos) of
+       (Just cell, Just text) =>
+         cell.glyph == 'O' && not (contains daggerName text)
+       _ => False)
+
+  let carrierPhantom = MkMonster 12 Phantom monsterPos 10 10 Awake []
+      lvlCarrierPhantom : Level
+      lvlCarrierPhantom =
+        { monsters := [carrierPhantom] } (currentLevel gRoom)
+      carriedRing = newItem 24 (Ring RingProtection) (CarriedBy 12)
+      gPhantomCarrier0 : Game
+      gPhantomCarrier0 = updateCurrentLevel (const lvlCarrierPhantom) gRoom
+      gPhantomCarrier : Game
+      gPhantomCarrier =
+        { items := carriedRing :: gPhantomCarrier0.items } gPhantomCarrier0
+      pPhantomCarrier : Player
+      pPhantomCarrier =
+        { statuses := [MkStatus DetectMagic 5] } gPhantomCarrier.player
+      gPhantomCarrierMagic : Game
+      gPhantomCarrierMagic = { player := pPhantomCarrier } gPhantomCarrier
+      phantomRingName = itemDisplayNameIn gPhantomCarrierMagic carriedRing
+  check "hovering a concealed phantom's magic item shows only the item"
+    (case (cellFor gPhantomCarrierMagic monsterPos Floor,
+           describeCell gPhantomCarrierMagic monsterPos) of
+       (Just cell, Just text) =>
+         cell.glyph == '$' && cell.style == detectedItemStyle
+         && contains phantomRingName text
+         && not (contains "phantom" text)
+       _ => False)
+
   let stalker = MkMonster 5 Phantom monsterPos 10 10 Chasing []
       lvlStalker : Level
       lvlStalker = { monsters := [stalker] } (currentLevel gRoom)

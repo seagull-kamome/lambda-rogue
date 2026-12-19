@@ -157,6 +157,12 @@ itemAt g c =
                 CarriedBy _ => False)
        g.items
 
+||| The magic items a monster is carrying.  Magic detection shows a `$`
+||| at the monster's cell for each of these, and the hover line names them.
+carriedMagicItems : Game -> MonsterId -> List Item
+carriedMagicItems g mid =
+  filter (\i => i.location == CarriedBy mid && isMagicalItem i) g.items
+
 trapAt : Level -> Coord -> Maybe Trap
 trapAt lvl c = find (\t => t.pos == c) lvl.traps
 
@@ -196,10 +202,11 @@ joinFeatures (x :: xs) = x ++ concatMap (\s => " / " ++ s) xs
 ||| What the player knows about an explored cell, or `Nothing` for
 ||| unexplored cells.  Visible monsters, items and revealed traps are
 ||| named, as are monsters or items shown by the detection effects and
-||| revealed traps remembered outside the field of view.  Remembered
-||| cells name their terrain and any known entity, but never unseen
-||| monsters, undetected items or unrevealed traps.  Invisible monsters
-||| remain hidden unless seen.
+||| revealed traps remembered outside the field of view.  Magic detection
+||| also names the magic items carried by a monster at that cell.
+||| Remembered cells name their terrain and any known entity, but never
+||| unseen monsters, undetected items or unrevealed traps.  Invisible
+||| monsters remain hidden unless seen.
 public export
 describeCell : Game -> Coord -> Maybe String
 describeCell g c =
@@ -223,11 +230,19 @@ describeCell g c =
                        || (hasStatus DetectFood g.player && isFood i.kind)
                        then [itemDisplayNameIn g i] else []
           Nothing => []
+      carriedItemPart =
+        if hasStatus DetectMagic g.player
+           then case monsterAt lvl c of
+                     Just m => map (itemDisplayNameIn g)
+                                   (carriedMagicItems g m.id)
+                     Nothing => []
+           else []
       trapPart =
         case trapAt lvl c of
           Just trap => if trap.revealed then ["trap"] else []
           Nothing => []
-      features = playerPart ++ monsterPart ++ itemPart ++ trapPart
+      features = playerPart ++ monsterPart ++ itemPart ++ carriedItemPart
+                 ++ trapPart
       suffix = if null features
                   then ""
                   else "  " ++ joinFeatures features
@@ -253,8 +268,7 @@ cellForWith : Theme -> Maybe Coord -> Game -> Coord -> Tile -> Maybe Cell
 cellForWith theme hovered g c t =
   let lvl = currentLevel g
       carriesMagic : MonsterId -> Bool
-      carriesMagic mid =
-        any (\i => i.location == CarriedBy mid && isMagicalItem i) g.items
+      carriesMagic mid = not (null (carriedMagicItems g mid))
       base =
         if g.player.pos == c
            then Just (MkCell '@' (playerStyleIn theme))

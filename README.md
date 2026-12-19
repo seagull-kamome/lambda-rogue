@@ -60,7 +60,7 @@ idris2-rc2 --codegen rc2 --build lambda-rogue.ipkg
 ./verify.sh
 ```
 
-This runs a clean build, the full test suite (1422 checks), and a PTY smoke test
+This runs a clean build, the full test suite (1426 checks), and a PTY smoke test
 that starts, draws and quits the executable. Test data is isolated under
 `build/verify-data`; real saves, scores and settings are not touched.
 
@@ -223,7 +223,7 @@ limited the scroll of hold monster to monsters within two paces and made
 attacking a held monster break the hold. M5 slice 16 added slime mold as the
 one-in-ten fruit in the food slot. M5 slice 17 made healing potions cure
 blindness, confusion and hallucination, and see invisible cure blindness.
-Later M5 slices, through slice 109, are recorded in `doc/design.md`; slice 99
+Later M5 slices, through slice 110, are recorded in `doc/design.md`; slice 99
 separated weapon hit and damage bonuses into distinct fields, slice 101 showed
 cancelled invisible monsters in the sidebar, slice 102 kept off-screen floor
 items out of it, slice 103 limited its monster line to visible or detected
@@ -231,8 +231,10 @@ monsters, slice 104 counted only explored rooms and revealed traps in the
 sidebar, slice 105 kept revealed traps on the remembered map, slice 106
 suppressed animation effects for unseen or concealed monsters, slice 107 made
 hover describe detected monsters and items on remembered cells, slice 108
-kept unseen monsters' door openings out of the message log, and slice 109
-made the sidebar item line show only visible or detected floor items.
+kept unseen monsters' door openings out of the message log, slice 109 made
+the sidebar item line show only visible or detected floor items, and slice 110
+made hover name magic items carried by monsters while magic detection is
+active.
 
 ## Next priorities
 
