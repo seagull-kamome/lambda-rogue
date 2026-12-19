@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.39（M5 スライス 114 の部屋形状検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.40（M5 スライス 115 の文書整合を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-19
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.127, `doc/core-api.md` Draft 1.85
+- 前提: `doc/design.md` Draft 1.128, `doc/core-api.md` Draft 1.86
 
 ## 1. 方針
 

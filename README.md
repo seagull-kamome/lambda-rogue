@@ -223,7 +223,7 @@ limited the scroll of hold monster to monsters within two paces and made
 attacking a held monster break the hold. M5 slice 16 added slime mold as the
 one-in-ten fruit in the food slot. M5 slice 17 made healing potions cure
 blindness, confusion and hallucination, and see invisible cure blindness.
-Later M5 slices, through slice 114, are recorded in `doc/design.md`; slice 99
+Later M5 slices, through slice 115, are recorded in `doc/design.md`; slice 99
 separated weapon hit and damage bonuses into distinct fields, slice 101 showed
 cancelled invisible monsters in the sidebar, slice 102 kept off-screen floor
 items out of it, slice 103 limited its monster line to visible or detected
@@ -237,8 +237,9 @@ made hover name magic items carried by monsters while magic detection is
 active, slice 111 suppressed dragon fire breath when the player cannot see
 the dragon, slice 112 rejected out-of-range numeric fields in saved
 scores, slice 113 kept concealed sleeping monsters from consuming the
-wake roll, and slice 114 rejected saved rooms with invalid geometry, size or
-overlapping bounds.
+wake roll, slice 114 rejected saved rooms with invalid geometry, size or
+overlapping bounds, and slice 115 aligned the magic-detection documentation
+with the separate weapon hit and damage bonuses.
 
 ## Next priorities
 
