@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.36（M5 スライス 111 のドラゴン火炎可視判定を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.37（M5 スライス 112 の戦績数値範囲検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-19
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.124, `doc/core-api.md` Draft 1.82
+- 前提: `doc/design.md` Draft 1.125, `doc/core-api.md` Draft 1.83
 
 ## 1. 方針
 
@@ -575,7 +575,8 @@ seedHex : Bits64 -> String
 
 - `schema` は `lambda-rogue.score.v1`。一致しない行は読み飛ばす。
 - `seed` は 16 文字の小文字 hex。
-- `depth`, `level`, `exp`, `gold`, `turns` は整数。
+- `depth`, `level`, `exp`, `gold`, `turns` は整数。`depth` は 1..26、
+  `level` は 1..21、`exp`・`gold`・`turns` は 0 以上でなければならない。
 - `result` は `gameOverToJSON` と同じ形。
   - 勝利: `{"result":"won"}`
   - 死亡: `{"result":"dead","cause":...}`。`cause` は
@@ -659,10 +660,12 @@ seedHex : Bits64 -> String
 
 - `schema` が `lambda-rogue.score.v1` と一致する。
 - `seed` が 16 文字の小文字 hex。
-- 数値フィールドが整数で、`result` が 7 節の形に一致する。
+- 数値フィールドが整数で、`depth` は 1..26、`level` は 1..21、
+  `exp`・`gold`・`turns` は 0 以上。`result` が 7 節の形に一致する。
 - 壊れた行はスキップし、前後の有効な行を残す。
 - `PersistTest` が勝利/死亡の往復、JSON Lines の追記と読み込み順、
-  壊れた行のスキップ、欠損ファイル、未知スキーマを検証する。
+  壊れた行のスキップ、範囲外の数値の拒否、欠損ファイル、未知スキーマを
+  検証する。
 
 ## 9. 未決事項
 

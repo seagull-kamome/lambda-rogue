@@ -37,6 +37,9 @@ scoreToJSON s =
     , ("result", gameOverToJSON s.result)
     ]
 
+||| Parse a completed-run record.  The numeric fields must also stay in the
+||| domain the game can produce: dungeon depth 1..26, player level 1..21,
+||| and non-negative experience, final score and turn count.
 public export
 scoreFromJSON : JSON -> Maybe Score
 scoreFromJSON j = do
@@ -51,7 +54,11 @@ scoreFromJSON j = do
        gold <- field "gold" j >>= asInt32
        turns <- field "turns" j >>= asInt32
        result <- field "result" j >>= gameOverFromJSON
-       pure (MkScore seed depth level exp gold turns result)
+       if depth < 1 || depth > 26
+          || level < 1 || level > 21
+          || exp < 0 || gold < 0 || turns < 0
+          then Nothing
+          else Just (MkScore seed depth level exp gold turns result)
 
 public export
 scoreToLine : Score -> String

@@ -84,6 +84,16 @@ sameScore a b =
   && a.exp == b.exp && a.gold == b.gold && a.turns == b.turns
   && a.result == b.result
 
+scoreWithFields : List (String, JSON) -> Score -> JSON
+scoreWithFields edits s =
+  case scoreToJSON s of
+    JObject fields =>
+      JObject (foldl (\fs, e => replaceField (fst e) (snd e) fs) fields edits)
+    other => other
+
+scoreWithField : String -> JSON -> Score -> JSON
+scoreWithField name value s = scoreWithFields [(name, value)] s
+
 scoreWon : Score
 scoreWon = MkScore 0x0123456789abcdef 7 5 123 87 1240 Won
 
@@ -289,6 +299,34 @@ run = do
           ]
   check "an unknown score schema is rejected"
     (isNothing (scoreFromJSON wrongScoreSchema))
+  check "a score with depth outside 1..26 is rejected"
+    (all (\v => isNothing (scoreFromJSON
+                             (scoreWithField "depth" v scoreWon)))
+         (the (List JSON) [JNumber (-1), JNumber 0, JNumber 27]))
+  check "a score with level outside 1..21 is rejected"
+    (all (\v => isNothing (scoreFromJSON
+                             (scoreWithField "level" v scoreWon)))
+         (the (List JSON) [JNumber (-1), JNumber 0, JNumber 22]))
+  check "a score with negative exp, gold or turns is rejected"
+    (all (\p => isNothing (scoreFromJSON
+                             (scoreWithField (fst p) (snd p) scoreWon)))
+         (the (List (String, JSON))
+              [("exp", JNumber (-1)), ("gold", JNumber (-1))
+              , ("turns", JNumber (-1))]))
+  check "a score accepts the depth and level bounds and zero counters"
+    (case scoreFromJSON (scoreWithFields
+          [ ("depth", JNumber 26), ("level", JNumber 21)
+          , ("exp", JNumber 0), ("gold", JNumber 0), ("turns", JNumber 0) ]
+          scoreWon) of
+       Just s => s.depth == 26 && s.level == 21 && s.exp == 0
+                 && s.gold == 0 && s.turns == 0
+       Nothing => False)
+  check "scoresFromText skips an out-of-range score line"
+    (map (\s => s.seed)
+      (scoresFromText (scoreToLine scoreWon ++ "\n"
+                       ++ show (scoreWithField "depth" (JNumber 0) scoreDead)
+                       ++ "\n" ++ scoreToLine scoreDead ++ "\n"))
+     == [scoreWon.seed, scoreDead.seed])
   check "scoresFromText skips blank and damaged lines"
     (map (\s => s.seed)
          (scoresFromText (scoreToLine scoreWon ++ "\nnot-json\n\n"
