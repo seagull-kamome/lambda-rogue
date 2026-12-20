@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.41（M5 スライス 116 の foundItems 重複検証を反映。セーブ形式は v1 のまま）
-- Date: 2026-12-19
+- Status: Draft 0.42（M5 スライス 117 のメッセージ turn 検証を反映。セーブ形式は v1 のまま）
+- Date: 2026-12-20
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.129, `doc/core-api.md` Draft 1.87
+- 前提: `doc/design.md` Draft 1.130, `doc/core-api.md` Draft 1.88
 
 ## 1. 方針
 
@@ -408,6 +408,7 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
 { "turn": 1240, "kind": "combat", "text": "You hit the kobold." }
 ```
 
+- `turn` は 0 以上の整数。負値はロードエラー。
 - `kind`: `combat`, `item`, `system`, `warning`, `story`。
 - `key` と `args` は M5 スライス 2 で追加した安定したメッセージ識別子と
   引数。`key` は `damage`, `hit-monster`, `descend-level` などの文字列で、
@@ -637,7 +638,7 @@ seedHex : Bits64 -> String
 - 床アイテムの `depth` が `levels` に存在し、モンスター所持の ID が
   実在する。
 - `over` が `null` か、既知の結果・死因。
-- `messages` が 200 件以下。
+- `messages` が 200 件以下で、各メッセージの `turn` が 0 以上。
 - `PersistTest` がスキーマ・種別・バージョン・`savedAt` の検証、
   JSON/テキスト往復、不正な ID カウンタ、存在しない所持品、
   `inventory` にない装備、装備種別の不一致、左右の指輪の重複、
@@ -651,6 +652,8 @@ seedHex : Bits64 -> String
   カテゴリ内の重複名・外見対象外の種別を拒否し、一意な `knownKinds` の
   セーブを受理することを検証する。
 - `foundItems` の重複を拒否し、一意な `foundItems` のセーブを受理することを
+  検証する。
+- メッセージの負の `turn` を拒否し、`turn = 0` のセーブを受理することを
   検証する。
 
 ### 8.2 リプレイ（実装済み）

@@ -802,6 +802,15 @@ run = do
       uniqueFound = { foundItems := [0, 1] } g0
   check "a save with unique found items round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp uniqueFound)))
+  let negativeMessageTurn : Game
+      negativeMessageTurn =
+        { messages := [mkMessage (-1) SystemMsg Welcome] } g0
+  check "a save with a negative message turn is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp negativeMessageTurn)))
+  let zeroMessageTurn : Game
+      zeroMessageTurn = { messages := [mkMessage 0 StoryMsg Welcome] } g0
+  check "a save with a zero message turn round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp zeroMessageTurn)))
   let oobPlayer : Game
       oobPlayer = { player := ({ pos := MkCoord 80 0 } g0.player) } g0
   check "a save with an out-of-bounds player position is rejected"

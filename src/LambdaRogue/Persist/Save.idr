@@ -509,6 +509,11 @@ validCounters g =
      && length (nub g.foundItems) == length g.foundItems
      && all (\i => i < g.nextItemId) g.foundItems
 
+validMessages : Game -> Bool
+validMessages g =
+  length g.messages <= 200
+  && all (\m : Message => m.turn >= 0) g.messages
+
 validGame : Game -> Bool
 validGame g =
   g.turn >= 0
@@ -516,7 +521,7 @@ validGame g =
   && g.noFood >= 0
   && g.vfHits >= 0
   && g.depth >= 1 && g.depth <= 26
-  && length g.messages <= 200
+  && validMessages g
   && (case g.previousRoom of
         Nothing => True
         Just r => elem r (currentLevel g).rooms)
