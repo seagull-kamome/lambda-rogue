@@ -470,6 +470,10 @@ validLevels g =
                 && all (\m => inBounds m.pos && m.maxHp >= 1
                                && m.hp >= 1 && m.hp <= m.maxHp) l.monsters
                 && all (\t : Trap => inBounds t.pos) l.traps
+                && length (nub (map (\m => m.pos) l.monsters))
+                   == length l.monsters
+                && length (nub (map (\t : Trap => t.pos) l.traps))
+                   == length l.traps
                 && all (\m => validStatuses m.statuses) l.monsters
                 && all (\m => not (isMimicking m)
                                || hasAbility MimicObject m.kind) l.monsters

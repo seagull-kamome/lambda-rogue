@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.43（M5 スライス 118 のターン時系列検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.44（M5 スライス 120 の同階モンスター・罠位置検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-20
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.131, `doc/core-api.md` Draft 1.89
+- 前提: `doc/design.md` Draft 1.133, `doc/core-api.md` Draft 1.91
 
 ## 1. 方針
 
@@ -348,6 +348,8 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
 - モンスター、罠、`upStairs`、`downStairs` の座標は
   `0 <= x < 80` かつ `0 <= y < 22` でなければロードエラー。
 - 同じ ID のモンスターをラン全体で重複させない。
+- 同じ階の中で、モンスター同士は同じ座標を共有せず、罠同士も同じ座標を
+  共有しない。重複はロードエラー。
 
 #### 3.6.1 `monsters[]`
 
@@ -617,6 +619,7 @@ seedHex : Bits64 -> String
   重ならない。
 - プレイヤー、モンスター、罠、`upStairs` / `downStairs`、床アイテムの
   座標が `0 <= x < 80` かつ `0 <= y < 22`。
+- 同じ階でモンスターの座標が重複せず、罠の座標も重複しない。
 - モンスター ID がラン全体で一意。`maxHp >= 1`、`1 <= hp <= maxHp`、
   状態が既知、状態異常が重複せず `remaining >= 0`。
 - アイテム ID が一意で、`count > 0`、`charges >= 0`。非武器の
@@ -658,6 +661,8 @@ seedHex : Bits64 -> String
   `turn = 0` のセーブを受理することを検証する。
 - `quietTurns > turn` を拒否し、`quietTurns = turn` のセーブを受理することを
   検証する。
+- 同じ階の同じマスに重なるモンスター・罠を拒否し、位置が異なるモンスターと
+  罠を含むセーブを受理することを検証する。
 
 ### 8.2 リプレイ（実装済み）
 
