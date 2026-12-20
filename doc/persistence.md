@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.45（M5 スライス 121 の現在階の先頭配置検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.46（M5 スライス 122 のアイテム状態整合検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-20
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.134, `doc/core-api.md` Draft 1.92
+- 前提: `doc/design.md` Draft 1.135, `doc/core-api.md` Draft 1.93
 
 ## 1. 方針
 
@@ -372,9 +372,9 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
 | `kind` | string | アイテム種別の安定名（例 `"food ration"`, `"ring mail"`） |
 | `location` | object | `floor`, `pack`, `monster` のいずれか |
 | `count` | integer | 1 以上 |
-| `enchant` | integer | 強化値 |
+| `enchant` | integer | 強化値。武器・防具・指輪以外は 0 |
 | `cursed` | boolean | 呪い |
-| `charges` | integer | 0 以上 |
+| `charges` | integer | 杖は 0 以上、杖以外は 0 |
 | `protected` | boolean | 劣化耐性 |
 | `hitBonus` | integer | 武器の命中補正。略時は武器なら `enchant`、非武器なら 0 |
 
@@ -382,6 +382,9 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
   なる。非武器では常に 0 で、非武器に非ゼロの `hitBonus` が書かれていれば
   セーブ全体を拒否する。古いセーブで省略されていれば、武器は `enchant`、
   非武器は 0 として読み込む。
+- `charges` は杖（`Wand`）だけが持ち、杖以外に非ゼロの値があればロード
+  エラー。`enchant` は武器・防具・指輪だけが持ち、それ以外に非ゼロの値が
+  あればロードエラー。
 - `location` は次のいずれか。
   - `{ "kind": "pack" }`
   - `{ "kind": "floor", "depth": 1..26, "x": 0..79, "y": 0..21 }`
@@ -391,7 +394,9 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
   `levels[].monsters[].id` に存在しなければならない。
 - 識別状態はアイテムごとではなく `game.knownKinds` が持つ。
   アイテムごとの `identified` / `appearance` フィールドは v1 にはない。
-- `player.inventory` は `location.kind = "pack"` のアイテムだけを参照する。
+- `player.inventory` は `location.kind = "pack"` のアイテムだけを参照し、
+  `location.kind = "pack"` のアイテムはすべて `player.inventory` に含まれる。
+  どちらかが欠けていればロードエラー。
 
 ### 3.8 `over` と `messages`
 
@@ -625,10 +630,12 @@ seedHex : Bits64 -> String
 - 同じ階でモンスターの座標が重複せず、罠の座標も重複しない。
 - モンスター ID がラン全体で一意。`maxHp >= 1`、`1 <= hp <= maxHp`、
   状態が既知、状態異常が重複せず `remaining >= 0`。
-- アイテム ID が一意で、`count > 0`、`charges >= 0`。非武器の
+- アイテム ID が一意で、`count > 0`。杖の `charges >= 0`、杖以外の
+  `charges` は 0。武器・防具・指輪以外の `enchant` は 0。非武器の
   `hitBonus` は 0。
 - `inventory` の長さ <= 23、ID が重複せず、`items` に存在し、
-  `location.kind = "pack"`。
+  `location.kind = "pack"`。逆に、`location.kind = "pack"` の全アイテムが
+  `inventory` に含まれる。
 - プレイヤーの `maxHp >= 1`、`maxStrength >= 1`、`1 <= level <= 21`、
   `-850 < hunger <= 2000`。
 - 装備中の ID は `inventory` に含まれ、`location.kind = "pack"`。
@@ -668,6 +675,8 @@ seedHex : Bits64 -> String
   罠を含むセーブを受理することを検証する。
 - 現在の階層が `levels` の先頭にないセーブを拒否し、先頭が現在の階層と
   一致するセーブを受理することを検証する。
+- インベントリにない pack アイテム、非杖の `charges`、非装備品の `enchant`
+  を拒否し、正しい pack アイテムを含むセーブを受理することを検証する。
 
 ### 8.2 リプレイ（実装済み）
 

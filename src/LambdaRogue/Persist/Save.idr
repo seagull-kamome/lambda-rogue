@@ -489,13 +489,21 @@ validItems g =
       levelDepths = map (\l : Level => l.depth) g.levels
       packIds = map (.id) (filter (\i => i.location == InPack) g.items)
   in length (nub itemIds) == length itemIds
-     && all (\i => i.count > 0 && i.charges >= 0) g.items
+     && all (\i => i.count > 0) g.items
+     && all (\i => case i.kind of
+                      Wand _ => i.charges >= 0
+                      _ => i.charges == 0) g.items
+     && all (\i => case i.kind of
+                      Weapon _ => True
+                      Armor _ => True
+                      Ring _ => True
+                      _ => i.enchant == 0) g.items
      && all (\i => case i.kind of
                       Weapon _ => True
                       _ => i.hitBonus == 0) g.items
      && all (\i => case i.location of
                      OnFloor d c => elem d levelDepths && inBounds c
-                     InPack => True
+                     InPack => elem i.id g.player.inventory
                      CarriedBy m => elem m monIds) g.items
      && all (\i => elem i packIds) g.player.inventory
      && all (\i => elem i itemIds) g.player.inventory

@@ -60,7 +60,7 @@ idris2-rc2 --codegen rc2 --build lambda-rogue.ipkg
 ./verify.sh
 ```
 
-This runs a clean build, the full test suite (1460 checks), and a PTY smoke test
+This runs a clean build, the full test suite (1464 checks), and a PTY smoke test
 that starts, draws and quits the executable. Test data is isolated under
 `build/verify-data`; real saves, scores and settings are not touched.
 
@@ -223,7 +223,7 @@ limited the scroll of hold monster to monsters within two paces and made
 attacking a held monster break the hold. M5 slice 16 added slime mold as the
 one-in-ten fruit in the food slot. M5 slice 17 made healing potions cure
 blindness, confusion and hallucination, and see invisible cure blindness.
-Later M5 slices, through slice 121, are recorded in `doc/design.md`; slice 99
+Later M5 slices, through slice 122, are recorded in `doc/design.md`; slice 99
 separated weapon hit and damage bonuses into distinct fields, slice 101 showed
 cancelled invisible monsters in the sidebar, slice 102 kept off-screen floor
 items out of it, slice 103 limited its monster line to visible or detected
@@ -245,7 +245,9 @@ negative turn numbers, slice 118 rejected message turns in the future and
 quiet-turn counts beyond the current turn, slice 119 stopped the wand of
 polymorph from announcing the new monster, matching the original, and slice 120
 rejected saves with overlapping monsters or traps on the same level, and
-slice 121 rejected saves whose current level was not first in the level list.
+slice 121 rejected saves whose current level was not first in the level list,
+and slice 122 rejected inconsistent pack inventories and invalid charge or
+enchantment values on items.
 
 ## Next priorities
 

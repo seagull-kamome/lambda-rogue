@@ -570,6 +570,51 @@ run = do
         { player := { inventory := [] } equippedGame.player } equippedGame
   check "a save with an equipped item outside the inventory is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp equippedNotHeld)))
+  let inPackId : Bits32
+      inPackId = g0.nextItemId
+      inPackItem : Item
+      inPackItem = newItem inPackId (Potion PotionHealing) InPack
+      orphanPack : Game
+      orphanPack =
+        { items := inPackItem :: g0.items
+        , nextItemId := inPackId + 1
+        } g0
+  check "a save with a pack item outside the inventory is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp orphanPack)))
+  let heldPack : Game
+      heldPack =
+        { items := inPackItem :: g0.items
+        , nextItemId := inPackId + 1
+        , player := { inventory := [inPackId] } g0.player
+        } g0
+  check "a save with a valid pack item in the inventory round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp heldPack)))
+  let chargedPotionId : Bits32
+      chargedPotionId = g0.nextItemId
+      chargedPotion : Item
+      chargedPotion =
+        MkItem chargedPotionId (Potion PotionHealing) InPack 1 0 False 2 False 0
+      chargedPotionGame : Game
+      chargedPotionGame =
+        { items := chargedPotion :: g0.items
+        , nextItemId := chargedPotionId + 1
+        , player := { inventory := [chargedPotionId] } g0.player
+        } g0
+  check "a save with charges on a non-wand is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp chargedPotionGame)))
+  let enchantedPotionId : Bits32
+      enchantedPotionId = g0.nextItemId
+      enchantedPotion : Item
+      enchantedPotion =
+        MkItem enchantedPotionId (Potion PotionHealing) InPack 1 3 False 0 False 0
+      enchantedPotionGame : Game
+      enchantedPotionGame =
+        { items := enchantedPotion :: g0.items
+        , nextItemId := enchantedPotionId + 1
+        , player := { inventory := [enchantedPotionId] } g0.player
+        } g0
+  check "a save with enchantment on a non-equipment item is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp enchantedPotionGame)))
   let armorId : Bits32
       armorId = g0.nextItemId
       ringId : Bits32
