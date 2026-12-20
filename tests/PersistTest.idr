@@ -806,11 +806,29 @@ run = do
     (isNothing (saveFromJSON (saveToJSON Manual stamp deadWithHp)))
   let deadAtZero : Game
       deadAtZero =
+        { player := { hp := 0, hunger := -850 } g0.player
+        , over := Just (Dead Starved)
+        } g0
+  check "a save with a starved outcome and zero HP round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp deadAtZero)))
+  let starvedWithHunger : Game
+      starvedWithHunger =
         { player := { hp := 0 } g0.player
         , over := Just (Dead Starved)
         } g0
-  check "a save with a dead outcome and zero HP round-trips"
-    (isJust (saveFromJSON (saveToJSON Manual stamp deadAtZero)))
+  check "a save with a starved outcome and non-starving hunger is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp starvedWithHunger)))
+  let deadAtStarvation : Game
+      deadAtStarvation =
+        { player := { hp := 0, hunger := -850 } g0.player
+        , over := Just (Dead Drained)
+        } g0
+  check "a save with a non-starved death at starvation hunger is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp deadAtStarvation)))
+  let aliveStarving : Game
+      aliveStarving = { player := { hunger := -850 } g0.player } g0
+  check "a save with living HP at starvation hunger is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp aliveStarving)))
   let wonWithoutAmulet : Game
       wonWithoutAmulet = { over := Just Won } g0
   check "a save with a won outcome and no amulet is rejected"
@@ -826,6 +844,19 @@ run = do
         } g0
   check "a save with a won outcome, amulet and positive HP round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp wonAlive)))
+  let wonAtDepthTwo : Game
+      wonAtDepthTwo =
+        let lvl1 = currentLevel wonAlive
+            lvl2 = { depth := 2 } lvl1
+            lvl1' = { monsters := [], traps := [] } lvl1
+        in { depth := 2
+           , levels := [lvl2, lvl1']
+           , items := [newItem amuletId Amulet InPack]
+           , nextItemId := amuletId + 1
+           , player := { inventory := [amuletId] } wonAlive.player
+           } wonAlive
+  check "a save with a won outcome above depth 1 is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp wonAtDepthTwo)))
   let deadMonsterOnLevel : Monster
       deadMonsterOnLevel =
         MkMonster g0.nextMonsterId Emu (MkCoord 10 5) 0 4 Asleep []

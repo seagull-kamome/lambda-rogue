@@ -434,7 +434,7 @@ validPlayer g =
      && p.maxHp >= 1 && p.hp >= 0 && p.hp <= p.maxHp
      && p.maxStrength >= 1
      && p.strength >= 0 && p.strength <= p.maxStrength
-     && p.gold >= 0 && p.hunger > starvingDeathAt
+     && p.gold >= 0 && p.hunger >= starvingDeathAt
      && p.hunger <= stomachSize
      && p.level >= 1 && p.level <= 21 && p.exp >= 0
      && p.exp >= expForLevel p.level
@@ -537,11 +537,17 @@ validMessages g =
 validOutcome : Game -> Bool
 validOutcome g =
   case g.over of
-    Just (Dead _) => g.player.hp == 0
-    Just Won => g.player.hp >= 1
-                && any (\i : Item => i.kind == Amulet && i.location == InPack)
-                       g.items
-    Nothing => g.player.hp >= 1
+    Just (Dead Starved) =>
+      g.player.hp == 0 && g.player.hunger == starvingDeathAt
+    Just (Dead _) =>
+      g.player.hp == 0 && g.player.hunger > starvingDeathAt
+    Just Won =>
+      g.player.hp >= 1
+      && g.player.hunger > starvingDeathAt
+      && g.depth == 1
+      && any (\i : Item => i.kind == Amulet && i.location == InPack) g.items
+    Nothing =>
+      g.player.hp >= 1 && g.player.hunger > starvingDeathAt
 
 validGame : Game -> Bool
 validGame g =

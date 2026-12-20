@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.50（M5 スライス 126 のレベルと経験値の整合検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.51（M5 スライス 127 の飢餓死と勝利階層の結果検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-20
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.139, `doc/core-api.md` Draft 1.97
+- 前提: `doc/design.md` Draft 1.140, `doc/core-api.md` Draft 1.98
 
 ## 1. 方針
 
@@ -284,8 +284,10 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
   `gold`, `hunger`: 整数。`maxHp >= 1`、`0 <= hp <= maxHp`、
   `maxStrength >= 1`、`0 <= strength <= maxStrength`、`1 <= level <= 21`、
   `exp >= expForLevel level`、`level < 21` なら `exp < expForNext level`、
-  `gold >= 0`、`-850 < hunger <= 2000`
-  （`-850` は飢餓死、2000 は胃の上限）。
+  `gold >= 0`、`-850 <= hunger <= 2000`
+  （`-850` は飢餓死、2000 は胃の上限）。飢餓度がちょうど `-850` なのは
+  `Dead Starved` のときだけで、それ以外の結果では `-850` より大きい
+  （3.8）。
 - `inventory`: `ItemId` の配列。所持順で、長さは 23 以下。重複禁止。
   各 ID は `items` に存在し、`location.kind = "pack"` でなければならない。
 - `wielded`, `worn`, `leftRing`, `rightRing`: `ItemId` または `null`。
@@ -414,7 +416,9 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
 - `over` が `null` 以外なら、それ以降の `step` は no-op。
 - `over` が `{ "result": "dead", ... }` のときは `player.hp` が 0、
   それ以外（`null` または `won`）では `player.hp >= 1` でなければ
-  ロードエラー。`won` のときは `items` に `kind = "amulet"` かつ
+  ロードエラー。死因が `starved` のときは `player.hunger == -850`、
+  それ以外では `player.hunger > -850` でなければロードエラー。
+  `won` のときは `depth == 1` で、`items` に `kind = "amulet"` かつ
   `location.kind = "pack"` のアイテムがなければロードエラー。
 - 死亡・勝利時は `App.Update.persistRun` が `save.json` と
   `autosave.json` を削除する。死亡後の復活には使えない。
@@ -645,7 +649,7 @@ seedHex : Bits64 -> String
   `inventory` に含まれる。
 - プレイヤーの `maxHp >= 1`、`maxStrength >= 1`、`1 <= level <= 21`、
   `exp >= expForLevel level`、`level < 21` なら `exp < expForNext level`、
-  `-850 < hunger <= 2000`。
+  `-850 <= hunger <= 2000`。
 - 装備中の ID は `inventory` に含まれ、`location.kind = "pack"`。
   スロットの種別（武器・防具・指輪）が一致し、左右に同じ指輪がない。
 - `weaponDice` / `weaponSides` / `weaponBonus` / `weaponHitBonus`、`armor`、
@@ -659,8 +663,9 @@ seedHex : Bits64 -> String
 - 床アイテムの `depth` が `levels` に存在し、モンスター所持の ID が
   実在する。
 - `over` が `null` か、既知の結果・死因。死亡結果では `player.hp == 0`、
-  生存中・勝利では `player.hp >= 1`。勝利結果では pack にアミュレットを
-  持つ。
+  生存中・勝利では `player.hp >= 1`。飢餓死では `player.hunger == -850`、
+  それ以外では `player.hunger > -850`。勝利結果では `depth == 1` かつ
+  pack にアミュレットを持つ。
 - `messages` が 200 件以下で、各メッセージの `turn` が 0 以上
   `Game.turn` 以下。
 - `PersistTest` がスキーマ・種別・バージョン・`savedAt` の検証、
@@ -695,6 +700,10 @@ seedHex : Bits64 -> String
   勝利セーブを受理することを検証する。
 - レベルに対して経験値が不足するセーブと、次のレベルに届く経験値を
   持つセーブを拒否し、閾値ちょうどのセーブを受理することを検証する。
+- 飢餓死なのに飢餓度が `-850` でないセーブ、飢餓死以外の死亡で飢餓度が
+  `-850` のセーブ、生存中で飢餓度が `-850` のセーブ、深さ 2 以上での
+  勝利セーブを拒否し、飢餓度 `-850` の飢餓死セーブを受理することを
+  検証する。
 
 ### 8.2 リプレイ（実装済み）
 
