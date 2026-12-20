@@ -890,6 +890,26 @@ run = do
         } g0
   check "a save with the current level first round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp orderedLevels)))
+  let emptyAtTwo : Level
+      emptyAtTwo = { depth := 2, monsters := [], traps := [] } lvlAtOne
+      emptyAtThree : Level
+      emptyAtThree = { depth := 3, monsters := [], traps := [] } lvlAtOne
+      noItems : Game
+      noItems =
+        { items := []
+        , player := { inventory := [] } g0.player
+        , previousRoom := Nothing
+        } g0
+      onlyLevelTwo : Game
+      onlyLevelTwo =
+        { depth := 2, levels := [emptyAtTwo] } noItems
+  check "a save missing the first level is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp onlyLevelTwo)))
+  let gapLevels : Game
+      gapLevels =
+        { levels := [emptyAtOne, emptyAtThree] } noItems
+  check "a save with a gap in the level ladder is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp gapLevels)))
   let negativeMessageTurn : Game
       negativeMessageTurn =
         { messages := [mkMessage (-1) SystemMsg Welcome] } g0

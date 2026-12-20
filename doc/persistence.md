@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.47（M5 スライス 123 の HP と結果の整合検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.48（M5 スライス 124 の階層連続性検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-20
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.136, `doc/core-api.md` Draft 1.94
+- 前提: `doc/design.md` Draft 1.137, `doc/core-api.md` Draft 1.95
 
 ## 1. 方針
 
@@ -343,7 +343,8 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
 - `tiles` の行数・各行の長さが 22x80 でない場合はロードエラー。
 - `levels` は空でなく、先頭要素が現在の階層で、その `depth` が
   `Game.depth` と一致しなければロードエラー。現在の階層は `levels` 内に
-  存在する必要がある。
+  存在する必要がある。`depth` は重複せず、`1..length levels` のちょうど
+  集合でなければならない（訪問済み階層は 1 階から最深階まで連続する）。
 - `rooms` の各要素は `x >= 0`, `y >= 0`, `w >= 1`, `h >= 1` で、
   `x + w <= 80`, `y + h <= 22` でなければロードエラー。部屋同士は
   重ならず（辺や角の共有は可）、重なる部屋を含む場合もロードエラー。
@@ -624,7 +625,8 @@ seedHex : Bits64 -> String
   小文字 hex。
 - `turn >= 0`、`0 <= quietTurns <= turn`、`1 <= depth <= 26`。
 - `levels` の `depth` が一意で、現在の `depth` を含む。`levels` の先頭は
-  現在の階層で、その `depth` は `Game.depth` と一致する。
+  現在の階層で、その `depth` は `Game.depth` と一致する。`depth` は
+  `1..length levels` のちょうど集合で、階層の抜けがない。
 - `tiles` が 22x80、文字コードが既知。
 - 各階の `rooms` は正の幅・高さを持ち 80x22 の範囲に収まり、互いに
   重ならない。
@@ -683,6 +685,8 @@ seedHex : Bits64 -> String
   を拒否し、正しい pack アイテムを含むセーブを受理することを検証する。
 - 結果が `null` なのに HP 0 のセーブ、死亡結果なのに HP が正のセーブを
   拒否し、HP 0 の死亡セーブと HP が正の勝利セーブを受理することを検証する。
+- 1 階を欠くセーブと、階層の途中に抜けがあるセーブを拒否することを
+  検証する。
 
 ### 8.2 リプレイ（実装済み）
 

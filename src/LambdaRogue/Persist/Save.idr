@@ -461,9 +461,13 @@ validLevels : Game -> Bool
 validLevels g =
   let depths = map (\l : Level => l.depth) g.levels
       found = \d => any (\l : Level => l.depth == d) g.levels
+      levelCount = cast {to = Int32} (length g.levels)
   in not (null g.levels)
      && length (nub depths) == length depths
      && all (\d => d >= 1 && d <= 26) depths
+     -- The dungeon is a ladder: reaching depth n visits every level from 1
+     -- to n, so the stored depths must be exactly 1..levelCount.
+     && all (\d => d <= levelCount) depths
      && found g.depth
      && (currentLevel g).depth == g.depth
      && all (\l => all validRoom l.rooms

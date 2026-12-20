@@ -82,6 +82,8 @@ invariant g =
      && not (null g.levels)
      && lvl.depth == g.depth
      && unique (levelDepths g)
+     && all (\d => d >= 1 && d <= cast {to = Int32} (length g.levels))
+             (levelDepths g)
      && unique (monsterIds g)
      && unique (itemIds g)
      && all (\i => i < g.nextMonsterId) (monsterIds g)
