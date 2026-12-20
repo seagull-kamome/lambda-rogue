@@ -1,6 +1,6 @@
 # lambda-rogue 設計書
 
-- Status: Draft 1.130（M5 スライス 117 完了。セーブのメッセージ turn を検証する修正）
+- Status: Draft 1.131（M5 スライス 118 完了。セーブのターン時系列を検証する修正）
 - Date: 2026-12-19
 - Target: Idris 2 0.8.0 / rc2 backend / termui 0.1.0 / rc2base 0.1.0
 - Reference: Rogue 5.4.4 (Berkeley Rogue) を第一候補とする
@@ -3092,6 +3092,16 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
 - [x] `PersistTest` に負のメッセージ turn の拒否と `turn = 0` の受理の
   2 チェックを追加した。全体は 1450 チェックから 1452 チェックになった。
 
+#### M5 スライス 118: セーブのターン時系列を検証する（完了）
+
+- [x] `Persist.Save.validMessages` は各メッセージの `turn` が `Game.turn`
+  以下であることも要求するようにした。`validGame` は `quietTurns <= turn`
+  も要求する。未来のターンを持つメッセージや、ターン数を超える静穏ターンを
+  含むセーブは拒否する。
+- [x] `PersistTest` に未来のメッセージ turn の拒否、`quietTurns > turn` の
+  拒否、`quietTurns = turn` の受理の 3 チェックを追加した。全体は 1452
+  チェックから 1455 チェックになった。
+
 ## 10. リスクと未決事項
 
 ### 10.1 リスク
@@ -3320,3 +3330,4 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
 | D163 | 2026-12-19 | `doc/rogue-reference.md` §10 の魔法感知対象の説明を、武器は命中補正 `Item.hitBonus` またはダメージ補正 `Item.enchant` が 0 でないか呪われているとき対象になるよう修正し、実装と D147 に揃える。 | D147 で武器補正を命中・ダメージに分離し、`Item.isMagicalItem` が `hitBonus /= 0` も魔法物品と判定するようにしたが、§10 は「強化値が 0 でないか呪われた武器」のままで命中補正だけが非ゼロの武器を説明できていなかった。コードと挙動は変えず、文書だけを現行実装に揃える。 |
 | D164 | 2026-12-19 | `Persist.Save.validCounters` は `Game.foundItems` に重複した ID がないことも検証する。 | `Core.Types.addFoundItem` は `elem iid g.foundItems` を確認してから追加するため、正常なセーブの `foundItems` は常に一意である。しかし読み込み検証は各 ID が `nextItemId` 未満であることだけを見ており、重複した ID 列も受理していた。`knownKinds` と同じ `nub` による長さ比較で境界を揃え、正常なセーブ形式・`gameDigest`・既存データは変えない。 |
 | D165 | 2026-12-20 | `Persist.Save.validMessages` は `Game.messages` の件数が 200 件以下であることに加え、各メッセージの `turn` が 0 以上であることを検証する。 | `mkMessage` は常に `Game.turn`（0 以上）を渡すため、正常なセーブのメッセージ turn は負にならない。しかし読み込みは `turn` を任意の `Int32` として受理しており、負の turn を持つ壊れたログも通過していた。ゲーム全体の `turn` と同じ境界に揃え、正常なセーブ形式・`gameDigest`・既存データは変えない。 |
+| D166 | 2026-12-20 | `Persist.Save.validMessages` は各メッセージの `turn` が `Game.turn` 以下であることも要求し、`validGame` は `quietTurns <= turn` を要求する。 | メッセージは `mkMessage` が常に現在の `Game.turn` で作り、`quietTurns` は消費ターンごとに 1 増えて被ダメージで 0 に戻るため、正常なセーブではどちらも現在のターン数を超えない。しかし読み込みは個別の非負性しか見ておらず、未来のターンを持つログやターン数より大きい静穏ターンも受理していた。時間方向の不変条件を検証し、正常なセーブ形式・`gameDigest`・既存データは変えない。 |

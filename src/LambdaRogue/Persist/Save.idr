@@ -512,12 +512,12 @@ validCounters g =
 validMessages : Game -> Bool
 validMessages g =
   length g.messages <= 200
-  && all (\m : Message => m.turn >= 0) g.messages
+  && all (\m : Message => m.turn >= 0 && m.turn <= g.turn) g.messages
 
 validGame : Game -> Bool
 validGame g =
   g.turn >= 0
-  && g.quietTurns >= 0
+  && g.quietTurns >= 0 && g.quietTurns <= g.turn
   && g.noFood >= 0
   && g.vfHits >= 0
   && g.depth >= 1 && g.depth <= 26

@@ -811,6 +811,19 @@ run = do
       zeroMessageTurn = { messages := [mkMessage 0 StoryMsg Welcome] } g0
   check "a save with a zero message turn round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp zeroMessageTurn)))
+  let futureMessageTurn : Game
+      futureMessageTurn =
+        { messages := [mkMessage 1 SystemMsg Welcome] } g0
+  check "a save with a message turn beyond the game turn is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp futureMessageTurn)))
+  let tooQuiet : Game
+      tooQuiet = { turn := 1, quietTurns := 2 } g0
+  check "a save with quiet turns beyond the turn count is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp tooQuiet)))
+  let fullyQuiet : Game
+      fullyQuiet = { turn := 2, quietTurns := 2 } g0
+  check "a save with quiet turns equal to the turn count round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp fullyQuiet)))
   let oobPlayer : Game
       oobPlayer = { player := ({ pos := MkCoord 80 0 } g0.player) } g0
   check "a save with an out-of-bounds player position is rejected"
@@ -935,7 +948,8 @@ run = do
 
   let keyedGame : Game
       keyedGame =
-        { messages := [mkMessage 3 CombatMsg
+        { turn := 3
+        , messages := [mkMessage 3 CombatMsg
                         (MonsterTakesDamage ThrownItem Orc 5)] } g0
       keyedMessage : Message
       keyedMessage = mkMessage 3 CombatMsg
