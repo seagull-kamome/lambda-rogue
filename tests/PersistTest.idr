@@ -795,9 +795,20 @@ run = do
         } g0
   check "a save with a dead outcome and zero HP round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp deadAtZero)))
-  let wonAlive : Game
-      wonAlive = { over := Just Won } g0
-  check "a save with a won outcome and positive HP round-trips"
+  let wonWithoutAmulet : Game
+      wonWithoutAmulet = { over := Just Won } g0
+  check "a save with a won outcome and no amulet is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp wonWithoutAmulet)))
+  let amuletId : ItemId
+      amuletId = g0.nextItemId
+      wonAlive : Game
+      wonAlive =
+        { items := newItem amuletId Amulet InPack :: g0.items
+        , nextItemId := amuletId + 1
+        , player := { inventory := amuletId :: g0.player.inventory } g0.player
+        , over := Just Won
+        } g0
+  check "a save with a won outcome, amulet and positive HP round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp wonAlive)))
   let deadMonsterOnLevel : Monster
       deadMonsterOnLevel =

@@ -60,7 +60,7 @@ idris2-rc2 --codegen rc2 --build lambda-rogue.ipkg
 ./verify.sh
 ```
 
-This runs a clean build, the full test suite (1470 checks), and a PTY smoke test
+This runs a clean build, the full test suite (1471 checks), and a PTY smoke test
 that starts, draws and quits the executable. Test data is isolated under
 `build/verify-data`; real saves, scores and settings are not touched.
 
@@ -248,8 +248,9 @@ rejected saves with overlapping monsters or traps on the same level, and
 slice 121 rejected saves whose current level was not first in the level list,
 and slice 122 rejected inconsistent pack inventories and invalid charge or
 enchantment values on items, and slice 123 rejected saves whose player HP
-disagreed with the recorded outcome, and slice 124 rejected saves with gaps
-in the visited level ladder.
+disagreed with the recorded outcome, slice 124 rejected saves with gaps
+in the visited level ladder, and slice 125 rejected won saves without the
+amulet in the pack.
 
 ## Next priorities
 

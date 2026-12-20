@@ -535,7 +535,10 @@ validOutcome : Game -> Bool
 validOutcome g =
   case g.over of
     Just (Dead _) => g.player.hp == 0
-    _ => g.player.hp >= 1
+    Just Won => g.player.hp >= 1
+                && any (\i : Item => i.kind == Amulet && i.location == InPack)
+                       g.items
+    Nothing => g.player.hp >= 1
 
 validGame : Game -> Bool
 validGame g =
