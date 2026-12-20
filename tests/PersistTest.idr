@@ -857,6 +857,40 @@ run = do
            } wonAlive
   check "a save with a won outcome above depth 1 is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp wonAtDepthTwo)))
+  let monsterDeath : Game
+      monsterDeath =
+        case (currentLevel g0).monsters of
+          (m :: _) =>
+            { player := { hp := 0 } g0.player
+            , over := Just (Dead (KilledBy m.kind))
+            } g0
+          [] => g0
+  check "a save killed by a monster on the level round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp monsterDeath)))
+  let noMonsterDeath : Game
+      noMonsterDeath =
+        { player := { hp := 0 } g0.player
+        , over := Just (Dead (KilledBy Dragon))
+        } g0
+  check "a save killed by an absent monster is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp noMonsterDeath)))
+  let trapDeath : Game
+      trapDeath =
+        updateCurrentLevel
+          (\l => { traps := [MkTrap (MkCoord 10 5) ArrowTrap False] } l)
+          ({ player := { hp := 0 } g0.player
+           , over := Just (Dead (KilledByTrap ArrowTrap))
+           } g0)
+  check "a save killed by a trap on the level round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp trapDeath)))
+  let noTrapDeath : Game
+      noTrapDeath =
+        updateCurrentLevel (\l => { traps := [] } l)
+          ({ player := { hp := 0 } g0.player
+           , over := Just (Dead (KilledByTrap ArrowTrap))
+           } g0)
+  check "a save killed by an absent trap is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp noTrapDeath)))
   let deadMonsterOnLevel : Monster
       deadMonsterOnLevel =
         MkMonster g0.nextMonsterId Emu (MkCoord 10 5) 0 4 Asleep []

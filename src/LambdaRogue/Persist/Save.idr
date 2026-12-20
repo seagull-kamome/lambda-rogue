@@ -553,6 +553,12 @@ validOutcome g =
   case g.over of
     Just (Dead Starved) =>
       g.player.hp == 0 && g.player.hunger == starvingDeathAt
+    Just (Dead (KilledBy kind)) =>
+      g.player.hp == 0 && g.player.hunger > starvingDeathAt
+      && any (\m : Monster => m.kind == kind) (currentLevel g).monsters
+    Just (Dead (KilledByTrap kind)) =>
+      g.player.hp == 0 && g.player.hunger > starvingDeathAt
+      && any (\t : Trap => t.kind == kind) (currentLevel g).traps
     Just (Dead _) =>
       g.player.hp == 0 && g.player.hunger > starvingDeathAt
     Just Won =>

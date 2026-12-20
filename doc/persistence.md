@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.52（M5 スライス 128 の階段の存在とタイルの整合検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.53（M5 スライス 129 の死亡原因と同階エンティティの対応検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-20
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.141, `doc/core-api.md` Draft 1.99
+- 前提: `doc/design.md` Draft 1.142, `doc/core-api.md` Draft 1.100
 
 ## 1. 方針
 
@@ -423,6 +423,8 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
   それ以外では `player.hunger > -850` でなければロードエラー。
   `won` のときは `depth == 1` で、`items` に `kind = "amulet"` かつ
   `location.kind = "pack"` のアイテムがなければロードエラー。
+- 死因がモンスターなら現在の階にその種族のモンスターが、罠なら現在の階に
+  その種別の罠がなければロードエラー。
 - 死亡・勝利時は `App.Update.persistRun` が `save.json` と
   `autosave.json` を削除する。死亡後の復活には使えない。
 
@@ -670,7 +672,8 @@ seedHex : Bits64 -> String
 - `over` が `null` か、既知の結果・死因。死亡結果では `player.hp == 0`、
   生存中・勝利では `player.hp >= 1`。飢餓死では `player.hunger == -850`、
   それ以外では `player.hunger > -850`。勝利結果では `depth == 1` かつ
-  pack にアミュレットを持つ。
+  pack にアミュレットを持つ。モンスターによる死因では現在の階にその種族、
+  罠による死因では現在の階にその種別が存在する。
 - `messages` が 200 件以下で、各メッセージの `turn` が 0 以上
   `Game.turn` 以下。
 - `PersistTest` がスキーマ・種別・バージョン・`savedAt` の検証、
@@ -711,6 +714,8 @@ seedHex : Bits64 -> String
   検証する。
 - 上り階段がないセーブ、26 階未満で下り階段がないセーブ、上り階段が
   下り階段のタイルを指すセーブを拒否することを検証する。
+- 現在の階にいるモンスター・罠による死亡セーブを受理し、いない種族・
+  種別による死亡セーブを拒否することを検証する。
 
 ### 8.2 リプレイ（実装済み）
 
