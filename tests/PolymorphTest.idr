@@ -75,8 +75,8 @@ run = do
   let outPoly = step (Zap 414 E)
                   (setMonster rat
                     (addToPack [wand 414 WandPolymorph 5] base))
-  check "polymorph announces a new monster"
-    (hasMessageContaining "becomes a" outPoly)
+  check "polymorph does not announce the new monster"
+    (not (hasMessageContaining "becomes a" outPoly))
   check "polymorph keeps one monster"
     (length (currentLevel outPoly.game).monsters == 1)
   check "polymorph identifies the wand when the target is visible"

@@ -1930,9 +1930,9 @@ applyWand WandPolymorph dir st =
                  g' = if monsterVisible gAggr m'
                          then addKnown (Wand WandPolymorph) gAggr
                          else gAggr
-             in say ItemMsg
-                  (MonsterPolymorphs m.kind kind)
-                  ({ game := g' } st)
+                 -- The original `WS_POLYMORPH` changes the monster without
+                 -- announcing the new form, so only the zap itself is logged.
+             in { game := g' } st
 applyWand WandHasteMonster dir st =
   case beamTarget st.game dir of
     Nothing => say WarningMsg BeamFizzles st
