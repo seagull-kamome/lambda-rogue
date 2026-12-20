@@ -1065,6 +1065,21 @@ run = do
           (\l => { downStairs := Just (MkCoord 10 (-1)) } l) g0
   check "a save with out-of-bounds down stairs is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp oobDownStairs)))
+  let noUpStairs : Game
+      noUpStairs =
+        updateCurrentLevel (\l => { upStairs := Nothing } l) g0
+  check "a save without up stairs is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp noUpStairs)))
+  let noDownStairs : Game
+      noDownStairs =
+        updateCurrentLevel (\l => { downStairs := Nothing } l) g0
+  check "a save without down stairs before depth 26 is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp noDownStairs)))
+  let wrongUpStairsTile : Game
+      wrongUpStairsTile =
+        updateCurrentLevel (\l => { upStairs := l.downStairs } l) g0
+  check "a save whose up stairs point at a down stair is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp wrongUpStairsTile)))
   let negRoomX : Game
       negRoomX = withOnlyRooms [MkRoom (-1) 2 4 3 False] g0
   check "a save with a negative room x is rejected"

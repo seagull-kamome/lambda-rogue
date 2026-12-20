@@ -460,6 +460,19 @@ roomsDisjoint [] = True
 roomsDisjoint (r :: rest) =
   not (any (roomsOverlap r) rest) && roomsDisjoint rest
 
+stairsConsistent : Level -> Bool
+stairsConsistent lvl =
+  let upOk =
+        case lvl.upStairs of
+          Just c => tileAt lvl.tiles c == Just (Stairs Up)
+          Nothing => False
+      downOk =
+        case lvl.downStairs of
+          Just c => lvl.depth < 26
+                    && tileAt lvl.tiles c == Just (Stairs Down)
+          Nothing => lvl.depth == 26
+  in upOk && downOk
+
 validLevels : Game -> Bool
 validLevels g =
   let depths = map (\l : Level => l.depth) g.levels
@@ -486,7 +499,8 @@ validLevels g =
                 && all (\m => not (isMimicking m)
                                || hasAbility MimicObject m.kind) l.monsters
                 && maybe True inBounds l.upStairs
-                && maybe True inBounds l.downStairs)
+                && maybe True inBounds l.downStairs
+                && stairsConsistent l)
              g.levels
 
 validItems : Game -> Bool
