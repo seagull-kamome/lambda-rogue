@@ -527,6 +527,12 @@ validMessages g =
   length g.messages <= 200
   && all (\m : Message => m.turn >= 0 && m.turn <= g.turn) g.messages
 
+validOutcome : Game -> Bool
+validOutcome g =
+  case g.over of
+    Just (Dead _) => g.player.hp == 0
+    _ => g.player.hp >= 1
+
 validGame : Game -> Bool
 validGame g =
   g.turn >= 0
@@ -539,6 +545,7 @@ validGame g =
         Nothing => True
         Just r => elem r (currentLevel g).rooms)
   && validPlayer g
+  && validOutcome g
   && validLevels g
   && validItems g
   && validKnowledge g

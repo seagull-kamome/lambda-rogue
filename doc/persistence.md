@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.46（M5 スライス 122 のアイテム状態整合検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.47（M5 スライス 123 の HP と結果の整合検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-20
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.135, `doc/core-api.md` Draft 1.93
+- 前提: `doc/design.md` Draft 1.136, `doc/core-api.md` Draft 1.94
 
 ## 1. 方針
 
@@ -410,6 +410,9 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
 ```
 
 - `over` が `null` 以外なら、それ以降の `step` は no-op。
+- `over` が `{ "result": "dead", ... }` のときは `player.hp` が 0、
+  それ以外（`null` または `won`）では `player.hp >= 1` でなければ
+  ロードエラー。
 - 死亡・勝利時は `App.Update.persistRun` が `save.json` と
   `autosave.json` を削除する。死亡後の復活には使えない。
 
@@ -650,7 +653,8 @@ seedHex : Bits64 -> String
 - `nextMonsterId` / `nextItemId` が既存の最大 ID より大きい。
 - 床アイテムの `depth` が `levels` に存在し、モンスター所持の ID が
   実在する。
-- `over` が `null` か、既知の結果・死因。
+- `over` が `null` か、既知の結果・死因。死亡結果では `player.hp == 0`、
+  生存中・勝利では `player.hp >= 1`。
 - `messages` が 200 件以下で、各メッセージの `turn` が 0 以上
   `Game.turn` 以下。
 - `PersistTest` がスキーマ・種別・バージョン・`savedAt` の検証、
@@ -677,6 +681,8 @@ seedHex : Bits64 -> String
   一致するセーブを受理することを検証する。
 - インベントリにない pack アイテム、非杖の `charges`、非装備品の `enchant`
   を拒否し、正しい pack アイテムを含むセーブを受理することを検証する。
+- 結果が `null` なのに HP 0 のセーブ、死亡結果なのに HP が正のセーブを
+  拒否し、HP 0 の死亡セーブと HP が正の勝利セーブを受理することを検証する。
 
 ### 8.2 リプレイ（実装済み）
 

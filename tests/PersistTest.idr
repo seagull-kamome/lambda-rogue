@@ -780,6 +780,25 @@ run = do
       overfed = { player := { hunger := 2001 } g0.player } g0
   check "a save with hunger above the stomach limit is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp overfed)))
+  let aliveAtZero : Game
+      aliveAtZero = { player := { hp := 0 } g0.player } g0
+  check "a save with zero HP but no outcome is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp aliveAtZero)))
+  let deadWithHp : Game
+      deadWithHp = { over := Just (Dead Starved) } g0
+  check "a save with a dead outcome and positive HP is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp deadWithHp)))
+  let deadAtZero : Game
+      deadAtZero =
+        { player := { hp := 0 } g0.player
+        , over := Just (Dead Starved)
+        } g0
+  check "a save with a dead outcome and zero HP round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp deadAtZero)))
+  let wonAlive : Game
+      wonAlive = { over := Just Won } g0
+  check "a save with a won outcome and positive HP round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp wonAlive)))
   let deadMonsterOnLevel : Monster
       deadMonsterOnLevel =
         MkMonster g0.nextMonsterId Emu (MkCoord 10 5) 0 4 Asleep []
