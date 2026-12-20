@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.44（M5 スライス 120 の同階モンスター・罠位置検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.45（M5 スライス 121 の現在階の先頭配置検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-20
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.133, `doc/core-api.md` Draft 1.91
+- 前提: `doc/design.md` Draft 1.134, `doc/core-api.md` Draft 1.92
 
 ## 1. 方針
 
@@ -341,7 +341,9 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
 - `explored` のビット位置は `i = y * 80 + x`。ワードは `i div 64`、
   ビットは `i mod 64` の最下位ビットから。余った 32 bit は 0。
 - `tiles` の行数・各行の長さが 22x80 でない場合はロードエラー。
-- `levels` は空でなく、現在の階層を含む。
+- `levels` は空でなく、先頭要素が現在の階層で、その `depth` が
+  `Game.depth` と一致しなければロードエラー。現在の階層は `levels` 内に
+  存在する必要がある。
 - `rooms` の各要素は `x >= 0`, `y >= 0`, `w >= 1`, `h >= 1` で、
   `x + w <= 80`, `y + h <= 22` でなければロードエラー。部屋同士は
   重ならず（辺や角の共有は可）、重なる部屋を含む場合もロードエラー。
@@ -613,7 +615,8 @@ seedHex : Bits64 -> String
 - `seed` 16 文字、`rng` 32 文字、`explored` / `visible` 448 文字の
   小文字 hex。
 - `turn >= 0`、`0 <= quietTurns <= turn`、`1 <= depth <= 26`。
-- `levels` の `depth` が一意で、現在の `depth` を含む。
+- `levels` の `depth` が一意で、現在の `depth` を含む。`levels` の先頭は
+  現在の階層で、その `depth` は `Game.depth` と一致する。
 - `tiles` が 22x80、文字コードが既知。
 - 各階の `rooms` は正の幅・高さを持ち 80x22 の範囲に収まり、互いに
   重ならない。
@@ -663,6 +666,8 @@ seedHex : Bits64 -> String
   検証する。
 - 同じ階の同じマスに重なるモンスター・罠を拒否し、位置が異なるモンスターと
   罠を含むセーブを受理することを検証する。
+- 現在の階層が `levels` の先頭にないセーブを拒否し、先頭が現在の階層と
+  一致するセーブを受理することを検証する。
 
 ### 8.2 リプレイ（実装済み）
 

@@ -465,6 +465,7 @@ validLevels g =
      && length (nub depths) == length depths
      && all (\d => d >= 1 && d <= 26) depths
      && found g.depth
+     && (currentLevel g).depth == g.depth
      && all (\l => all validRoom l.rooms
                 && roomsDisjoint l.rooms
                 && all (\m => inBounds m.pos && m.maxHp >= 1

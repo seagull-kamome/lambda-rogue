@@ -1,6 +1,6 @@
 # lambda-rogue 設計書
 
-- Status: Draft 1.133（M5 スライス 120 完了。同階のモンスター・罠の位置重複を検証）
+- Status: Draft 1.134（M5 スライス 121 完了。現在の階層が levels の先頭にあることを検証）
 - Date: 2026-12-19
 - Target: Idris 2 0.8.0 / rc2 backend / termui 0.1.0 / rc2base 0.1.0
 - Reference: Rogue 5.4.4 (Berkeley Rogue) を第一候補とする
@@ -3124,6 +3124,17 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
   含むセーブを受理する 1 チェックを追加した。全体は 1455 チェックから
   1458 チェックになった。
 
+#### M5 スライス 121: 現在の階層が levels の先頭にあることを検証する（完了）
+
+- [x] `Persist.Save.validLevels` は `(currentLevel g).depth == g.depth` を
+  要求するようにした。`currentLevel` は `levels` の先頭を返し、
+  `updateCurrentLevel` も先頭だけを更新するため、先頭が現在の階層でない
+  セーブは以降の更新が別の階に作用してしまう。現在の `depth` が
+  `levels` のどこかに存在するだけでは不十分だった。
+- [x] `PersistTest` に、現在の階層が先頭にないセーブの拒否と、先頭が
+  現在の階層と一致する 2 階分のセーブの受理の 2 チェックを追加した。
+  全体は 1458 チェックから 1460 チェックになった。
+
 ## 10. リスクと未決事項
 
 ### 10.1 リスク
@@ -3355,3 +3366,4 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
 | D166 | 2026-12-20 | `Persist.Save.validMessages` は各メッセージの `turn` が `Game.turn` 以下であることも要求し、`validGame` は `quietTurns <= turn` を要求する。 | メッセージは `mkMessage` が常に現在の `Game.turn` で作り、`quietTurns` は消費ターンごとに 1 増えて被ダメージで 0 に戻るため、正常なセーブではどちらも現在のターン数を超えない。しかし読み込みは個別の非負性しか見ておらず、未来のターンを持つログやターン数より大きい静穏ターンも受理していた。時間方向の不変条件を検証し、正常なセーブ形式・`gameDigest`・既存データは変えない。 |
 | D167 | 2026-12-20 | `Core.Game.applyWand WandPolymorph` は変身後に `MonsterPolymorphs` を出さない。`Message.MonsterPolymorphs` とカタログ表示は旧セーブ互換のため残す。 | `doc/rogue-reference.md` §17.2-7 が記すとおり、原本 `WS_POLYMORPH` は変身そのもののメッセージを出さない。lambda-rogue だけが変化を伝える「X は Y になった！」を表示しており、メッセージ列が原本と食い違っていた。振ったときの `ZapWand` は残すため操作のフィードバックは保ち、識別条件・乱数・ターン・セーブ・`gameDigest` は変えない。メッセージは `gameDigest` の対象外なので既存リプレイのダイジェストも変わらない。 |
 | D168 | 2026-12-20 | `Persist.Save.validLevels` は各階でモンスターの座標が重複せず、罠の座標も重複しないことを要求する。 | 生成時の `spawnMonsters` は使用済み候補を除き、移動・転送・作成も `monsterAt` で既存モンスターを避けるため、正常なセーブの同階モンスター位置は一意である。罠も `spawnTraps` が候補を除き、その後移動しない。しかし読み込みは座標の範囲だけを見ており、同じマスに重なるモンスターや罠を含む壊れたセーブも受理していた。同一階・同種別の位置重複を拒否し、正常なセーブ形式・`gameDigest`・既存データは変えない。 |
+| D169 | 2026-12-20 | `Persist.Save.validLevels` は `levels` の先頭要素の `depth` が `Game.depth` と一致することを要求する。 | `Core.Types.currentLevel` と `updateCurrentLevel` は `levels` の先頭だけを現在の階として扱うため、正常なセーブでは先頭の `depth` が `Game.depth` と一致する。しかし読み込みは現在の `depth` が `levels` のどこかに存在することだけを確認しており、先頭が別の階でも受理していた。その場合、階層移動や現在階の更新が別の階に作用する。先頭と現在階の一致を検証し、正常なセーブ形式・`gameDigest`・既存データは変えない。 |

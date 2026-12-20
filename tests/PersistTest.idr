@@ -802,6 +802,30 @@ run = do
       uniqueFound = { foundItems := [0, 1] } g0
   check "a save with unique found items round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp uniqueFound)))
+  let lvlAtOne : Level
+      lvlAtOne = currentLevel g0
+      lvlAtTwo : Level
+      lvlAtTwo = { depth := 2 } lvlAtOne
+      emptyAtOne : Level
+      emptyAtOne = { monsters := [], traps := [] } lvlAtOne
+      noCarried : List Item
+      noCarried = filter (\i => case i.location of
+                                   CarriedBy _ => False
+                                   _ => True) g0.items
+      misorderedLevels : Game
+      misorderedLevels =
+        { levels := [lvlAtTwo, emptyAtOne]
+        , items := noCarried
+        } g0
+  check "a save whose current level is not first is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp misorderedLevels)))
+  let orderedLevels : Game
+      orderedLevels =
+        { levels := [emptyAtOne, lvlAtTwo]
+        , items := noCarried
+        } g0
+  check "a save with the current level first round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp orderedLevels)))
   let negativeMessageTurn : Game
       negativeMessageTurn =
         { messages := [mkMessage (-1) SystemMsg Welcome] } g0
