@@ -776,6 +776,22 @@ run = do
       tooHighLevel = { player := { level := 22 } g0.player } g0
   check "a save above the maximum player level is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp tooHighLevel)))
+  let expBelowLevel : Game
+      expBelowLevel = { player := { level := 2 } g0.player } g0
+  check "a save with experience below its level is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp expBelowLevel)))
+  let expReachesNext : Game
+      expReachesNext = { player := { exp := 10 } g0.player } g0
+  check "a save with enough experience for the next level is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp expReachesNext)))
+  let expAtLevelTwo : Game
+      expAtLevelTwo = { player := { level := 2, exp := 10 } g0.player } g0
+  check "a save with experience at its level threshold round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp expAtLevelTwo)))
+  let maxLevelExp : Game
+      maxLevelExp = { player := { level := 21, exp := 8000000 } g0.player } g0
+  check "a max-level save at the final threshold round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp maxLevelExp)))
   let overfed : Game
       overfed = { player := { hunger := 2001 } g0.player } g0
   check "a save with hunger above the stomach limit is rejected"

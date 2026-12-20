@@ -7,6 +7,7 @@ module FuzzTest
 
 import Data.List
 import Data.Maybe
+import LambdaRogue.Core.Combat
 import LambdaRogue.Core.Dungeon
 import LambdaRogue.Core.Game
 import LambdaRogue.Core.Geometry
@@ -90,6 +91,8 @@ invariant g =
      && all (\i => i < g.nextItemId) (itemIds g)
      && all (\d => any (\l => l.depth == d) g.levels) floorDepths
      && g.player.hp >= 0
+     && g.player.exp >= expForLevel g.player.level
+     && (g.player.level == 21 || g.player.exp < expForNext g.player.level)
      && length g.player.inventory <= maxPack
      && length (inPackItems g.items) == length g.player.inventory
      && (case tileAt lvl.tiles g.player.pos of

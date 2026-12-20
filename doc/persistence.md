@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.49（M5 スライス 125 の勝利結果とアミュレット所持の検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.50（M5 スライス 126 のレベルと経験値の整合検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-20
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.138, `doc/core-api.md` Draft 1.96
+- 前提: `doc/design.md` Draft 1.139, `doc/core-api.md` Draft 1.97
 
 ## 1. 方針
 
@@ -283,7 +283,8 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
 - `hp`, `maxHp`, `strength`, `maxStrength`, `armor`, `level`, `exp`,
   `gold`, `hunger`: 整数。`maxHp >= 1`、`0 <= hp <= maxHp`、
   `maxStrength >= 1`、`0 <= strength <= maxStrength`、`1 <= level <= 21`、
-  `exp >= 0`、`gold >= 0`、`-850 < hunger <= 2000`
+  `exp >= expForLevel level`、`level < 21` なら `exp < expForNext level`、
+  `gold >= 0`、`-850 < hunger <= 2000`
   （`-850` は飢餓死、2000 は胃の上限）。
 - `inventory`: `ItemId` の配列。所持順で、長さは 23 以下。重複禁止。
   各 ID は `items` に存在し、`location.kind = "pack"` でなければならない。
@@ -643,6 +644,7 @@ seedHex : Bits64 -> String
   `location.kind = "pack"`。逆に、`location.kind = "pack"` の全アイテムが
   `inventory` に含まれる。
 - プレイヤーの `maxHp >= 1`、`maxStrength >= 1`、`1 <= level <= 21`、
+  `exp >= expForLevel level`、`level < 21` なら `exp < expForNext level`、
   `-850 < hunger <= 2000`。
 - 装備中の ID は `inventory` に含まれ、`location.kind = "pack"`。
   スロットの種別（武器・防具・指輪）が一致し、左右に同じ指輪がない。
@@ -691,6 +693,8 @@ seedHex : Bits64 -> String
   検証する。
 - アミュレットを持たない勝利セーブを拒否し、pack にアミュレットを持つ
   勝利セーブを受理することを検証する。
+- レベルに対して経験値が不足するセーブと、次のレベルに届く経験値を
+  持つセーブを拒否し、閾値ちょうどのセーブを受理することを検証する。
 
 ### 8.2 リプレイ（実装済み）
 

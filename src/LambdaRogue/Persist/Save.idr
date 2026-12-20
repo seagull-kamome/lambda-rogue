@@ -18,6 +18,7 @@ import Data.String.RC2
 import Data.Vect
 import Language.JSON
 import LambdaRogue.Core.Bitset
+import LambdaRogue.Core.Combat
 import LambdaRogue.Core.Dungeon
 import LambdaRogue.Core.Geometry
 import LambdaRogue.Core.Item
@@ -436,6 +437,8 @@ validPlayer g =
      && p.gold >= 0 && p.hunger > starvingDeathAt
      && p.hunger <= stomachSize
      && p.level >= 1 && p.level <= 21 && p.exp >= 0
+     && p.exp >= expForLevel p.level
+     && (p.level == 21 || p.exp < expForNext p.level)
      && length p.inventory <= maxPack
      && length (nub p.inventory) == length p.inventory
      && all inPack p.inventory
