@@ -372,6 +372,23 @@ monsterStatusKinds : List StatusKind
 monsterStatusKinds =
   [Confused, Held, Slowed, Hasted, Mimicking, Cancelled]
 
+playerStatusRemainingOk : Status -> Bool
+playerStatusRemainingOk s =
+  if s.statusKind == ConfuseNext
+     then s.remaining == 1
+     else s.remaining >= 1
+
+monsterStatusRemainingOk : Status -> Bool
+monsterStatusRemainingOk s =
+  case s.statusKind of
+    Confused => s.remaining == 0
+    Held => s.remaining == 1
+    Mimicking => s.remaining == 1
+    Cancelled => s.remaining == 1
+    Hasted => s.remaining >= 1 && s.remaining <= 20
+    Slowed => s.remaining >= 1 && s.remaining <= 20
+    _ => False
+
 findItemById : ItemId -> List Item -> Maybe Item
 findItemById iid = find (\i => i.id == iid)
 
@@ -459,7 +476,8 @@ validPlayer g =
                  (currentLevel g).monsters)
      && equipmentConsistent p g.items
      && validStatuses p.statuses
-     && all (\s => elem s.statusKind playerStatusKinds) p.statuses
+     && all (\s => elem s.statusKind playerStatusKinds
+                    && playerStatusRemainingOk s) p.statuses
 
 monsterHpInRange : Monster -> Bool
 monsterHpInRange m =
@@ -521,7 +539,8 @@ validLevels g =
                    == length l.traps
                 && all (\m => validStatuses m.statuses
                               && all (\s => elem s.statusKind
-                                                 monsterStatusKinds)
+                                                 monsterStatusKinds
+                                             && monsterStatusRemainingOk s)
                                       m.statuses) l.monsters
                 && all (\m => not (isMimicking m)
                                || hasAbility MimicObject m.kind) l.monsters

@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.67（M5 スライス 143 の指輪の強化値範囲検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.68（M5 スライス 144 の状態異常の残りターン検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-21
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.156, `doc/core-api.md` Draft 1.114
+- 前提: `doc/design.md` Draft 1.157, `doc/core-api.md` Draft 1.115
 
 ## 1. 方針
 
@@ -651,9 +651,10 @@ seedHex : Bits64 -> String
   `Stairs Down`、深さ 26 では `null`。
 - 同じ階でモンスターの座標が重複せず、罠の座標も重複しない。
 - モンスター ID がラン全体で一意。`maxHp >= 1`、`1 <= hp <= maxHp`、
-  状態が既知、状態異常が重複せず `remaining >= 0`。モンスターの状態異常は
+  状態が既知、状態異常が重複しない。モンスターの状態異常は
   `Confused` / `Held` / `Slowed` / `Hasted` / `Mimicking` / `Cancelled` の
-  いずれか。
+  いずれかで、`Confused` は `remaining == 0`、`Held` / `Mimicking` /
+  `Cancelled` は 1、`Hasted` / `Slowed` は 1〜20。
 - アイテム ID が一意で、`count > 0`。`cursed` は武器・防具・指輪だけ、
   `protected` は防具だけが持てる。指輪の `enchant` は能力指輪 4 種が
   -1 / +1 / +2、それ以外は 0。光の杖の `charges` は 0〜19、
@@ -667,7 +668,8 @@ seedHex : Bits64 -> String
   `-850 <= hunger <= 2000`。状態異常はプレイヤー到達可能な種別
   （`Confused` / `Blinded` / `Hasted` / `SeeInvisible` / `DetectMonsters` /
   `DetectFood` / `DetectMagic` / `Invisible` / `Held` / `Sleeping` /
-  `Hallucinating` / `Levitated` / `ConfuseNext` / `Fainted`）だけ。
+  `Hallucinating` / `Levitated` / `ConfuseNext` / `Fainted`）だけで、
+  `remaining` は 1 以上（`ConfuseNext` は 1）。
 - 装備中の ID は `inventory` に含まれ、`location.kind = "pack"`。
   スロットの種別（武器・防具・指輪）が一致し、左右に同じ指輪がない。
 - `weaponDice` / `weaponSides` / `weaponBonus` / `weaponHitBonus`、`armor`、
@@ -726,6 +728,9 @@ seedHex : Bits64 -> String
   ちょうどのモンスターを含むセーブを受理することを検証する。
 - プレイヤーの `Cancelled` とモンスターの `Blinded` を拒否し、プレイヤーの
   `Held` とモンスターの `Slowed` を受理することを検証する。
+- 残り 0 のプレイヤー状態異常と残り 1 のモンスター混乱を拒否し、
+  `ConfuseNext` 1 のプレイヤーと残り 0 のモンスター混乱を受理することを
+  検証する。
 - 呪われたポーションと保護されたポーションを拒否し、呪われた武器と
   保護された防具を受理することを検証する。
 - 0 強化の能力指輪と強化された固定効果の指輪を拒否し、-1 の能力指輪と

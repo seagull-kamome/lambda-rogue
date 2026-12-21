@@ -1354,6 +1354,34 @@ run = do
              ({ nextMonsterId := g0.nextMonsterId + 1 } occupiedBase)
   check "a save with a slowed monster status round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp slowedMonster)))
+  let expiredPlayerStatus : Game
+      expiredPlayerStatus =
+        { player := { statuses := [MkStatus Held 0] } g0.player } g0
+  check "a save with an expired player status is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp expiredPlayerStatus)))
+  let confusableMonster : Game
+      confusableMonster =
+        let m = MkMonster g0.nextMonsterId Emu (MkCoord 10 18) 4 4 Asleep
+                       [MkStatus Confused 1]
+        in updateCurrentLevel
+             (\l => { monsters := [m] } l)
+             ({ nextMonsterId := g0.nextMonsterId + 1 } occupiedBase)
+  check "a save with a timed monster confusion is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp confusableMonster)))
+  let glowingPlayer : Game
+      glowingPlayer =
+        { player := { statuses := [MkStatus ConfuseNext 1] } g0.player } g0
+  check "a save with a confuse-next player status round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp glowingPlayer)))
+  let confusedMonster : Game
+      confusedMonster =
+        let m = MkMonster g0.nextMonsterId Emu (MkCoord 10 18) 4 4 Asleep
+                       [MkStatus Confused 0]
+        in updateCurrentLevel
+             (\l => { monsters := [m] } l)
+             ({ nextMonsterId := g0.nextMonsterId + 1 } occupiedBase)
+  check "a save with a permanently confused monster round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp confusedMonster)))
   let sharedCell : Game
       sharedCell =
         let m = MkMonster g0.nextMonsterId Emu (MkCoord 10 18) 4 4 Asleep []
