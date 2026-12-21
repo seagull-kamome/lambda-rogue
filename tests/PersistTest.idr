@@ -611,6 +611,46 @@ run = do
         } g0
   check "a save with charges on a non-wand is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp chargedPotionGame)))
+  let lightOverId : Bits32
+      lightOverId = g0.nextItemId
+      lightOver : Game
+      lightOver =
+        { items := MkItem lightOverId (Wand WandLight) InPack 1 0 False 20
+                          False 0 :: g0.items
+        , nextItemId := lightOverId + 1
+        , player := { inventory := [lightOverId] } g0.player
+        } g0
+  check "a save with a light wand above its maximum charges is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp lightOver)))
+  let lightMax : Game
+      lightMax =
+        { items := MkItem lightOverId (Wand WandLight) InPack 1 0 False 19
+                          False 0 :: g0.items
+        , nextItemId := lightOverId + 1
+        , player := { inventory := [lightOverId] } g0.player
+        } g0
+  check "a save with a light wand at its maximum charges round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp lightMax)))
+  let wandOverId : Bits32
+      wandOverId = g0.nextItemId
+      wandOver : Game
+      wandOver =
+        { items := MkItem wandOverId (Wand WandMagicMissile) InPack 1 0 False 8
+                          False 0 :: g0.items
+        , nextItemId := wandOverId + 1
+        , player := { inventory := [wandOverId] } g0.player
+        } g0
+  check "a save with a wand above its maximum charges is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp wandOver)))
+  let wandMax : Game
+      wandMax =
+        { items := MkItem wandOverId (Wand WandMagicMissile) InPack 1 0 False 7
+                          False 0 :: g0.items
+        , nextItemId := wandOverId + 1
+        , player := { inventory := [wandOverId] } g0.player
+        } g0
+  check "a save with a wand at its maximum charges round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp wandMax)))
   let enchantedPotionId : Bits32
       enchantedPotionId = g0.nextItemId
       enchantedPotion : Item

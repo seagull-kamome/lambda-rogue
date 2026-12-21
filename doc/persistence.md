@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.63（M5 スライス 139 のモンスター HP の種別範囲検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.64（M5 スライス 140 の杖の充填数上限検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-21
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.152, `doc/core-api.md` Draft 1.110
+- 前提: `doc/design.md` Draft 1.153, `doc/core-api.md` Draft 1.111
 
 ## 1. 方針
 
@@ -381,7 +381,7 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
 | `count` | integer | 1 以上 |
 | `enchant` | integer | 強化値。武器・防具・指輪以外は 0 |
 | `cursed` | boolean | 呪い |
-| `charges` | integer | 杖は 0 以上、杖以外は 0 |
+| `charges` | integer | 光の杖は 0〜19、それ以外の杖は 0〜7、杖以外は 0 |
 | `protected` | boolean | 劣化耐性 |
 | `hitBonus` | integer | 武器の命中補正。略時は武器なら `enchant`、非武器なら 0 |
 
@@ -389,9 +389,9 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
   なる。非武器では常に 0 で、非武器に非ゼロの `hitBonus` が書かれていれば
   セーブ全体を拒否する。古いセーブで省略されていれば、武器は `enchant`、
   非武器は 0 として読み込む。
-- `charges` は杖（`Wand`）だけが持ち、杖以外に非ゼロの値があればロード
-  エラー。`enchant` は武器・防具・指輪だけが持ち、それ以外に非ゼロの値が
-  あればロードエラー。
+- `charges` は杖（`Wand`）だけが持ち、光の杖は 0〜19、それ以外は
+  0〜7 の範囲、杖以外に非ゼロの値があればロードエラー。`enchant` は
+  武器・防具・指輪だけが持ち、それ以外に非ゼロの値があればロードエラー。
 - `location` は次のいずれか。
   - `{ "kind": "pack" }`
   - `{ "kind": "floor", "depth": 1..26, "x": 0..79, "y": 0..21 }`
@@ -648,9 +648,9 @@ seedHex : Bits64 -> String
 - 同じ階でモンスターの座標が重複せず、罠の座標も重複しない。
 - モンスター ID がラン全体で一意。`maxHp >= 1`、`1 <= hp <= maxHp`、
   状態が既知、状態異常が重複せず `remaining >= 0`。
-- アイテム ID が一意で、`count > 0`。杖の `charges >= 0`、杖以外の
-  `charges` は 0。武器・防具・指輪以外の `enchant` は 0。非武器の
-  `hitBonus` は 0。
+- アイテム ID が一意で、`count > 0`。光の杖の `charges` は 0〜19、
+  それ以外の杖は 0〜7、杖以外の `charges` は 0。武器・防具・指輪以外の
+  `enchant` は 0。非武器の `hitBonus` は 0。
 - `inventory` の長さ <= 23、ID が重複せず、`items` に存在し、
   `location.kind = "pack"`。逆に、`location.kind = "pack"` の全アイテムが
   `inventory` に含まれる。
@@ -724,6 +724,8 @@ seedHex : Bits64 -> String
   一致するセーブを受理することを検証する。
 - インベントリにない pack アイテム、非杖の `charges`、非装備品の `enchant`
   を拒否し、正しい pack アイテムを含むセーブを受理することを検証する。
+- 光の杖 20 充填とそれ以外の杖 8 充填を拒否し、光の杖 19 充填と
+  それ以外の杖 7 充填を受理することを検証する。
 - 結果が `null` なのに HP 0 のセーブ、死亡結果なのに HP が正のセーブを
   拒否し、HP 0 の死亡セーブと HP が正の勝利セーブを受理することを検証する。
 - 1 階を欠くセーブと、階層の途中に抜けがあるセーブを拒否することを

@@ -517,6 +517,11 @@ validLevels g =
                 && stairsConsistent l)
              g.levels
 
+wandChargeOk : ItemKind -> Int32 -> Bool
+wandChargeOk (Wand WandLight) c = c >= 0 && c <= 19
+wandChargeOk (Wand _) c = c >= 0 && c <= 7
+wandChargeOk _ c = c == 0
+
 validItems : Game -> Bool
 validItems g =
   let itemIds = ids g.items
@@ -529,9 +534,7 @@ validItems g =
           Nothing => False
   in length (nub itemIds) == length itemIds
      && all (\i => i.count > 0) g.items
-     && all (\i => case i.kind of
-                      Wand _ => i.charges >= 0
-                      _ => i.charges == 0) g.items
+     && all (\i => wandChargeOk i.kind i.charges) g.items
      && all (\i => case i.kind of
                       Weapon _ => True
                       Armor _ => True
