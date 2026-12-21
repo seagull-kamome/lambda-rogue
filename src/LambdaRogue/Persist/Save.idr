@@ -595,6 +595,10 @@ visibleWithinExplored g =
   in all (\(v, e) => (v .&. complement e) == 0)
          (zip g.visible lvl.explored)
 
+playerCellExplored : Game -> Bool
+playerCellExplored g =
+  getBit g.player.pos.x g.player.pos.y (currentLevel g).explored
+
 public export
 validGame : Game -> Bool
 validGame g =
@@ -604,6 +608,7 @@ validGame g =
   && g.vfHits >= 0
   && g.depth >= 1 && g.depth <= 26
   && visibleWithinExplored g
+  && playerCellExplored g
   && validMessages g
   && (case g.previousRoom of
         Nothing => True

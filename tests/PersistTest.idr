@@ -1065,8 +1065,12 @@ run = do
   let doorPlayer : Game
       doorPlayer =
         updateCurrentLevel
-          (\l => { tiles := setTile (MkCoord 0 0) (Door Closed) l.tiles } l)
-          ({ player := ({ pos := MkCoord 0 0 } g0.player) } g0)
+          (\l => { tiles := setTile (MkCoord 0 0) (Door Closed) l.tiles
+                 , explored := setBit 0 0 l.explored
+                 } l)
+          ({ player := ({ pos := MkCoord 0 0 } g0.player)
+           , visible := setBit 0 0 g0.visible
+           } g0)
   check "a save with the player on a closed door round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp doorPlayer)))
   let oobFloorItem : Game
@@ -1182,9 +1186,12 @@ run = do
       sharedCell =
         let m = MkMonster g0.nextMonsterId Emu (MkCoord 10 18) 4 4 Asleep []
         in updateCurrentLevel
-             (\l => { monsters := [m] } l)
+             (\l => { monsters := [m]
+                    , explored := setBit 10 18 l.explored
+                    } l)
              ({ nextMonsterId := g0.nextMonsterId + 1
               , player := ({ pos := MkCoord 10 18 } g0.player)
+              , visible := setBit 10 18 g0.visible
               } occupiedBase)
   check "a save with a monster on the player's cell is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp sharedCell)))
@@ -1192,9 +1199,12 @@ run = do
       besidePlayer =
         let m = MkMonster g0.nextMonsterId Emu (MkCoord 11 18) 4 4 Asleep []
         in updateCurrentLevel
-             (\l => { monsters := [m] } l)
+             (\l => { monsters := [m]
+                    , explored := setBit 10 18 l.explored
+                    } l)
              ({ nextMonsterId := g0.nextMonsterId + 1
               , player := ({ pos := MkCoord 10 18 } g0.player)
+              , visible := setBit 10 18 g0.visible
               } occupiedBase)
   check "a save with a monster beside the player round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp besidePlayer)))
@@ -1208,6 +1218,20 @@ run = do
       hiddenVisible = { visible := empty } g0
   check "a save with no visible cells round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp hiddenVisible)))
+  let unexploredPlayer : Game
+      unexploredPlayer =
+        updateCurrentLevel (\l => { explored := empty } l)
+          ({ visible := empty } g0)
+  check "a save whose player cell is not explored is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp unexploredPlayer)))
+  let playerOnlyExplored : Game
+      playerOnlyExplored =
+        let c = g0.player.pos
+        in updateCurrentLevel
+             (\l => { explored := setBit c.x c.y empty } l)
+             ({ visible := setBit c.x c.y empty } g0)
+  check "a save with only the player cell explored round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp playerOnlyExplored)))
   let oobMonster : Monster
       oobMonster = MkMonster g0.nextMonsterId Emu (MkCoord 10 22) 4 4 Asleep []
       oobMonsterGame : Game
