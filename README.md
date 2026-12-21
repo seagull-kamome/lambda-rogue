@@ -60,7 +60,7 @@ idris2-rc2 --codegen rc2 --build lambda-rogue.ipkg
 ./verify.sh
 ```
 
-This runs a clean build, the full test suite (1491 checks), and a PTY smoke test
+This runs a clean build, the full test suite (1493 checks), and a PTY smoke test
 that starts, draws and quits the executable. Test data is isolated under
 `build/verify-data`; real saves, scores and settings are not touched.
 
@@ -257,8 +257,9 @@ missing or mismatched their tiles, and slice 129 rejected saves whose death
 cause named no monster or trap on the current level, and slice 130 made the
 fuzz invariants require that reachable states pass save validation and that a
 played game round-trips with the same digest, slice 131 rejected saves
-whose message log was not in newest-first turn order, and slice 132 rejected
-saves whose player stood on impassable terrain.
+whose message log was not in newest-first turn order, slice 132 rejected
+saves whose player stood on impassable terrain, and slice 133 rejected saves
+with monsters on impassable terrain.
 
 ## Next priorities
 

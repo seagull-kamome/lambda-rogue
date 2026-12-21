@@ -491,7 +491,9 @@ validLevels g =
      && all (\l => all validRoom l.rooms
                 && roomsDisjoint l.rooms
                 && all (\m => inBounds m.pos && m.maxHp >= 1
-                               && m.hp >= 1 && m.hp <= m.maxHp) l.monsters
+                               && m.hp >= 1 && m.hp <= m.maxHp
+                               && maybe False walkable
+                                    (tileAt l.tiles m.pos)) l.monsters
                 && all (\t : Trap => inBounds t.pos) l.traps
                 && length (nub (map (\m => m.pos) l.monsters))
                    == length l.monsters
