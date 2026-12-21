@@ -589,6 +589,12 @@ validOutcome g =
     Nothing =>
       g.player.hp >= 1 && g.player.hunger > starvingDeathAt
 
+visibleWithinExplored : Game -> Bool
+visibleWithinExplored g =
+  let lvl = currentLevel g
+  in all (\(v, e) => (v .&. complement e) == 0)
+         (zip g.visible lvl.explored)
+
 public export
 validGame : Game -> Bool
 validGame g =
@@ -597,6 +603,7 @@ validGame g =
   && g.noFood >= 0
   && g.vfHits >= 0
   && g.depth >= 1 && g.depth <= 26
+  && visibleWithinExplored g
   && validMessages g
   && (case g.previousRoom of
         Nothing => True

@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.60（M5 スライス 136 の罠位置の地形検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.61（M5 スライス 137 の可視範囲と探索済み範囲の包含検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-21
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.149, `doc/core-api.md` Draft 1.107
+- 前提: `doc/design.md` Draft 1.150, `doc/core-api.md` Draft 1.108
 
 ## 1. 方針
 
@@ -662,6 +662,8 @@ seedHex : Bits64 -> String
 - `weaponDice` / `weaponSides` / `weaponBonus` / `weaponHitBonus`、`armor`、
   指輪の常時補正が装備から再計算した値と一致する。
 - `previousRoom` がある場合、現在の階の `rooms` に同じ部屋が含まれる。
+- 可視範囲 `visible` の全ビットが現在の階の探索済み範囲 `explored` に
+  含まれる。
 - `knownKinds` に重複がない。
 - `appearances` は全 60 種を過不足なく含み、各種別が対応カテゴリの外見名を
   重複なくすべて使う。
@@ -711,6 +713,8 @@ seedHex : Bits64 -> String
 - 岩の上と閉じたドアの上にある罠を含むセーブを拒否することを検証する。
 - プレイヤーと同じマスにいるモンスターを含むセーブを拒否し、隣のマスに
   いるモンスターを含むセーブを受理することを検証する。
+- 探索済みでないマスを可視にしたセーブを拒否し、可視範囲が空のセーブを
+  受理することを検証する。
 - 現在の階層が `levels` の先頭にないセーブを拒否し、先頭が現在の階層と
   一致するセーブを受理することを検証する。
 - インベントリにない pack アイテム、非杖の `charges`、非装備品の `enchant`

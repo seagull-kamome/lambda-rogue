@@ -1198,6 +1198,16 @@ run = do
               } occupiedBase)
   check "a save with a monster beside the player round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp besidePlayer)))
+  let strayVisible : Game
+      strayVisible =
+        updateCurrentLevel (\l => { explored := empty } l)
+          ({ visible := setBit 0 0 empty } g0)
+  check "a save with a visible cell that is not explored is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp strayVisible)))
+  let hiddenVisible : Game
+      hiddenVisible = { visible := empty } g0
+  check "a save with no visible cells round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp hiddenVisible)))
   let oobMonster : Monster
       oobMonster = MkMonster g0.nextMonsterId Emu (MkCoord 10 22) 4 4 Asleep []
       oobMonsterGame : Game
