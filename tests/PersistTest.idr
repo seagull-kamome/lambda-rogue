@@ -794,6 +794,28 @@ run = do
         } g0
   check "a save with a gold pile round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp goldPileGame)))
+  let amuletOneId : Bits32
+      amuletOneId = g0.nextItemId
+      amuletTwoId : Bits32
+      amuletTwoId = amuletOneId + 1
+      twoAmulets : Game
+      twoAmulets =
+        { items := [ newItem amuletOneId Amulet InPack
+                   , newItem amuletTwoId Amulet (OnFloor 1 g0.player.pos)
+                   ] ++ g0.items
+        , nextItemId := amuletTwoId + 1
+        , player := { inventory := [amuletOneId] } g0.player
+        } g0
+  check "a save with two amulets is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp twoAmulets)))
+  let floorAmulet : Game
+      floorAmulet =
+        { items := newItem amuletOneId Amulet (OnFloor 1 g0.player.pos)
+                     :: g0.items
+        , nextItemId := amuletOneId + 1
+        } g0
+  check "a save with one amulet on the floor round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp floorAmulet)))
   let armorId : Bits32
       armorId = g0.nextItemId
       ringId : Bits32

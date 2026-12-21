@@ -582,6 +582,10 @@ itemFlagsOk i =
                 _ => False
   in (equipment || not i.cursed) && (armor || not i.protected)
 
+atMostOneAmulet : List Item -> Bool
+atMostOneAmulet items =
+  length (filter (\i => i.kind == Amulet) items) <= 1
+
 validItems : Game -> Bool
 validItems g =
   let itemIds = ids g.items
@@ -593,6 +597,7 @@ validItems g =
           Just l => maybe False walkable (tileAt l.tiles c)
           Nothing => False
   in length (nub itemIds) == length itemIds
+     && atMostOneAmulet g.items
      && all itemCountOk g.items
      && all (\i => wandChargeOk i.kind i.charges) g.items
      && all itemFlagsOk g.items

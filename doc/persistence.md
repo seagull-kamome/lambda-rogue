@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.69（M5 スライス 145 のアイテム数量の種別検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.70（M5 スライス 146 のアミュレットの一意性検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-21
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.158, `doc/core-api.md` Draft 1.116
+- 前提: `doc/design.md` Draft 1.159, `doc/core-api.md` Draft 1.117
 
 ## 1. 方針
 
@@ -655,7 +655,8 @@ seedHex : Bits64 -> String
   `Confused` / `Held` / `Slowed` / `Hasted` / `Mimicking` / `Cancelled` の
   いずれかで、`Confused` は `remaining == 0`、`Held` / `Mimicking` /
   `Cancelled` は 1、`Hasted` / `Slowed` は 1〜20。
-- アイテム ID が一意で、Gold の `count` は 1〜260、それ以外は 1。
+- アイテム ID が一意で、アミュレットは全体で 1 個以下。Gold の `count` は
+  1〜260、それ以外は 1。
   `cursed` は武器・防具・指輪だけ、
   `protected` は防具だけが持てる。指輪の `enchant` は能力指輪 4 種が
   -1 / +1 / +2、それ以外は 0。光の杖の `charges` は 0〜19、
@@ -738,6 +739,8 @@ seedHex : Bits64 -> String
   0 強化の固定効果の指輪を受理することを検証する。
 - 個数 2 のポーションと 261 枚の金貨を拒否し、個数 1 のポーションと
   25 枚の金貨を受理することを検証する。
+- アミュレットを 2 個含むセーブを拒否し、床に 1 個だけ置かれた
+  アミュレットを含むセーブを受理することを検証する。
 - 岩の上と閉じたドアの上にある罠を含むセーブを拒否することを検証する。
 - プレイヤーと同じマスにいるモンスターを含むセーブを拒否し、隣のマスに
   いるモンスターを含むセーブを受理することを検証する。

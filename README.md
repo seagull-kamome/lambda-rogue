@@ -60,7 +60,7 @@ idris2-rc2 --codegen rc2 --build lambda-rogue.ipkg
 ./verify.sh
 ```
 
-This runs a clean build, the full test suite (1529 checks), and a PTY smoke test
+This runs a clean build, the full test suite (1531 checks), and a PTY smoke test
 that starts, draws and quits the executable. Test data is isolated under
 `build/verify-data`; real saves, scores and settings are not touched.
 
@@ -270,7 +270,8 @@ slice 141 rejected statuses that the player or monsters cannot receive, and
 slice 142 rejected cursed or protected flags on item kinds that cannot carry
 them, slice 143 rejected ring enchantments outside their generated values, and
 slice 144 rejected statuses with impossible remaining durations, and slice 145
-rejected item counts outside their kind's generated range.
+rejected item counts outside their kind's generated range, and slice 146
+rejected saves holding more than one Amulet.
 
 ## Next priorities
 
