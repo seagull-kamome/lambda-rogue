@@ -1319,6 +1319,30 @@ run = do
              ({ nextMonsterId := g0.nextMonsterId + 2 } occupiedBase)
   check "a save with two monsters on one cell is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp stackedMonsters)))
+  let packedGoldId : Bits32
+      packedGoldId = g0.nextItemId
+      packedGoldGame : Game
+      packedGoldGame =
+        { items := MkItem packedGoldId Gold InPack 5 0 False 0 False 0
+                     :: g0.items
+        , nextItemId := packedGoldId + 1
+        , player := { inventory := [packedGoldId] } g0.player
+        } g0
+  check "a save with gold in the pack is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp packedGoldGame)))
+  let carriedGold : Game
+      carriedGold =
+        let m = MkMonster g0.nextMonsterId Emu (MkCoord 10 18) 4 4 Asleep []
+            gold = MkItem g0.nextItemId Gold (CarriedBy g0.nextMonsterId)
+                         5 0 False 0 False 0
+        in updateCurrentLevel
+             (\l => { monsters := [m] } l)
+             ({ items := gold :: occupiedBase.items
+              , nextMonsterId := g0.nextMonsterId + 1
+              , nextItemId := g0.nextItemId + 1
+              } occupiedBase)
+  check "a save with gold carried by a monster round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp carriedGold)))
   let stackedTraps : Game
       stackedTraps =
         let t1 = MkTrap (MkCoord 12 18) Bear False

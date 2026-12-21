@@ -586,6 +586,12 @@ atMostOneAmulet : List Item -> Bool
 atMostOneAmulet items =
   length (filter (\i => i.kind == Amulet) items) <= 1
 
+goldNotPacked : List Item -> Bool
+goldNotPacked items =
+  all (\i => case (i.kind, i.location) of
+                (Gold, InPack) => False
+                _ => True) items
+
 validItems : Game -> Bool
 validItems g =
   let itemIds = ids g.items
@@ -598,6 +604,7 @@ validItems g =
           Nothing => False
   in length (nub itemIds) == length itemIds
      && atMostOneAmulet g.items
+     && goldNotPacked g.items
      && all itemCountOk g.items
      && all (\i => wandChargeOk i.kind i.charges) g.items
      && all itemFlagsOk g.items
