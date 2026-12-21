@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.64（M5 スライス 140 の杖の充填数上限検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.65（M5 スライス 141 の状態異常の種別検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-21
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.153, `doc/core-api.md` Draft 1.111
+- 前提: `doc/design.md` Draft 1.154, `doc/core-api.md` Draft 1.112
 
 ## 1. 方針
 
@@ -647,7 +647,9 @@ seedHex : Bits64 -> String
   `Stairs Down`、深さ 26 では `null`。
 - 同じ階でモンスターの座標が重複せず、罠の座標も重複しない。
 - モンスター ID がラン全体で一意。`maxHp >= 1`、`1 <= hp <= maxHp`、
-  状態が既知、状態異常が重複せず `remaining >= 0`。
+  状態が既知、状態異常が重複せず `remaining >= 0`。モンスターの状態異常は
+  `Confused` / `Held` / `Slowed` / `Hasted` / `Mimicking` / `Cancelled` の
+  いずれか。
 - アイテム ID が一意で、`count > 0`。光の杖の `charges` は 0〜19、
   それ以外の杖は 0〜7、杖以外の `charges` は 0。武器・防具・指輪以外の
   `enchant` は 0。非武器の `hitBonus` は 0。
@@ -656,7 +658,10 @@ seedHex : Bits64 -> String
   `inventory` に含まれる。
 - プレイヤーの `maxHp >= 1`、`maxStrength >= 1`、`1 <= level <= 21`、
   `exp >= expForLevel level`、`level < 21` なら `exp < expForNext level`、
-  `-850 <= hunger <= 2000`。
+  `-850 <= hunger <= 2000`。状態異常はプレイヤー到達可能な種別
+  （`Confused` / `Blinded` / `Hasted` / `SeeInvisible` / `DetectMonsters` /
+  `DetectFood` / `DetectMagic` / `Invisible` / `Held` / `Sleeping` /
+  `Hallucinating` / `Levitated` / `ConfuseNext` / `Fainted`）だけ。
 - 装備中の ID は `inventory` に含まれ、`location.kind = "pack"`。
   スロットの種別（武器・防具・指輪）が一致し、左右に同じ指輪がない。
 - `weaponDice` / `weaponSides` / `weaponBonus` / `weaponHitBonus`、`armor`、
@@ -713,6 +718,8 @@ seedHex : Bits64 -> String
   検証する。
 - 種別の HP 範囲を超えるモンスターを含むセーブを拒否し、範囲の上限
   ちょうどのモンスターを含むセーブを受理することを検証する。
+- プレイヤーの `Cancelled` とモンスターの `Blinded` を拒否し、プレイヤーの
+  `Held` とモンスターの `Slowed` を受理することを検証する。
 - 岩の上と閉じたドアの上にある罠を含むセーブを拒否することを検証する。
 - プレイヤーと同じマスにいるモンスターを含むセーブを拒否し、隣のマスに
   いるモンスターを含むセーブを受理することを検証する。

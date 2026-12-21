@@ -362,6 +362,16 @@ validStatuses ss =
   length (nub (map (.statusKind) ss)) == length ss
   && all (\s => s.remaining >= 0) ss
 
+playerStatusKinds : List StatusKind
+playerStatusKinds =
+  [Confused, Blinded, Hasted, SeeInvisible, DetectMonsters, DetectFood,
+   DetectMagic, Invisible, Held, Sleeping, Hallucinating, Levitated,
+   ConfuseNext, Fainted]
+
+monsterStatusKinds : List StatusKind
+monsterStatusKinds =
+  [Confused, Held, Slowed, Hasted, Mimicking, Cancelled]
+
 findItemById : ItemId -> List Item -> Maybe Item
 findItemById iid = find (\i => i.id == iid)
 
@@ -449,7 +459,7 @@ validPlayer g =
                  (currentLevel g).monsters)
      && equipmentConsistent p g.items
      && validStatuses p.statuses
-     && not (any (\s => s.statusKind == Mimicking) p.statuses)
+     && all (\s => elem s.statusKind playerStatusKinds) p.statuses
 
 monsterHpInRange : Monster -> Bool
 monsterHpInRange m =
@@ -509,7 +519,10 @@ validLevels g =
                    == length l.monsters
                 && length (nub (map (\t : Trap => t.pos) l.traps))
                    == length l.traps
-                && all (\m => validStatuses m.statuses) l.monsters
+                && all (\m => validStatuses m.statuses
+                              && all (\s => elem s.statusKind
+                                                 monsterStatusKinds)
+                                      m.statuses) l.monsters
                 && all (\m => not (isMimicking m)
                                || hasAbility MimicObject m.kind) l.monsters
                 && maybe True inBounds l.upStairs
