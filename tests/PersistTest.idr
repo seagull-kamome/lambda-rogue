@@ -1024,6 +1024,24 @@ run = do
         { messages := [mkMessage 1 SystemMsg Welcome] } g0
   check "a save with a message turn beyond the game turn is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp futureMessageTurn)))
+  let outOfOrderMessages : Game
+      outOfOrderMessages =
+        { turn := 2
+        , messages := [ mkMessage 1 SystemMsg Welcome
+                      , mkMessage 2 StoryMsg Welcome ]
+        } g0
+  check "a save with message turns out of order is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp outOfOrderMessages)))
+  let newestFirstMessages : Game
+      newestFirstMessages =
+        { turn := 2
+        , messages := [ mkMessage 2 SystemMsg Welcome
+                      , mkMessage 2 StoryMsg Welcome
+                      , mkMessage 1 SystemMsg Welcome
+                      , mkMessage 0 StoryMsg Welcome ]
+        } g0
+  check "a save with newest-first message turns round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp newestFirstMessages)))
   let tooQuiet : Game
       tooQuiet = { turn := 1, quietTurns := 2 } g0
   check "a save with quiet turns beyond the turn count is rejected"

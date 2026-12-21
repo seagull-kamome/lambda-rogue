@@ -543,10 +543,17 @@ validCounters g =
      && length (nub g.foundItems) == length g.foundItems
      && all (\i => i < g.nextItemId) g.foundItems
 
+||| Message log turns must be newest-first: equal or decreasing turns.
+nonIncreasing : List Turn -> Bool
+nonIncreasing [] = True
+nonIncreasing [_] = True
+nonIncreasing (x :: rest@(y :: _)) = x >= y && nonIncreasing rest
+
 validMessages : Game -> Bool
 validMessages g =
   length g.messages <= 200
   && all (\m : Message => m.turn >= 0 && m.turn <= g.turn) g.messages
+  && nonIncreasing (map (.turn) g.messages)
 
 validOutcome : Game -> Bool
 validOutcome g =
