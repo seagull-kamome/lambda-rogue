@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.68（M5 スライス 144 の状態異常の残りターン検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.69（M5 スライス 145 のアイテム数量の種別検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-21
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.157, `doc/core-api.md` Draft 1.115
+- 前提: `doc/design.md` Draft 1.158, `doc/core-api.md` Draft 1.116
 
 ## 1. 方針
 
@@ -378,7 +378,7 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
 | `id` | integer | ラン全体で一意 |
 | `kind` | string | アイテム種別の安定名（例 `"food ration"`, `"ring mail"`） |
 | `location` | object | `floor`, `pack`, `monster` のいずれか |
-| `count` | integer | 1 以上 |
+| `count` | integer | Gold は 1〜260、それ以外は 1 |
 | `enchant` | integer | 強化値。武器・防具以外は 0、能力指輪は -1 / +1 / +2、その他の指輪は 0 |
 | `cursed` | boolean | 呪い。武器・防具・指輪以外は false |
 | `charges` | integer | 光の杖は 0〜19、それ以外の杖は 0〜7、杖以外は 0 |
@@ -655,7 +655,8 @@ seedHex : Bits64 -> String
   `Confused` / `Held` / `Slowed` / `Hasted` / `Mimicking` / `Cancelled` の
   いずれかで、`Confused` は `remaining == 0`、`Held` / `Mimicking` /
   `Cancelled` は 1、`Hasted` / `Slowed` は 1〜20。
-- アイテム ID が一意で、`count > 0`。`cursed` は武器・防具・指輪だけ、
+- アイテム ID が一意で、Gold の `count` は 1〜260、それ以外は 1。
+  `cursed` は武器・防具・指輪だけ、
   `protected` は防具だけが持てる。指輪の `enchant` は能力指輪 4 種が
   -1 / +1 / +2、それ以外は 0。光の杖の `charges` は 0〜19、
   それ以外の杖は 0〜7、杖以外の `charges` は 0。武器・防具・指輪以外の
@@ -735,6 +736,8 @@ seedHex : Bits64 -> String
   保護された防具を受理することを検証する。
 - 0 強化の能力指輪と強化された固定効果の指輪を拒否し、-1 の能力指輪と
   0 強化の固定効果の指輪を受理することを検証する。
+- 個数 2 のポーションと 261 枚の金貨を拒否し、個数 1 のポーションと
+  25 枚の金貨を受理することを検証する。
 - 岩の上と閉じたドアの上にある罠を含むセーブを拒否することを検証する。
 - プレイヤーと同じマスにいるモンスターを含むセーブを拒否し、隣のマスに
   いるモンスターを含むセーブを受理することを検証する。

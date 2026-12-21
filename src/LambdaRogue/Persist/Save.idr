@@ -564,6 +564,12 @@ ringEnchantOk RingDexterity c = statRingEnchantOk c
 ringEnchantOk RingIncreaseDamage c = statRingEnchantOk c
 ringEnchantOk _ c = c == 0
 
+itemCountOk : Item -> Bool
+itemCountOk i =
+  case i.kind of
+    Gold => i.count >= 1 && i.count <= 260
+    _ => i.count == 1
+
 itemFlagsOk : Item -> Bool
 itemFlagsOk i =
   let equipment = case i.kind of
@@ -587,7 +593,7 @@ validItems g =
           Just l => maybe False walkable (tileAt l.tiles c)
           Nothing => False
   in length (nub itemIds) == length itemIds
-     && all (\i => i.count > 0) g.items
+     && all itemCountOk g.items
      && all (\i => wandChargeOk i.kind i.charges) g.items
      && all itemFlagsOk g.items
      && all (\i => case i.kind of

@@ -752,6 +752,48 @@ run = do
         } g0
   check "a save with an unenchanted fixed ring round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp plainTeleportGame)))
+  let stackedPotionId : Bits32
+      stackedPotionId = g0.nextItemId
+      stackedPotionGame : Game
+      stackedPotionGame =
+        { items := MkItem stackedPotionId (Potion PotionHealing) InPack 2 0
+                          False 0 False 0 :: g0.items
+        , nextItemId := stackedPotionId + 1
+        , player := { inventory := [stackedPotionId] } g0.player
+        } g0
+  check "a save with a potion count above one is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp stackedPotionGame)))
+  let singlePotionId : Bits32
+      singlePotionId = g0.nextItemId
+      singlePotionGame : Game
+      singlePotionGame =
+        { items := MkItem singlePotionId (Potion PotionHealing) InPack 1 0
+                          False 0 False 0 :: g0.items
+        , nextItemId := singlePotionId + 1
+        , player := { inventory := [singlePotionId] } g0.player
+        } g0
+  check "a save with a single potion round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp singlePotionGame)))
+  let hugeGoldId : Bits32
+      hugeGoldId = g0.nextItemId
+      hugeGoldGame : Game
+      hugeGoldGame =
+        { items := MkItem hugeGoldId Gold (OnFloor 1 g0.player.pos) 261 0
+                          False 0 False 0 :: g0.items
+        , nextItemId := hugeGoldId + 1
+        } g0
+  check "a save with gold above 260 pieces is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp hugeGoldGame)))
+  let goldPileId : Bits32
+      goldPileId = g0.nextItemId
+      goldPileGame : Game
+      goldPileGame =
+        { items := MkItem goldPileId Gold (OnFloor 1 g0.player.pos) 25 0
+                          False 0 False 0 :: g0.items
+        , nextItemId := goldPileId + 1
+        } g0
+  check "a save with a gold pile round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp goldPileGame)))
   let armorId : Bits32
       armorId = g0.nextItemId
       ringId : Bits32
