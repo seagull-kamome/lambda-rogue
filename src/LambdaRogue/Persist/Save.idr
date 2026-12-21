@@ -569,6 +569,7 @@ validOutcome g =
     Nothing =>
       g.player.hp >= 1 && g.player.hunger > starvingDeathAt
 
+public export
 validGame : Game -> Bool
 validGame g =
   g.turn >= 0

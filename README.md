@@ -60,7 +60,7 @@ idris2-rc2 --codegen rc2 --build lambda-rogue.ipkg
 ./verify.sh
 ```
 
-This runs a clean build, the full test suite (1486 checks), and a PTY smoke test
+This runs a clean build, the full test suite (1487 checks), and a PTY smoke test
 that starts, draws and quits the executable. Test data is isolated under
 `build/verify-data`; real saves, scores and settings are not touched.
 
@@ -254,7 +254,9 @@ amulet in the pack, and slice 126 rejected saves whose experience disagreed
 with the player level, and slice 127 rejected saves whose outcome disagreed
 with hunger or victory depth, and slice 128 rejected saves whose stairs were
 missing or mismatched their tiles, and slice 129 rejected saves whose death
-cause named no monster or trap on the current level.
+cause named no monster or trap on the current level, and slice 130 made the
+fuzz invariants require that reachable states pass save validation and that a
+played game round-trips with the same digest.
 
 ## Next priorities
 

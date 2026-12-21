@@ -481,6 +481,14 @@ run = do
        Just saved => saved.kind == Autosave
                      && gameDigest saved.game == g0Digest
        Nothing => False)
+  let played : Game
+      played = foldl (\g, cmd => (step cmd g).game) g0
+                    (the (List Command)
+                         [Wait, Move N, Move S, Wait, Search, PickUp])
+  check "a played game round-trips through a save"
+    (case saveFromJSON (saveToJSON Manual stamp played) of
+       Just saved => gameDigest saved.game == gameDigest played
+       Nothing => False)
   let gStarving : Game
       gStarving = { player := ({ hunger := -1 } g0.player) } g0
       gFatal : Game

@@ -13,6 +13,7 @@ import LambdaRogue.Core.Game
 import LambdaRogue.Core.Geometry
 import LambdaRogue.Core.Rng
 import LambdaRogue.Core.Types
+import LambdaRogue.Persist.Save
 import System
 
 check : String -> Bool -> IO ()
@@ -100,6 +101,7 @@ invariant g =
            Nothing => False)
      && all (\m => maybe False walkable (tileAt lvl.tiles m.pos)) monsters
      && not (any (\m => m.pos == g.player.pos) monsters)
+     && validGame g
      && (case g.over of
            Just (Dead _) => g.player.hp == 0
            _ => True)

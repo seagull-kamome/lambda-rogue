@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.53（M5 スライス 129 の死亡原因と同階エンティティの対応検証を反映。セーブ形式は v1 のまま）
-- Date: 2026-12-20
+- Status: Draft 0.54（M5 スライス 130 のプレイ済み状態の保存検証を反映。セーブ形式は v1 のまま）
+- Date: 2026-12-21
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.142, `doc/core-api.md` Draft 1.100
+- 前提: `doc/design.md` Draft 1.143, `doc/core-api.md` Draft 1.101
 
 ## 1. 方針
 
@@ -716,6 +716,9 @@ seedHex : Bits64 -> String
   下り階段のタイルを指すセーブを拒否することを検証する。
 - 現在の階にいるモンスター・罠による死亡セーブを受理し、いない種族・
   種別による死亡セーブを拒否することを検証する。
+- 数コマンド進めたゲームを保存し、読み込み後の `gameDigest` が元の状態と
+  一致することを検証する。`FuzzTest` はランダムなコマンド列の各実行後に
+  `validGame` を要求する。
 
 ### 8.2 リプレイ（実装済み）
 
