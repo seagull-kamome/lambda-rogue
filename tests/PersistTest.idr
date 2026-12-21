@@ -1134,6 +1134,26 @@ run = do
           ({ nextMonsterId := g0.nextMonsterId + 1 } occupiedBase)
   check "a save with a monster on a closed door is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp doorMonsterGame)))
+  let sharedCell : Game
+      sharedCell =
+        let m = MkMonster g0.nextMonsterId Emu (MkCoord 10 18) 4 4 Asleep []
+        in updateCurrentLevel
+             (\l => { monsters := [m] } l)
+             ({ nextMonsterId := g0.nextMonsterId + 1
+              , player := ({ pos := MkCoord 10 18 } g0.player)
+              } occupiedBase)
+  check "a save with a monster on the player's cell is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp sharedCell)))
+  let besidePlayer : Game
+      besidePlayer =
+        let m = MkMonster g0.nextMonsterId Emu (MkCoord 11 18) 4 4 Asleep []
+        in updateCurrentLevel
+             (\l => { monsters := [m] } l)
+             ({ nextMonsterId := g0.nextMonsterId + 1
+              , player := ({ pos := MkCoord 10 18 } g0.player)
+              } occupiedBase)
+  check "a save with a monster beside the player round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp besidePlayer)))
   let oobMonster : Monster
       oobMonster = MkMonster g0.nextMonsterId Emu (MkCoord 10 22) 4 4 Asleep []
       oobMonsterGame : Game

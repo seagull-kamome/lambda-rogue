@@ -445,6 +445,8 @@ validPlayer g =
      && length (nub p.inventory) == length p.inventory
      && all inPack p.inventory
      && all (\m => maybe True (\i => inInventory i && inPack i) m) equipped
+     && not (any (\m : Monster => m.pos == p.pos)
+                 (currentLevel g).monsters)
      && equipmentConsistent p g.items
      && validStatuses p.statuses
      && not (any (\s => s.statusKind == Mimicking) p.statuses)
