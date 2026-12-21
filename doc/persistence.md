@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.65（M5 スライス 141 の状態異常の種別検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.66（M5 スライス 142 のアイテムの呪い・保護フラグ検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-21
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.154, `doc/core-api.md` Draft 1.112
+- 前提: `doc/design.md` Draft 1.155, `doc/core-api.md` Draft 1.113
 
 ## 1. 方針
 
@@ -380,15 +380,18 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
 | `location` | object | `floor`, `pack`, `monster` のいずれか |
 | `count` | integer | 1 以上 |
 | `enchant` | integer | 強化値。武器・防具・指輪以外は 0 |
-| `cursed` | boolean | 呪い |
+| `cursed` | boolean | 呪い。武器・防具・指輪以外は false |
 | `charges` | integer | 光の杖は 0〜19、それ以外の杖は 0〜7、杖以外は 0 |
-| `protected` | boolean | 劣化耐性 |
+| `protected` | boolean | 劣化耐性。防具以外は false |
 | `hitBonus` | integer | 武器の命中補正。略時は武器なら `enchant`、非武器なら 0 |
 
 - `hitBonus` は武器（`Weapon`）の命中補正で、生成時は `enchant` と同じ値に
   なる。非武器では常に 0 で、非武器に非ゼロの `hitBonus` が書かれていれば
   セーブ全体を拒否する。古いセーブで省略されていれば、武器は `enchant`、
   非武器は 0 として読み込む。
+- `cursed` は武器・防具・指輪だけが持ち、それ以外の種別で true なら
+  ロードエラー。`protected` は防具だけが持ち、それ以外の種別で true なら
+  ロードエラー。
 - `charges` は杖（`Wand`）だけが持ち、光の杖は 0〜19、それ以外は
   0〜7 の範囲、杖以外に非ゼロの値があればロードエラー。`enchant` は
   武器・防具・指輪だけが持ち、それ以外に非ゼロの値があればロードエラー。
@@ -650,7 +653,8 @@ seedHex : Bits64 -> String
   状態が既知、状態異常が重複せず `remaining >= 0`。モンスターの状態異常は
   `Confused` / `Held` / `Slowed` / `Hasted` / `Mimicking` / `Cancelled` の
   いずれか。
-- アイテム ID が一意で、`count > 0`。光の杖の `charges` は 0〜19、
+- アイテム ID が一意で、`count > 0`。`cursed` は武器・防具・指輪だけ、
+  `protected` は防具だけが持てる。光の杖の `charges` は 0〜19、
   それ以外の杖は 0〜7、杖以外の `charges` は 0。武器・防具・指輪以外の
   `enchant` は 0。非武器の `hitBonus` は 0。
 - `inventory` の長さ <= 23、ID が重複せず、`items` に存在し、
@@ -720,6 +724,8 @@ seedHex : Bits64 -> String
   ちょうどのモンスターを含むセーブを受理することを検証する。
 - プレイヤーの `Cancelled` とモンスターの `Blinded` を拒否し、プレイヤーの
   `Held` とモンスターの `Slowed` を受理することを検証する。
+- 呪われたポーションと保護されたポーションを拒否し、呪われた武器と
+  保護された防具を受理することを検証する。
 - 岩の上と閉じたドアの上にある罠を含むセーブを拒否することを検証する。
 - プレイヤーと同じマスにいるモンスターを含むセーブを拒否し、隣のマスに
   いるモンスターを含むセーブを受理することを検証する。

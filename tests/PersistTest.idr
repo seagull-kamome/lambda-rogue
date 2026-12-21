@@ -664,6 +664,50 @@ run = do
         } g0
   check "a save with enchantment on a non-equipment item is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp enchantedPotionGame)))
+  let cursedPotionId : Bits32
+      cursedPotionId = g0.nextItemId
+      cursedPotionGame : Game
+      cursedPotionGame =
+        { items := MkItem cursedPotionId (Potion PotionHealing) InPack 1 0
+                          True 0 False 0 :: g0.items
+        , nextItemId := cursedPotionId + 1
+        , player := { inventory := [cursedPotionId] } g0.player
+        } g0
+  check "a save with a cursed non-equipment item is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp cursedPotionGame)))
+  let protectedPotionId : Bits32
+      protectedPotionId = g0.nextItemId
+      protectedPotionGame : Game
+      protectedPotionGame =
+        { items := MkItem protectedPotionId (Potion PotionHealing) InPack 1 0
+                          False 0 True 0 :: g0.items
+        , nextItemId := protectedPotionId + 1
+        , player := { inventory := [protectedPotionId] } g0.player
+        } g0
+  check "a save with a protected non-armor item is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp protectedPotionGame)))
+  let cursedWeaponId : Bits32
+      cursedWeaponId = g0.nextItemId
+      cursedWeaponGame : Game
+      cursedWeaponGame =
+        { items := MkItem cursedWeaponId (Weapon Dagger) InPack 1 0
+                          True 0 False 0 :: g0.items
+        , nextItemId := cursedWeaponId + 1
+        , player := { inventory := [cursedWeaponId] } g0.player
+        } g0
+  check "a save with a cursed weapon round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp cursedWeaponGame)))
+  let protectedArmorId : Bits32
+      protectedArmorId = g0.nextItemId
+      protectedArmorGame : Game
+      protectedArmorGame =
+        { items := MkItem protectedArmorId (Armor LeatherArmor) InPack 1 0
+                          False 0 True 0 :: g0.items
+        , nextItemId := protectedArmorId + 1
+        , player := { inventory := [protectedArmorId] } g0.player
+        } g0
+  check "a save with protected armor round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp protectedArmorGame)))
   let armorId : Bits32
       armorId = g0.nextItemId
       ringId : Bits32
