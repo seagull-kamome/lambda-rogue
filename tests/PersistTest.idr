@@ -708,6 +708,50 @@ run = do
         } g0
   check "a save with protected armor round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp protectedArmorGame)))
+  let zeroProtectionId : Bits32
+      zeroProtectionId = g0.nextItemId
+      zeroProtectionGame : Game
+      zeroProtectionGame =
+        { items := MkItem zeroProtectionId (Ring RingProtection) InPack 1 0
+                          False 0 False 0 :: g0.items
+        , nextItemId := zeroProtectionId + 1
+        , player := { inventory := [zeroProtectionId] } g0.player
+        } g0
+  check "a save with a zero-enchant stat ring is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp zeroProtectionGame)))
+  let enchantedTeleportId : Bits32
+      enchantedTeleportId = g0.nextItemId
+      enchantedTeleportGame : Game
+      enchantedTeleportGame =
+        { items := MkItem enchantedTeleportId (Ring RingTeleportation) InPack 1 1
+                          True 0 False 0 :: g0.items
+        , nextItemId := enchantedTeleportId + 1
+        , player := { inventory := [enchantedTeleportId] } g0.player
+        } g0
+  check "a save with an enchanted fixed ring is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp enchantedTeleportGame)))
+  let cursedProtectionId : Bits32
+      cursedProtectionId = g0.nextItemId
+      cursedProtectionGame : Game
+      cursedProtectionGame =
+        { items := MkItem cursedProtectionId (Ring RingProtection) InPack 1 (-1)
+                          True 0 False 0 :: g0.items
+        , nextItemId := cursedProtectionId + 1
+        , player := { inventory := [cursedProtectionId] } g0.player
+        } g0
+  check "a save with a cursed stat ring round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp cursedProtectionGame)))
+  let plainTeleportId : Bits32
+      plainTeleportId = g0.nextItemId
+      plainTeleportGame : Game
+      plainTeleportGame =
+        { items := MkItem plainTeleportId (Ring RingTeleportation) InPack 1 0
+                          True 0 False 0 :: g0.items
+        , nextItemId := plainTeleportId + 1
+        , player := { inventory := [plainTeleportId] } g0.player
+        } g0
+  check "a save with an unenchanted fixed ring round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp plainTeleportGame)))
   let armorId : Bits32
       armorId = g0.nextItemId
       ringId : Bits32

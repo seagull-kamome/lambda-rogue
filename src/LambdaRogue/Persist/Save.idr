@@ -535,6 +535,16 @@ wandChargeOk (Wand WandLight) c = c >= 0 && c <= 19
 wandChargeOk (Wand _) c = c >= 0 && c <= 7
 wandChargeOk _ c = c == 0
 
+statRingEnchantOk : Int32 -> Bool
+statRingEnchantOk c = c == -1 || c == 1 || c == 2
+
+ringEnchantOk : RingKind -> Int32 -> Bool
+ringEnchantOk RingProtection c = statRingEnchantOk c
+ringEnchantOk RingAddStrength c = statRingEnchantOk c
+ringEnchantOk RingDexterity c = statRingEnchantOk c
+ringEnchantOk RingIncreaseDamage c = statRingEnchantOk c
+ringEnchantOk _ c = c == 0
+
 itemFlagsOk : Item -> Bool
 itemFlagsOk i =
   let equipment = case i.kind of
@@ -564,7 +574,7 @@ validItems g =
      && all (\i => case i.kind of
                       Weapon _ => True
                       Armor _ => True
-                      Ring _ => True
+                      Ring r => ringEnchantOk r i.enchant
                       _ => i.enchant == 0) g.items
      && all (\i => case i.kind of
                       Weapon _ => True
