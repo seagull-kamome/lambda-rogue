@@ -15,6 +15,7 @@ import LambdaRogue.App.Model
 import LambdaRogue.Core.Bitset
 import LambdaRogue.Core.Dungeon
 import LambdaRogue.Core.Game
+import LambdaRogue.Core.Geometry
 import LambdaRogue.Core.Message
 import LambdaRogue.Core.Replay
 import LambdaRogue.Core.Rng
@@ -1054,6 +1055,18 @@ run = do
       oobPlayer = { player := ({ pos := MkCoord 80 0 } g0.player) } g0
   check "a save with an out-of-bounds player position is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp oobPlayer)))
+  let rockPlayer : Game
+      rockPlayer =
+        { player := ({ pos := MkCoord 0 0 } g0.player) } g0
+  check "a save with the player standing in rock is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp rockPlayer)))
+  let doorPlayer : Game
+      doorPlayer =
+        updateCurrentLevel
+          (\l => { tiles := setTile (MkCoord 0 0) (Door Closed) l.tiles } l)
+          ({ player := ({ pos := MkCoord 0 0 } g0.player) } g0)
+  check "a save with the player on a closed door round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp doorPlayer)))
   let oobFloorItem : Game
       oobFloorItem =
         { items := newItem g0.nextItemId (Food FoodRation)

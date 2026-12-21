@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.55（M5 スライス 131 のログのターン順検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.56（M5 スライス 132 のプレイヤー位置の地形検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-21
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.144, `doc/core-api.md` Draft 1.102
+- 前提: `doc/design.md` Draft 1.145, `doc/core-api.md` Draft 1.103
 
 ## 1. 方針
 
@@ -676,6 +676,8 @@ seedHex : Bits64 -> String
   罠による死因では現在の階にその種別が存在する。
 - `messages` が 200 件以下で、各メッセージの `turn` が 0 以上
   `Game.turn` 以下であり、`turn` が新しい順（等しいか減少）に並ぶ。
+- プレイヤーの位置が写像範囲内で、現在の階のそのタイルが通行可能または
+  開扉可能。
 - `PersistTest` がスキーマ・種別・バージョン・`savedAt` の検証、
   JSON/テキスト往復、不正な ID カウンタ、存在しない所持品、
   `inventory` にない装備、装備種別の不一致、左右の指輪の重複、
@@ -694,6 +696,8 @@ seedHex : Bits64 -> String
   `turn = 0` のセーブを受理することを検証する。
 - メッセージの `turn` が新しい順でないセーブを拒否し、同じターンを
   含む新しい順のセーブを受理することを検証する。
+- 範囲外のプレイヤー位置を拒否し、岩の上のプレイヤーを拒否、
+  閉じたドアの上のプレイヤーを受理することを検証する。
 - `quietTurns > turn` を拒否し、`quietTurns = turn` のセーブを受理することを
   検証する。
 - 同じ階の同じマスに重なるモンスター・罠を拒否し、位置が異なるモンスターと

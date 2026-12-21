@@ -431,6 +431,8 @@ validPlayer g =
       equipped : List (Maybe Bits32)
       equipped = [p.wielded, p.worn, p.leftRing, p.rightRing]
   in inBounds p.pos
+     && maybe False (\t => walkable t || openable t)
+                  (tileAt (currentLevel g).tiles p.pos)
      && p.maxHp >= 1 && p.hp >= 0 && p.hp <= p.maxHp
      && p.maxStrength >= 1
      && p.strength >= 0 && p.strength <= p.maxStrength
