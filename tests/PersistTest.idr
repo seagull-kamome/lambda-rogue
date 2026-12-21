@@ -886,7 +886,9 @@ run = do
   let trapDeath : Game
       trapDeath =
         updateCurrentLevel
-          (\l => { traps := [MkTrap (MkCoord 10 5) ArrowTrap False] } l)
+          (\l => { traps := [MkTrap (MkCoord 10 18) ArrowTrap False]
+                 , tiles := setTile (MkCoord 10 18) Floor l.tiles
+                 } l)
           ({ player := { hp := 0 } g0.player
            , over := Just (Dead (KilledByTrap ArrowTrap))
            } g0)
@@ -1104,7 +1106,9 @@ run = do
         updateCurrentLevel
           (\l => { monsters := [], traps := []
                 , tiles := setTile (MkCoord 10 18) Floor
-                             (setTile (MkCoord 11 18) Floor l.tiles)
+                             (setTile (MkCoord 11 18) Floor
+                                (setTile (MkCoord 12 18) Floor
+                                   (setTile (MkCoord 13 18) Floor l.tiles)))
                 } l)
           ({ items := filter (\i => case i.location of
                                          CarriedBy _ => False
@@ -1121,8 +1125,8 @@ run = do
     (isNothing (saveFromJSON (saveToJSON Manual stamp stackedMonsters)))
   let stackedTraps : Game
       stackedTraps =
-        let t1 = MkTrap (MkCoord 12 5) Bear False
-            t2 = MkTrap (MkCoord 12 5) ArrowTrap False
+        let t1 = MkTrap (MkCoord 12 18) Bear False
+            t2 = MkTrap (MkCoord 12 18) ArrowTrap False
         in updateCurrentLevel
              (\l => { traps := [t1, t2] } l) occupiedBase
   check "a save with two traps on one cell is rejected"
@@ -1131,13 +1135,29 @@ run = do
       spreadOccupants =
         let m1 = MkMonster g0.nextMonsterId Emu (MkCoord 10 18) 4 4 Asleep []
             m2 = MkMonster (g0.nextMonsterId + 1) Orc (MkCoord 11 18) 4 4 Asleep []
-            t1 = MkTrap (MkCoord 12 5) Bear False
-            t2 = MkTrap (MkCoord 13 5) ArrowTrap False
+            t1 = MkTrap (MkCoord 12 18) Bear False
+            t2 = MkTrap (MkCoord 13 18) ArrowTrap False
         in updateCurrentLevel
              (\l => { monsters := [m1, m2], traps := [t1, t2] } l)
              ({ nextMonsterId := g0.nextMonsterId + 2 } occupiedBase)
   check "a save with distinct monster and trap cells round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp spreadOccupants)))
+  let rockTrap : Game
+      rockTrap =
+        updateCurrentLevel
+          (\l => { traps := [MkTrap (MkCoord 0 0) Bear False] } l)
+          occupiedBase
+  check "a save with a trap in rock is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp rockTrap)))
+  let doorTrap : Game
+      doorTrap =
+        updateCurrentLevel
+          (\l => { traps := [MkTrap (MkCoord 0 0) Bear False]
+                 , tiles := setTile (MkCoord 0 0) (Door Closed) l.tiles
+                 } l)
+          occupiedBase
+  check "a save with a trap on a closed door is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp doorTrap)))
   let rockMonster : Monster
       rockMonster = MkMonster g0.nextMonsterId Emu (MkCoord 0 0) 4 4 Asleep []
       rockMonsterGame : Game

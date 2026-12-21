@@ -496,7 +496,9 @@ validLevels g =
                                && m.hp >= 1 && m.hp <= m.maxHp
                                && maybe False walkable
                                     (tileAt l.tiles m.pos)) l.monsters
-                && all (\t : Trap => inBounds t.pos) l.traps
+                && all (\t : Trap => inBounds t.pos
+                                    && maybe False walkable
+                                         (tileAt l.tiles t.pos)) l.traps
                 && length (nub (map (\m => m.pos) l.monsters))
                    == length l.monsters
                 && length (nub (map (\t : Trap => t.pos) l.traps))
