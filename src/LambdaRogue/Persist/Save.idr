@@ -451,6 +451,11 @@ validPlayer g =
      && validStatuses p.statuses
      && not (any (\s => s.statusKind == Mimicking) p.statuses)
 
+monsterHpInRange : Monster -> Bool
+monsterHpInRange m =
+  let lvl = (monsterSpec m.kind).level
+  in m.maxHp >= lvl && m.maxHp <= lvl * 8
+
 validRoom : Room -> Bool
 validRoom r =
   r.x >= 0 && r.y >= 0
@@ -494,6 +499,7 @@ validLevels g =
                 && roomsDisjoint l.rooms
                 && all (\m => inBounds m.pos && m.maxHp >= 1
                                && m.hp >= 1 && m.hp <= m.maxHp
+                               && monsterHpInRange m
                                && maybe False walkable
                                     (tileAt l.tiles m.pos)) l.monsters
                 && all (\t : Trap => inBounds t.pos

@@ -1182,6 +1182,22 @@ run = do
           ({ nextMonsterId := g0.nextMonsterId + 1 } occupiedBase)
   check "a save with a monster on a closed door is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp doorMonsterGame)))
+  let strongMonster : Game
+      strongMonster =
+        let m = MkMonster g0.nextMonsterId Emu (MkCoord 10 18) 9 9 Asleep []
+        in updateCurrentLevel
+             (\l => { monsters := [m] } l)
+             ({ nextMonsterId := g0.nextMonsterId + 1 } occupiedBase)
+  check "a save with a monster above its HP range is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp strongMonster)))
+  let maxMonster : Game
+      maxMonster =
+        let m = MkMonster g0.nextMonsterId Emu (MkCoord 10 18) 8 8 Asleep []
+        in updateCurrentLevel
+             (\l => { monsters := [m] } l)
+             ({ nextMonsterId := g0.nextMonsterId + 1 } occupiedBase)
+  check "a save with a monster at its HP maximum round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp maxMonster)))
   let sharedCell : Game
       sharedCell =
         let m = MkMonster g0.nextMonsterId Emu (MkCoord 10 18) 4 4 Asleep []

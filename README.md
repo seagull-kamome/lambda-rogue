@@ -60,7 +60,7 @@ idris2-rc2 --codegen rc2 --build lambda-rogue.ipkg
 ./verify.sh
 ```
 
-This runs a clean build, the full test suite (1503 checks), and a PTY smoke test
+This runs a clean build, the full test suite (1505 checks), and a PTY smoke test
 that starts, draws and quits the executable. Test data is isolated under
 `build/verify-data`; real saves, scores and settings are not touched.
 
@@ -263,7 +263,9 @@ with monsters on impassable terrain, slice 134 rejected saves with a
 monster sharing the player's cell, slice 135 rejected saves with floor
 items on impassable terrain, slice 136 rejected saves with traps on
 impassable terrain, slice 137 rejected saves whose visible cells were not
-explored, and slice 138 rejected saves whose player cell was not explored.
+explored, and slice 138 rejected saves whose player cell was not explored,
+and slice 139 rejected monsters whose maximum HP was outside their kind's
+hit-dice range.
 
 ## Next priorities
 
