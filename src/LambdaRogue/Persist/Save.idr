@@ -515,6 +515,10 @@ validItems g =
       monIds = monsterIds g.levels
       levelDepths = map (\l : Level => l.depth) g.levels
       packIds = map (.id) (filter (\i => i.location == InPack) g.items)
+      floorOk = \d, c =>
+        case find (\l : Level => l.depth == d) g.levels of
+          Just l => maybe False walkable (tileAt l.tiles c)
+          Nothing => False
   in length (nub itemIds) == length itemIds
      && all (\i => i.count > 0) g.items
      && all (\i => case i.kind of
@@ -530,6 +534,7 @@ validItems g =
                       _ => i.hitBonus == 0) g.items
      && all (\i => case i.location of
                      OnFloor d c => elem d levelDepths && inBounds c
+                                    && floorOk d c
                      InPack => elem i.id g.player.inventory
                      CarriedBy m => elem m monIds) g.items
      && all (\i => elem i packIds) g.player.inventory

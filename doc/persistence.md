@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.58（M5 スライス 134 のプレイヤーとモンスターの重なり検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.59（M5 スライス 135 の床アイテム位置の地形検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-21
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.147, `doc/core-api.md` Draft 1.105
+- 前提: `doc/design.md` Draft 1.148, `doc/core-api.md` Draft 1.106
 
 ## 1. 方針
 
@@ -667,8 +667,8 @@ seedHex : Bits64 -> String
   重複なくすべて使う。
 - `foundItems` に重複がなく、各 ID は `nextItemId` 未満。
 - `nextMonsterId` / `nextItemId` が既存の最大 ID より大きい。
-- 床アイテムの `depth` が `levels` に存在し、モンスター所持の ID が
-  実在する。
+- 床アイテムの `depth` が `levels` に存在し、その階の位置のタイルが
+  通行可能。モンスター所持の ID が実在する。
 - `over` が `null` か、既知の結果・死因。死亡結果では `player.hp == 0`、
   生存中・勝利では `player.hp >= 1`。飢餓死では `player.hunger == -850`、
   それ以外では `player.hunger > -850`。勝利結果では `depth == 1` かつ
@@ -699,6 +699,8 @@ seedHex : Bits64 -> String
   含む新しい順のセーブを受理することを検証する。
 - 範囲外のプレイヤー位置を拒否し、岩の上のプレイヤーを拒否、
   閉じたドアの上のプレイヤーを受理することを検証する。
+- 範囲外の床アイテムを拒否し、岩の上の床アイテムを拒否、床の上の
+  床アイテムを受理することを検証する。
 - `quietTurns > turn` を拒否し、`quietTurns = turn` のセーブを受理することを
   検証する。
 - 同じ階の同じマスに重なるモンスター・罠を拒否し、位置が異なるモンスターと

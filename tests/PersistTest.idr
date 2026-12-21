@@ -1075,6 +1075,30 @@ run = do
         } g0
   check "a save with an out-of-bounds floor item is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp oobFloorItem)))
+  let rockFloorItem : Game
+      rockFloorItem =
+        { items := newItem g0.nextItemId (Food FoodRation)
+                     (OnFloor 1 (MkCoord 0 0)) :: g0.items
+        , nextItemId := g0.nextItemId + 1
+        } g0
+  check "a save with a floor item in rock is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp rockFloorItem)))
+  let itemBase : Game
+      itemBase =
+        updateCurrentLevel
+          (\l => { tiles := setTile (MkCoord 10 18) Floor l.tiles } l)
+          ({ items := filter (\i => case i.location of
+                                         CarriedBy _ => False
+                                         _ => True)
+                             g0.items } g0)
+  let roomFloorItem : Game
+      roomFloorItem =
+        { items := newItem g0.nextItemId (Food FoodRation)
+                     (OnFloor 1 (MkCoord 10 18)) :: itemBase.items
+        , nextItemId := g0.nextItemId + 1
+        } itemBase
+  check "a save with a floor item on a floor tile round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp roomFloorItem)))
   let occupiedBase : Game
       occupiedBase =
         updateCurrentLevel
