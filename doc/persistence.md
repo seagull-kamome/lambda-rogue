@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.80（M5 スライス 156 の拘束フラグと venus flytrap の整合検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.81（M5 スライス 157 の食料なし階数の上限検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-21
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.169, `doc/core-api.md` Draft 1.127
+- 前提: `doc/design.md` Draft 1.170, `doc/core-api.md` Draft 1.128
 
 ## 1. 方針
 
@@ -644,8 +644,9 @@ seedHex : Bits64 -> String
 - `seed` 16 文字、`rng` 32 文字、`explored` / `visible` 448 文字の
   小文字 hex。
 - `turn >= 0`、`0 <= quietTurns <= turn`、`1 <= depth <= 26`。
-- `noFood >= 0`、`vfHits >= 0`。`flytrapHold` が true なら現在の階に
-  `VenusFlytrap` がいる。`vfHits` は flytrap がいなくても 0 以上ならよい。
+- `0 <= noFood <= depth`、`vfHits >= 0`。`flytrapHold` が true なら
+  現在の階に `VenusFlytrap` がいる。`vfHits` は flytrap がいなくても
+  0 以上ならよい。
 - `levels` の `depth` が一意で、現在の `depth` を含む。`levels` の先頭は
   現在の階層で、その `depth` は `Game.depth` と一致する。`depth` は
   `1..length levels` のちょうど集合で、階層の抜けがない。
@@ -774,6 +775,8 @@ seedHex : Bits64 -> String
   消えた発見済み ID を持つセーブを受理することを検証する。
 - flytrap のいない拘束セーブを拒否し、flytrap のいない `vfHits > 0` の
   セーブを受理することを検証する。
+- 深度を超える `noFood` のセーブを拒否し、`noFood` が深度に等しいセーブを
+  受理することを検証する。
 - 岩の上と閉じたドアの上にある罠を含むセーブを拒否することを検証する。
 - プレイヤーと同じマスにいるモンスターを含むセーブを拒否し、隣のマスに
   いるモンスターを含むセーブを受理することを検証する。

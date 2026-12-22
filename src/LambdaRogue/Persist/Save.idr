@@ -737,7 +737,7 @@ validGame : Game -> Bool
 validGame g =
   g.turn >= 0
   && g.quietTurns >= 0 && g.quietTurns <= g.turn
-  && g.noFood >= 0
+  && g.noFood >= 0 && g.noFood <= g.depth
   && g.vfHits >= 0
   && g.depth >= 1 && g.depth <= 26
   && visibleWithinExplored g

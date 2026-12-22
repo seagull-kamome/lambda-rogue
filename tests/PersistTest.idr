@@ -489,6 +489,14 @@ run = do
   let gVfHits = { vfHits := 3 } (newGame 43)
   check "a save with flytrap hit history and no flytrap round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp gVfHits)))
+  let noFoodOverDepth : Game
+      noFoodOverDepth = { noFood := 2 } (newGame 42)
+  check "a save with more foodless levels than its depth is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp noFoodOverDepth)))
+  let noFoodAtDepth : Game
+      noFoodAtDepth = { noFood := 1 } (newGame 42)
+  check "a save with a foodless level count equal to its depth round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp noFoodAtDepth)))
   let gProom = case (currentLevel g0).rooms of
                  (r :: _) => { previousRoom := Just r } g0
                  [] => g0
