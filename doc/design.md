@@ -1,6 +1,6 @@
 # lambda-rogue 設計書
 
-- Status: Draft 1.170（M5 スライス 157 完了。食料なし階数の上限検証を追加）
+- Status: Draft 1.171（M5 スライス 158 完了。モンスター状態と異常の整合検証を追加）
 - Date: 2026-12-19
 - Target: Idris 2 0.8.0 / rc2 backend / termui 0.1.0 / rc2base 0.1.0
 - Reference: Rogue 5.4.4 (Berkeley Rogue) を第一候補とする
@@ -3494,6 +3494,16 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
   `noFood` が深度に等しいセーブを受理するチェックを追加した。
   全体は 1562 チェックから 1564 チェックになった。
 
+#### M5 スライス 158: モンスターの状態と状態異常の整合を検証する（完了）
+
+- [x] `Persist.Save.validLevels` に、`Mimicking` と `Cancelled` を同時に
+  持たず、`Held` を持つモンスターの状態が `Chasing` であることを検証する
+  条件を加えた。
+- [x] `PersistTest` に、`Chasing` の拘束モンスターと変身中の Xeroc を
+  受理する 2 チェック、睡眠中の拘束モンスターと拘束を解かれた変身中
+  Xeroc を拒否する 2 チェックを追加した。
+  全体は 1564 チェックから 1568 チェックになった。
+
 ## 10. リスクと未決事項
 
 ### 10.1 リスク
@@ -3762,3 +3772,4 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
 | D203 | 2026-12-22 | `Persist.Save.validItems` は `InPack` の全アイテム ID が `foundItems` に含まれることを要求する。 | `pickUp` はアイテムを `InPack` にしてパックへ加えると同時に `markItemFound` で `foundItems` に記録し、アイテムをパックから取り除く消費・投擲・盗難は `foundItems` を残す。開始時はパックも `foundItems` も空で、`foundItems` だけが先に増えることはない。しかし読み込みは `InPack` のアイテムがインベントリにあることだけを見ており、`foundItems` に記録のないパック内アイテムも受理していた。到達可能な状態の不変条件に合わせて検証し、正常なセーブ形式・`gameDigest`・既存データは変えない。 |
 | D204 | 2026-12-22 | `Persist.Save.validGame` は `flytrapHold` が true なら現在の階に `VenusFlytrap` がいることを要求する。 | `flytrapHold` は `HoldingAttack` を持つ venus flytrap の命中でだけ true になり、flytrap の死・polymorph・テレポート・階の移動で解除される。`vfHits` は flytrap の死で 0 になるが polymorph や階の移動では残るため、flytrap がいなくても正でありうる。しかし読み込みは拘束フラグを boolean としてだけ見ており、flytrap のいない拘束セーブも受理していた。拘束フラグだけを現在の階の flytrap と結び付け、`vfHits` は 0 以上に留め、正常なセーブ形式・`gameDigest`・既存データは変えない。 |
 | D205 | 2026-12-22 | `Persist.Save.validGame` は `noFood` が 0 以上 `depth` 以下であることを要求する。 | `noFood` は深度 1 の生成で 0 から高々 1 になり、階を降りるたびに 1 増え、食料を生成すると 0 に戻る。深度は 1 から 26 まで単調に増え、1 より浅くはならないため、訪れた階の数より `noFood` が大きくなることはない。しかし読み込みは負値だけを拒否しており、深度 1 で `noFood = 5` のようなセーブも受理していた。到達可能な範囲に制限し、正常なセーブ形式・`gameDigest`・既存データは変えない。 |
+| D206 | 2026-12-22 | `Persist.Save.validLevels` は `Mimicking` と `Cancelled` の同時所持を認めず、`Held` を持つモンスターの `state` が `Chasing` であることを要求する。 | `Held` は `runto` 対象の `Chasing` モンスターにだけ付き、拘束中は `monsterAct` が行動を止めるため状態は `Chasing` のまま保たれる。`Mimicking` は取消の杖が取り除いてから `Cancelled` を付けるため共存しない。しかし読み込みは状態異常の種別と残量だけを見ており、睡眠中の拘束モンスターや `Mimicking` と `Cancelled` を併せ持つ Xeroc も受理していた。到達可能な状態の関係を検証し、正常なセーブ形式・`gameDigest`・既存データは変えない。 |

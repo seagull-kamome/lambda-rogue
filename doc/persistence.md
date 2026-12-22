@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.81（M5 スライス 157 の食料なし階数の上限検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.82（M5 スライス 158 のモンスター状態と異常の整合検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-21
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.170, `doc/core-api.md` Draft 1.128
+- 前提: `doc/design.md` Draft 1.171, `doc/core-api.md` Draft 1.129
 
 ## 1. 方針
 
@@ -662,7 +662,9 @@ seedHex : Bits64 -> String
   状態が既知、状態異常が重複しない。モンスターの状態異常は
   `Confused` / `Held` / `Slowed` / `Hasted` / `Mimicking` / `Cancelled` の
   いずれかで、`Confused` は `remaining == 0`、`Held` / `Mimicking` /
-  `Cancelled` は 1、`Hasted` / `Slowed` は 1〜20。
+  `Cancelled` は 1、`Hasted` / `Slowed` は 1〜20。`Mimicking` は
+  `MimicObject` 能力を持つ種別だけが持ち、`Mimicking` と `Cancelled` は
+  共存せず、`Held` を持つモンスターの状態は `Chasing`。
 - アイテム ID が一意で、アミュレットは全体で 1 個以下。Gold の `count` は
   1〜260、それ以外は 1。Gold は `InPack` にならない。
   `cursed` は武器・防具・指輪だけ、
@@ -777,6 +779,9 @@ seedHex : Bits64 -> String
   セーブを受理することを検証する。
 - 深度を超える `noFood` のセーブを拒否し、`noFood` が深度に等しいセーブを
   受理することを検証する。
+- 睡眠中の拘束モンスターと `Mimicking` / `Cancelled` を併せ持つ Xeroc を
+  拒否し、`Chasing` の拘束モンスターと変身中の Xeroc を受理することを
+  検証する。
 - 岩の上と閉じたドアの上にある罠を含むセーブを拒否することを検証する。
 - プレイヤーと同じマスにいるモンスターを含むセーブを拒否し、隣のマスに
   いるモンスターを含むセーブを受理することを検証する。

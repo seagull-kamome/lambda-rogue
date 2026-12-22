@@ -1688,6 +1688,42 @@ run = do
              ({ nextMonsterId := g0.nextMonsterId + 1 } occupiedBase)
   check "a save with a slowed monster status round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp slowedMonster)))
+  let heldMonster : Game
+      heldMonster =
+        let m = MkMonster g0.nextMonsterId Emu (MkCoord 10 18) 4 4 Chasing
+                       [MkStatus Held 1]
+        in updateCurrentLevel
+             (\l => { monsters := [m] } l)
+             ({ nextMonsterId := g0.nextMonsterId + 1 } occupiedBase)
+  check "a save with a held chasing monster round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp heldMonster)))
+  let heldAsleepMonster : Game
+      heldAsleepMonster =
+        let m = MkMonster g0.nextMonsterId Emu (MkCoord 10 18) 4 4 Asleep
+                       [MkStatus Held 1]
+        in updateCurrentLevel
+             (\l => { monsters := [m] } l)
+             ({ nextMonsterId := g0.nextMonsterId + 1 } occupiedBase)
+  check "a save with a held sleeping monster is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp heldAsleepMonster)))
+  let mimickingXeroc : Game
+      mimickingXeroc =
+        let m = MkMonster g0.nextMonsterId Xeroc (MkCoord 10 18) 14 14 Asleep
+                       [MkStatus Mimicking 1]
+        in updateCurrentLevel
+             (\l => { monsters := [m] } l)
+             ({ nextMonsterId := g0.nextMonsterId + 1 } occupiedBase)
+  check "a save with a mimicking xeroc round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp mimickingXeroc)))
+  let mimickingCancelled : Game
+      mimickingCancelled =
+        let m = MkMonster g0.nextMonsterId Xeroc (MkCoord 10 18) 14 14 Asleep
+                       [MkStatus Mimicking 1, MkStatus Cancelled 1]
+        in updateCurrentLevel
+             (\l => { monsters := [m] } l)
+             ({ nextMonsterId := g0.nextMonsterId + 1 } occupiedBase)
+  check "a save with a mimicking cancelled monster is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp mimickingCancelled)))
   let expiredPlayerStatus : Game
       expiredPlayerStatus =
         { player := { statuses := [MkStatus Held 0] } g0.player } g0

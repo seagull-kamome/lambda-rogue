@@ -566,6 +566,11 @@ validLevels g =
                                       m.statuses) l.monsters
                 && all (\m => not (isMimicking m)
                                || hasAbility MimicObject m.kind) l.monsters
+                && all (\m => not (isMimicking m && isCancelled m)
+                               && (not (any (\s : Status =>
+                                               s.statusKind == Held)
+                                           m.statuses)
+                                   || m.state == Chasing)) l.monsters
                 && maybe True inBounds l.upStairs
                 && maybe True inBounds l.downStairs
                 && maybe False (\c => getBit c.x c.y l.explored) l.upStairs
