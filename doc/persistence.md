@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.73（M5 スライス 149 の既知種別の対象検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.74（M5 スライス 150 の指輪の呪いと強化値の整合検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-21
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.162, `doc/core-api.md` Draft 1.120
+- 前提: `doc/design.md` Draft 1.163, `doc/core-api.md` Draft 1.121
 
 ## 1. 方針
 
@@ -380,7 +380,7 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
 | `location` | object | `floor`, `pack`, `monster` のいずれか |
 | `count` | integer | Gold は 1〜260、それ以外は 1 |
 | `enchant` | integer | 強化値。武器は -3 以上、防具以外は 0、能力指輪は -1 / +1 / +2、その他の指輪は 0 |
-| `cursed` | boolean | 呪い。武器・防具・指輪以外は false |
+| `cursed` | boolean | 呪い。武器・防具・指輪以外は false。能力指輪の +1 / +2 と固定効果の指輪は条件付き |
 | `charges` | integer | 光の杖は 0〜19、それ以外の杖は 0〜7、杖以外は 0 |
 | `protected` | boolean | 劣化耐性。防具以外は false |
 | `hitBonus` | integer | 武器の命中補正（-3 以上）。略時は武器なら `enchant`、非武器なら 0 |
@@ -393,7 +393,9 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
 - `cursed` は武器・防具・指輪だけが持ち、それ以外の種別で true なら
   ロードエラー。`protected` は防具だけが持ち、それ以外の種別で true なら
   ロードエラー。指輪の `enchant` は保護・筋力・敏捷・ダメージ増加の
-  4 種が -1 / +1 / +2、それ以外は 0。
+  4 種が -1 / +1 / +2、それ以外は 0。能力指輪は +1 / +2 なら
+  `cursed` が false、-1 ならどちらでもよい。テレポートとアグレッシブの
+  指輪は呪いの有無どちらも、それ以外の指輪は `cursed` が false。
 - `charges` は杖（`Wand`）だけが持ち、光の杖は 0〜19、それ以外は
   0〜7 の範囲、杖以外に非ゼロの値があればロードエラー。`enchant` は
   武器・防具・指輪だけが持ち、それ以外に非ゼロの値があればロードエラー。
@@ -750,6 +752,8 @@ seedHex : Bits64 -> String
   ことを検証する。
 - 既知の食料・金貨・アミュレットを含むセーブを拒否し、既知の武器・防具を
   含むセーブを受理することを検証する。
+- +1 の呪われた能力指輪と呪われた固定効果の指輪を拒否し、呪いのない
+  +2 能力指輪と呪いを解かれた -1 能力指輪を受理することを検証する。
 - 岩の上と閉じたドアの上にある罠を含むセーブを拒否することを検証する。
 - プレイヤーと同じマスにいるモンスターを含むセーブを拒否し、隣のマスに
   いるモンスターを含むセーブを受理することを検証する。

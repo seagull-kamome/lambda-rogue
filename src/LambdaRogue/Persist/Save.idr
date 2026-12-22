@@ -570,17 +570,26 @@ itemCountOk i =
     Gold => i.count >= 1 && i.count <= 260
     _ => i.count == 1
 
+ringCursedOk : RingKind -> Int32 -> Bool -> Bool
+ringCursedOk RingProtection e c = e == -1 || not c
+ringCursedOk RingAddStrength e c = e == -1 || not c
+ringCursedOk RingDexterity e c = e == -1 || not c
+ringCursedOk RingIncreaseDamage e c = e == -1 || not c
+ringCursedOk RingAggravateMonster _ _ = True
+ringCursedOk RingTeleportation _ _ = True
+ringCursedOk _ _ c = not c
+
 itemFlagsOk : Item -> Bool
 itemFlagsOk i =
-  let equipment = case i.kind of
-                    Weapon _ => True
-                    Armor _ => True
-                    Ring _ => True
-                    _ => False
-      armor = case i.kind of
-                Armor _ => True
-                _ => False
-  in (equipment || not i.cursed) && (armor || not i.protected)
+  let curseOk = case i.kind of
+                  Weapon _ => True
+                  Armor _ => True
+                  Ring r => ringCursedOk r i.enchant i.cursed
+                  _ => not i.cursed
+      armorOk = case i.kind of
+                  Armor _ => True
+                  _ => not i.protected
+  in curseOk && armorOk
 
 atMostOneAmulet : List Item -> Bool
 atMostOneAmulet items =

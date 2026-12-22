@@ -796,6 +796,50 @@ run = do
         } g0
   check "a save with a raised weapon enchantment and -3 hit bonus round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp splitWeaponGame)))
+  let cursedBlessedRingId : Bits32
+      cursedBlessedRingId = g0.nextItemId
+      cursedBlessedRingGame : Game
+      cursedBlessedRingGame =
+        { items := MkItem cursedBlessedRingId (Ring RingProtection) InPack 1 1
+                          True 0 False 0 :: g0.items
+        , nextItemId := cursedBlessedRingId + 1
+        , player := { inventory := [cursedBlessedRingId] } g0.player
+        } g0
+  check "a save with a cursed positively enchanted ring is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp cursedBlessedRingGame)))
+  let cursedPlainRingId : Bits32
+      cursedPlainRingId = g0.nextItemId
+      cursedPlainRingGame : Game
+      cursedPlainRingGame =
+        { items := MkItem cursedPlainRingId (Ring RingStealth) InPack 1 0
+                          True 0 False 0 :: g0.items
+        , nextItemId := cursedPlainRingId + 1
+        , player := { inventory := [cursedPlainRingId] } g0.player
+        } g0
+  check "a save with a cursed plain ring is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp cursedPlainRingGame)))
+  let blessedRingId : Bits32
+      blessedRingId = g0.nextItemId
+      blessedRingGame : Game
+      blessedRingGame =
+        { items := MkItem blessedRingId (Ring RingDexterity) InPack 1 2
+                          False 0 False 0 :: g0.items
+        , nextItemId := blessedRingId + 1
+        , player := { inventory := [blessedRingId] } g0.player
+        } g0
+  check "a save with an uncursed positively enchanted ring round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp blessedRingGame)))
+  let uncursedCursedRingId : Bits32
+      uncursedCursedRingId = g0.nextItemId
+      uncursedCursedRingGame : Game
+      uncursedCursedRingGame =
+        { items := MkItem uncursedCursedRingId (Ring RingAddStrength) InPack 1 (-1)
+                          False 0 False 0 :: g0.items
+        , nextItemId := uncursedCursedRingId + 1
+        , player := { inventory := [uncursedCursedRingId] } g0.player
+        } g0
+  check "a save with an uncursed negatively enchanted ring round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp uncursedCursedRingGame)))
   let stackedPotionId : Bits32
       stackedPotionId = g0.nextItemId
       stackedPotionGame : Game
