@@ -554,7 +554,10 @@ validLevels g =
                                     (tileAt l.tiles m.pos)) l.monsters
                 && all (\t : Trap => inBounds t.pos
                                     && maybe False walkable
-                                         (tileAt l.tiles t.pos)) l.traps
+                                         (tileAt l.tiles t.pos)
+                                    && (not t.revealed
+                                        || getBit t.pos.x t.pos.y l.explored))
+                       l.traps
                 && length (nub (map (\m => m.pos) l.monsters))
                    == length l.monsters
                 && length (nub (map (\t : Trap => t.pos) l.traps))

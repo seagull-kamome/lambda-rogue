@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.82（M5 スライス 158 のモンスター状態と異常の整合検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.83（M5 スライス 159 の発見済み罠の探索済み検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-21
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.171, `doc/core-api.md` Draft 1.129
+- 前提: `doc/design.md` Draft 1.172, `doc/core-api.md` Draft 1.130
 
 ## 1. 方針
 
@@ -658,6 +658,7 @@ seedHex : Bits64 -> String
   その位置は `Stairs Up`。`downStairs` は深さ 26 未満で存在して位置は
   `Stairs Down`、深さ 26 では `null`。
 - 同じ階でモンスターの座標が重複せず、罠の座標も重複しない。
+  `revealed` が true の罠のマスはその階で探索済み。
 - モンスター ID がラン全体で一意。`maxHp >= 1`、`1 <= hp <= maxHp`、
   状態が既知、状態異常が重複しない。モンスターの状態異常は
   `Confused` / `Held` / `Slowed` / `Hasted` / `Mimicking` / `Cancelled` の
@@ -781,6 +782,8 @@ seedHex : Bits64 -> String
   受理することを検証する。
 - 睡眠中の拘束モンスターと `Mimicking` / `Cancelled` を併せ持つ Xeroc を
   拒否し、`Chasing` の拘束モンスターと変身中の Xeroc を受理することを
+  検証する。
+- 未探索マスの発見済み罠を拒否し、探索済みマスの発見済み罠を受理することを
   検証する。
 - 岩の上と閉じたドアの上にある罠を含むセーブを拒否することを検証する。
 - プレイヤーと同じマスにいるモンスターを含むセーブを拒否し、隣のマスに

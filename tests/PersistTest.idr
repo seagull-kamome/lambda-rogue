@@ -1624,6 +1624,30 @@ run = do
           occupiedBase
   check "a save with a trap on a closed door is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp doorTrap)))
+  let trapCell : Coord
+      trapCell = MkCoord 10 18
+      onlyPlayerExplored : Game
+      onlyPlayerExplored =
+        let c = g0.player.pos
+        in updateCurrentLevel
+             (\l => { explored := setBit c.x c.y empty } l)
+             ({ visible := setBit c.x c.y empty } occupiedBase)
+      revealedTrap : Game
+      revealedTrap =
+        updateCurrentLevel
+          (\l => { traps := [MkTrap trapCell Bear True]
+                 , explored := setBit trapCell.x trapCell.y l.explored
+                 } l)
+          onlyPlayerExplored
+  check "a save with a revealed trap on an explored cell round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp revealedTrap)))
+  let revealedHiddenTrap : Game
+      revealedHiddenTrap =
+        updateCurrentLevel
+          (\l => { traps := [MkTrap trapCell Bear True] } l)
+          onlyPlayerExplored
+  check "a save with a revealed trap on an unexplored cell is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp revealedHiddenTrap)))
   let rockMonster : Monster
       rockMonster = MkMonster g0.nextMonsterId Emu (MkCoord 0 0) 4 4 Asleep []
       rockMonsterGame : Game
