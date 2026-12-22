@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.86（M5 スライス 162 の致命罠の種別と深度検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.87（M5 スライス 163 の到達可能な死因の検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-21
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.175, `doc/core-api.md` Draft 1.133
+- 前提: `doc/design.md` Draft 1.176, `doc/core-api.md` Draft 1.134
 
 ## 1. 方針
 
@@ -709,6 +709,8 @@ seedHex : Bits64 -> String
   現在の階にその種族がいて、攻撃可能な位置にいるか火炎ブレス能力を持つ。
   罠による死因ではプレイヤーのマスに発見済みのその種別の罠があり、
   種別は `ArrowTrap` / `DartTrap` か深度 26 の `TrapDoor` である。
+  `OtherDeath` は理由が `"killed by a bolt"` のときだけ受理し、
+  `Drained` は受理しない。
 - `messages` が 200 件以下で、各メッセージの `turn` が 0 以上
   `Game.turn` 以下であり、`turn` が新しい順（等しいか減少）に並ぶ。
 - プレイヤーの位置が写像範囲内で、現在の階のそのタイルが通行可能または
@@ -793,6 +795,8 @@ seedHex : Bits64 -> String
   Dragon による死を受理することを検証する。
 - Bear 罠による死と深度 1 の落とし戸罠による死を拒否し、DartTrap と
   深度 26 の落とし戸罠による死を受理することを検証する。
+- 反射ビーム死を受理し、到達不能な毒死・Drained・未知の `OtherDeath` を
+  拒否することを検証する。
 - 岩の上と閉じたドアの上にある罠を含むセーブを拒否することを検証する。
 - プレイヤーと同じマスにいるモンスターを含むセーブを拒否し、隣のマスに
   いるモンスターを含むセーブを受理することを検証する。

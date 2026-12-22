@@ -1240,6 +1240,34 @@ run = do
         } g0
   check "a save with a non-starved death at starvation hunger is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp deadAtStarvation)))
+  let boltDeath : Game
+      boltDeath =
+        { player := { hp := 0 } g0.player
+        , over := Just (Dead (OtherDeath "killed by a bolt"))
+        } g0
+  check "a save killed by a reflected bolt round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp boltDeath)))
+  let poisonDeath : Game
+      poisonDeath =
+        { player := { hp := 0 } g0.player
+        , over := Just (Dead (OtherDeath "poison"))
+        } g0
+  check "a save with an unreachable poison death is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp poisonDeath)))
+  let unknownDeath : Game
+      unknownDeath =
+        { player := { hp := 0 } g0.player
+        , over := Just (Dead (OtherDeath "fell into a pit"))
+        } g0
+  check "a save with an unknown other death is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp unknownDeath)))
+  let drainedDeath : Game
+      drainedDeath =
+        { player := { hp := 0 } g0.player
+        , over := Just (Dead Drained)
+        } g0
+  check "a save with an unreachable drained death is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp drainedDeath)))
   let aliveStarving : Game
       aliveStarving = { player := { hunger := -850 } g0.player } g0
   check "a save with living HP at starvation hunger is rejected"

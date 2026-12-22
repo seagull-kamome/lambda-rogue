@@ -723,8 +723,11 @@ validOutcome g =
       && any (\t : Trap => t.kind == kind
                           && t.pos == g.player.pos && t.revealed)
              (currentLevel g).traps
+    Just (Dead (OtherDeath reason)) =>
+      reason == "killed by a bolt"
+      && g.player.hp == 0 && g.player.hunger > starvingDeathAt
     Just (Dead _) =>
-      g.player.hp == 0 && g.player.hunger > starvingDeathAt
+      False
     Just Won =>
       g.player.hp >= 1
       && g.player.hunger > starvingDeathAt

@@ -1,6 +1,6 @@
 # lambda-rogue 設計書
 
-- Status: Draft 1.175（M5 スライス 162 完了。致命罠の種別と深度検証を追加）
+- Status: Draft 1.176（M5 スライス 163 完了。到達可能な死因の検証を追加）
 - Date: 2026-12-19
 - Target: Idris 2 0.8.0 / rc2 backend / termui 0.1.0 / rc2base 0.1.0
 - Reference: Rogue 5.4.4 (Berkeley Rogue) を第一候補とする
@@ -3540,6 +3540,15 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
   TrapDoor を拒否、深度 26 の TrapDoor を受理する 4 チェックを追加した。
   全体は 1575 チェックから 1579 チェックになった。
 
+#### M5 スライス 163: 到達可能な死因を検証する（完了）
+
+- [x] `Persist.Save.validOutcome` で、`OtherDeath` は
+  `"killed by a bolt"` だけを受理し、`Drained` やその他の
+  `OtherDeath` 文字列を拒否するようにした。
+- [x] `PersistTest` に、反射ビーム死を受理、到達不能な毒死・Drained・
+  未知の `OtherDeath` を拒否する 4 チェックを追加した。全体は
+  1579 チェックから 1583 チェックになった。
+
 ## 10. リスクと未決事項
 
 ### 10.1 リスク
@@ -3812,4 +3821,5 @@ M5 の優先順位は次の通り。残りの忠実性より、表示言語と�
 | D204 | 2026-12-22 | `Persist.Save.validGame` は `flytrapHold` が true なら現在の階に `VenusFlytrap` がいることを要求する。 | `flytrapHold` は `HoldingAttack` を持つ venus flytrap の命中でだけ true になり、flytrap の死・polymorph・テレポート・階の移動で解除される。`vfHits` は flytrap の死で 0 になるが polymorph や階の移動では残るため、flytrap がいなくても正でありうる。しかし読み込みは拘束フラグを boolean としてだけ見ており、flytrap のいない拘束セーブも受理していた。拘束フラグだけを現在の階の flytrap と結び付け、`vfHits` は 0 以上に留め、正常なセーブ形式・`gameDigest`・既存データは変えない。 |
 | D205 | 2026-12-22 | `Persist.Save.validGame` は `noFood` が 0 以上 `depth` 以下であることを要求する。 | `noFood` は深度 1 の生成で 0 から高々 1 になり、階を降りるたびに 1 増え、食料を生成すると 0 に戻る。深度は 1 から 26 まで単調に増え、1 より浅くはならないため、訪れた階の数より `noFood` が大きくなることはない。しかし読み込みは負値だけを拒否しており、深度 1 で `noFood = 5` のようなセーブも受理していた。到達可能な範囲に制限し、正常なセーブ形式・`gameDigest`・既存データは変えない。 |
 | D206 | 2026-12-22 | `Persist.Save.validLevels` は `Mimicking` と `Cancelled` の同時所持を認めず、`Held` を持つモンスターの `state` が `Chasing` であることを要求する。 | `Held` は `runto` 対象の `Chasing` モンスターにだけ付き、拘束中は `monsterAct` が行動を止めるため状態は `Chasing` のまま保たれる。`Mimicking` は取消の杖が取り除いてから `Cancelled` を付けるため共存しない。しかし読み込みは状態異常の種別と残量だけを見ており、睡眠中の拘束モンスターや `Mimicking` と `Cancelled` を併せ持つ Xeroc も受理していた。到達可能な状態の関係を検証し、正常なセーブ形式・`gameDigest`・既存データは変えない。 |
+| D211 | 2026-12-22 | `Persist.Save.validOutcome` は `OtherDeath` のとき理由が `"killed by a bolt"` であることだけを認め、`Drained` とその他の死因を拒否する。 | `OtherDeath "killed by a bolt"` は反射したビームがプレイヤーに当たったときだけ生成される。`Poisoned` 状態は現在どの処理も付与せず保存でも拒否されるため `OtherDeath "poison"` は到達できず、`Drained` や任意文字列の `OtherDeath` を生成する処理もない。しかし読み込みは死因の列挙値と文字列をそのまま受理していた。到達可能な状態の関係を検証し、正常なセーブ形式・`gameDigest`・既存データは変えない。 |
 | D207 | 2026-12-22 | `Persist.Save.validLevels` は `revealed` が true の罠のマスがその階で探索済みであることを要求する。 | 罠は踏んだときと隣接マスを探索したときに発見済みになり、どちらもそのマスは可視・探索済みになる。魔法の地図は現在階の全マスを探索済みにして全罠を発見済みにする。未探索のまま発見済みの罠は到達可能な状態に存在しない。しかし読み込みは `revealed` を boolean としてだけ見ており、未探索マスの発見済み罠も受理していた。到達可能な状態の不変条件に合わせて検証し、正常なセーブ形式・`gameDigest`・既存データは変えない。 |
