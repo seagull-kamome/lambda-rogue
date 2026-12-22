@@ -690,8 +690,8 @@ run = do
       cursedWeaponId = g0.nextItemId
       cursedWeaponGame : Game
       cursedWeaponGame =
-        { items := MkItem cursedWeaponId (Weapon Dagger) InPack 1 0
-                          True 0 False 0 :: g0.items
+        { items := MkItem cursedWeaponId (Weapon Dagger) InPack 1 (-1)
+                          True 0 False (-1) :: g0.items
         , nextItemId := cursedWeaponId + 1
         , player := { inventory := [cursedWeaponId] } g0.player
         } g0
@@ -840,6 +840,61 @@ run = do
         } g0
   check "a save with an uncursed negatively enchanted ring round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp uncursedCursedRingGame)))
+  let zeroCursedWeaponId : Bits32
+      zeroCursedWeaponId = g0.nextItemId
+      zeroCursedWeaponGame : Game
+      zeroCursedWeaponGame =
+        { items := MkItem zeroCursedWeaponId (Weapon Dagger) InPack 1 0
+                          True 0 False 0 :: g0.items
+        , nextItemId := zeroCursedWeaponId + 1
+        , player := { inventory := [zeroCursedWeaponId] } g0.player
+        } g0
+  check "a save with a cursed weapon at zero enchantment is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp zeroCursedWeaponGame)))
+  let zeroCursedArmorId : Bits32
+      zeroCursedArmorId = g0.nextItemId
+      zeroCursedArmorGame : Game
+      zeroCursedArmorGame =
+        { items := MkItem zeroCursedArmorId (Armor LeatherArmor) InPack 1 0
+                          True 0 False 0 :: g0.items
+        , nextItemId := zeroCursedArmorId + 1
+        , player := { inventory := [zeroCursedArmorId] } g0.player
+        } g0
+  check "a save with a cursed armor at zero enchantment is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp zeroCursedArmorGame)))
+  let splitCursedWeaponId : Bits32
+      splitCursedWeaponId = g0.nextItemId
+      splitCursedWeaponGame : Game
+      splitCursedWeaponGame =
+        { items := MkItem splitCursedWeaponId (Weapon Dagger) InPack 1 (-1)
+                          True 0 False 0 :: g0.items
+        , nextItemId := splitCursedWeaponId + 1
+        , player := { inventory := [splitCursedWeaponId] } g0.player
+        } g0
+  check "a save with a cursed weapon and mismatched hit bonus is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp splitCursedWeaponGame)))
+  let uncursedSplitWeaponId : Bits32
+      uncursedSplitWeaponId = g0.nextItemId
+      uncursedSplitWeaponGame : Game
+      uncursedSplitWeaponGame =
+        { items := MkItem uncursedSplitWeaponId (Weapon Dagger) InPack 1 (-2)
+                          False 0 False 1 :: g0.items
+        , nextItemId := uncursedSplitWeaponId + 1
+        , player := { inventory := [uncursedSplitWeaponId] } g0.player
+        } g0
+  check "a save with an uncursed split weapon round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp uncursedSplitWeaponGame)))
+  let cursedArmorId : Bits32
+      cursedArmorId = g0.nextItemId
+      cursedArmorGame : Game
+      cursedArmorGame =
+        { items := MkItem cursedArmorId (Armor LeatherArmor) InPack 1 (-2)
+                          True 0 False 0 :: g0.items
+        , nextItemId := cursedArmorId + 1
+        , player := { inventory := [cursedArmorId] } g0.player
+        } g0
+  check "a save with a cursed armor at negative enchantment round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp cursedArmorGame)))
   let stackedPotionId : Bits32
       stackedPotionId = g0.nextItemId
       stackedPotionGame : Game

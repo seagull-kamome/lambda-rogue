@@ -582,8 +582,9 @@ ringCursedOk _ _ c = not c
 itemFlagsOk : Item -> Bool
 itemFlagsOk i =
   let curseOk = case i.kind of
-                  Weapon _ => True
-                  Armor _ => True
+                  Weapon _ => not i.cursed
+                              || (i.enchant <= -1 && i.hitBonus == i.enchant)
+                  Armor _ => not i.cursed || i.enchant <= -1
                   Ring r => ringCursedOk r i.enchant i.cursed
                   _ => not i.cursed
       armorOk = case i.kind of
