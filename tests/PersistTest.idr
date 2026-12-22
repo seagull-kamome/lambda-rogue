@@ -1358,6 +1358,59 @@ run = do
            } g0)
   check "a save killed by a revealed trap under the player round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp trapDeath)))
+  let bearTrapDeath : Game
+      bearTrapDeath =
+        updateCurrentLevel
+          (\l => { traps := [MkTrap trapCell Bear True] } l)
+          ({ over := Just (Dead (KilledByTrap Bear)) } trapDeath)
+  check "a save killed by a bear trap is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp bearTrapDeath)))
+  let dartTrapDeath : Game
+      dartTrapDeath =
+        updateCurrentLevel
+          (\l => { traps := [MkTrap trapCell DartTrap True] } l)
+          ({ over := Just (Dead (KilledByTrap DartTrap)) } trapDeath)
+  check "a save killed by a dart trap under the player round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp dartTrapDeath)))
+  let trapdoorDeath : Game
+      trapdoorDeath =
+        updateCurrentLevel
+          (\l => { traps := [MkTrap trapCell TrapDoor True] } l)
+          ({ over := Just (Dead (KilledByTrap TrapDoor)) } trapDeath)
+  check "a save killed by a trapdoor above depth 26 is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp trapdoorDeath)))
+  let deepLevel : Int32 -> Level
+      deepLevel d =
+        let base = { depth := d, monsters := [], traps := []
+                   , tiles := setTile trapCell Floor
+                                (currentLevel g0).tiles
+                   } (currentLevel g0)
+            downExplored = case base.downStairs of
+                             Just c => setBit c.x c.y base.explored
+                             Nothing => base.explored
+            upExplored = case base.upStairs of
+                           Just c => setBit c.x c.y downExplored
+                           Nothing => downExplored
+        in if d == 26
+              then { downStairs := Nothing
+                   , explored := setBit trapCell.x trapCell.y upExplored
+                   } base
+              else { explored := downExplored } base
+      deepTrapdoorDeath : Game
+      deepTrapdoorDeath =
+        let levels = map deepLevel [26, 25 .. 1]
+            lvl26 : Level
+            lvl26 = case levels of
+                      (l :: _) => { traps := [MkTrap trapCell TrapDoor True]
+                                  } l
+                      [] => currentLevel g0
+        in { depth := 26
+           , levels := lvl26 :: drop 1 levels
+           , player := { pos := trapCell, hp := 0 } g0.player
+           , over := Just (Dead (KilledByTrap TrapDoor))
+           } g0
+  check "a save killed by a trapdoor at depth 26 round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp deepTrapdoorDeath)))
   let noTrapDeath : Game
       noTrapDeath =
         updateCurrentLevel (\l => { traps := [] } l)

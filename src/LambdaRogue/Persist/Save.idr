@@ -718,6 +718,8 @@ validOutcome g =
              (currentLevel g).monsters
     Just (Dead (KilledByTrap kind)) =>
       g.player.hp == 0 && g.player.hunger > starvingDeathAt
+      && (kind == ArrowTrap || kind == DartTrap
+          || (kind == TrapDoor && g.depth == 26))
       && any (\t : Trap => t.kind == kind
                           && t.pos == g.player.pos && t.revealed)
              (currentLevel g).traps
