@@ -714,13 +714,16 @@ validOutcome g =
       && any (\m : Monster => m.kind == kind) (currentLevel g).monsters
     Just (Dead (KilledByTrap kind)) =>
       g.player.hp == 0 && g.player.hunger > starvingDeathAt
-      && any (\t : Trap => t.kind == kind) (currentLevel g).traps
+      && any (\t : Trap => t.kind == kind
+                          && t.pos == g.player.pos && t.revealed)
+             (currentLevel g).traps
     Just (Dead _) =>
       g.player.hp == 0 && g.player.hunger > starvingDeathAt
     Just Won =>
       g.player.hp >= 1
       && g.player.hunger > starvingDeathAt
       && g.depth == 1
+      && (currentLevel g).upStairs == Just g.player.pos
       && any (\i : Item => i.kind == Amulet && i.location == InPack) g.items
     Nothing =>
       g.player.hp >= 1 && g.player.hunger > starvingDeathAt

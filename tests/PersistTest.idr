@@ -1273,6 +1273,16 @@ run = do
            } wonAlive
   check "a save with a won outcome above depth 1 is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp wonAtDepthTwo)))
+  let wonOffStairs : Game
+      wonOffStairs =
+        case (currentLevel wonAlive).downStairs of
+          Just c =>
+            updateCurrentLevel
+              (\l => { explored := setBit c.x c.y l.explored } l)
+              ({ player := { pos := c } wonAlive.player } wonAlive)
+          Nothing => wonAlive
+  check "a save with a won outcome off the up staircase is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp wonOffStairs)))
   let monsterDeath : Game
       monsterDeath =
         case (currentLevel g0).monsters of
@@ -1290,16 +1300,19 @@ run = do
         } g0
   check "a save killed by an absent monster is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp noMonsterDeath)))
-  let trapDeath : Game
+  let trapCell : Coord
+      trapCell = MkCoord 10 18
+      trapDeath : Game
       trapDeath =
         updateCurrentLevel
-          (\l => { traps := [MkTrap (MkCoord 10 18) ArrowTrap False]
-                 , tiles := setTile (MkCoord 10 18) Floor l.tiles
+          (\l => { traps := [MkTrap trapCell ArrowTrap True]
+                 , tiles := setTile trapCell Floor l.tiles
+                 , explored := setBit trapCell.x trapCell.y l.explored
                  } l)
-          ({ player := { hp := 0 } g0.player
+          ({ player := { pos := trapCell, hp := 0 } g0.player
            , over := Just (Dead (KilledByTrap ArrowTrap))
            } g0)
-  check "a save killed by a trap on the level round-trips"
+  check "a save killed by a revealed trap under the player round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp trapDeath)))
   let noTrapDeath : Game
       noTrapDeath =
@@ -1309,6 +1322,26 @@ run = do
            } g0)
   check "a save killed by an absent trap is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp noTrapDeath)))
+  let hiddenKillerTrap : Game
+      hiddenKillerTrap =
+        case (currentLevel trapDeath).traps of
+          (_ :: rest) =>
+            updateCurrentLevel
+              (\l => { traps := MkTrap trapCell ArrowTrap False :: rest } l)
+              trapDeath
+          [] => trapDeath
+  check "a save killed by a hidden trap under the player is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp hiddenKillerTrap)))
+  let distantKillerTrap : Game
+      distantKillerTrap =
+        updateCurrentLevel
+          (\l => { traps := [MkTrap (MkCoord 11 18) ArrowTrap True]
+                  , tiles := setTile (MkCoord 11 18) Floor l.tiles
+                  , explored := setBit 11 18 l.explored
+                  } l)
+          trapDeath
+  check "a save killed by a revealed trap elsewhere is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp distantKillerTrap)))
   let deadMonsterOnLevel : Monster
       deadMonsterOnLevel =
         MkMonster g0.nextMonsterId Emu (MkCoord 10 5) 0 4 Asleep []

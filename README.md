@@ -60,7 +60,7 @@ idris2-rc2 --codegen rc2 --build lambda-rogue.ipkg
 ./verify.sh
 ```
 
-This runs a clean build, the full test suite (1570 checks), and a PTY smoke test
+This runs a clean build, the full test suite (1573 checks), and a PTY smoke test
 that starts, draws and quits the executable. Test data is isolated under
 `build/verify-data`; real saves, scores and settings are not touched.
 
@@ -282,8 +282,9 @@ visited lower levels whose down staircase was left unexplored, and slice 155
 rejected packed items that were never marked as found, and slice 156 rejected
 flytrap holds with no venus flytrap on the current level, and slice 157 rejected
 foodless-level counters larger than the current depth, slice 158 rejected
-held monsters that were not chasing and mimics marked cancelled, and slice 159
-rejected revealed traps on unexplored cells.
+held monsters that were not chasing and mimics marked cancelled, slice 159
+rejected revealed traps on unexplored cells, and slice 160 rejected wins off
+the up staircase and deaths by hidden or distant traps.
 
 ## Next priorities
 
