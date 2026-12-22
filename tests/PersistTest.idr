@@ -1283,16 +1283,60 @@ run = do
           Nothing => wonAlive
   check "a save with a won outcome off the up staircase is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp wonOffStairs)))
-  let monsterDeath : Game
+  let combatCell : Coord
+      combatCell = MkCoord 10 18
+      besideCell : Coord
+      besideCell = MkCoord 11 18
+      combatBase : Game
+      combatBase =
+        updateCurrentLevel
+          (\l => { monsters := [], traps := []
+                 , tiles := setTile combatCell Floor
+                              (setTile besideCell Floor
+                                 (setTile (MkCoord 13 18) Floor l.tiles))
+                 , explored := setBit 13 18
+                                 (setBit besideCell.x besideCell.y
+                                    (setBit combatCell.x combatCell.y
+                                       l.explored))
+                 } l)
+          ({ player := { pos := combatCell } g0.player
+           , visible := setBit 13 18
+                          (setBit besideCell.x besideCell.y
+                             (setBit combatCell.x combatCell.y g0.visible))
+           } g0)
+      monsterDeath : Game
       monsterDeath =
-        case (currentLevel g0).monsters of
-          (m :: _) =>
-            { player := { hp := 0 } g0.player
-            , over := Just (Dead (KilledBy m.kind))
-            } g0
-          [] => g0
-  check "a save killed by a monster on the level round-trips"
+        let m = MkMonster g0.nextMonsterId Emu besideCell 4 4 Asleep []
+        in updateCurrentLevel
+             (\l => { monsters := [m] } l)
+             ({ nextMonsterId := g0.nextMonsterId + 1
+              , player := { hp := 0 } combatBase.player
+              , over := Just (Dead (KilledBy Emu))
+              } combatBase)
+  check "a save killed by an adjacent monster round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp monsterDeath)))
+  let distantMonsterDeath : Game
+      distantMonsterDeath =
+        let m = MkMonster g0.nextMonsterId Emu (MkCoord 13 18) 4 4 Asleep []
+        in updateCurrentLevel
+             (\l => { monsters := [m] } l)
+             ({ nextMonsterId := g0.nextMonsterId + 1
+              , player := { hp := 0 } combatBase.player
+              , over := Just (Dead (KilledBy Emu))
+              } combatBase)
+  check "a save killed by a distant monster is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp distantMonsterDeath)))
+  let distantDragonDeath : Game
+      distantDragonDeath =
+        let m = MkMonster g0.nextMonsterId Dragon (MkCoord 13 18) 80 80 Awake []
+        in updateCurrentLevel
+             (\l => { monsters := [m] } l)
+             ({ nextMonsterId := g0.nextMonsterId + 1
+              , player := { hp := 0 } combatBase.player
+              , over := Just (Dead (KilledBy Dragon))
+              } combatBase)
+  check "a save killed by a distant fire-breathing dragon round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp distantDragonDeath)))
   let noMonsterDeath : Game
       noMonsterDeath =
         { player := { hp := 0 } g0.player

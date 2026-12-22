@@ -20,6 +20,7 @@ import Language.JSON
 import LambdaRogue.Core.Bitset
 import LambdaRogue.Core.Combat
 import LambdaRogue.Core.Dungeon
+import LambdaRogue.Core.Game
 import LambdaRogue.Core.Geometry
 import LambdaRogue.Core.Item
 import LambdaRogue.Core.Monster
@@ -711,7 +712,10 @@ validOutcome g =
       g.player.hp == 0 && g.player.hunger == starvingDeathAt
     Just (Dead (KilledBy kind)) =>
       g.player.hp == 0 && g.player.hunger > starvingDeathAt
-      && any (\m : Monster => m.kind == kind) (currentLevel g).monsters
+      && any (\m : Monster => m.kind == kind
+                          && (hasAbility FireBreath m.kind
+                              || canStrike g m.pos g.player.pos))
+             (currentLevel g).monsters
     Just (Dead (KilledByTrap kind)) =>
       g.player.hp == 0 && g.player.hunger > starvingDeathAt
       && any (\t : Trap => t.kind == kind
