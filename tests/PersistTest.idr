@@ -1630,6 +1630,31 @@ run = do
              ({ nextMonsterId := g0.nextMonsterId + 1 } occupiedBase)
   check "a save with a permanently confused monster round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp confusedMonster)))
+  let overlongConfusion : Game
+      overlongConfusion =
+        { player := { statuses := [MkStatus Confused 21] } g0.player } g0
+  check "a save with confusion above 20 turns is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp overlongConfusion)))
+  let overlongMagic : Game
+      overlongMagic =
+        { player := { statuses := [MkStatus DetectMagic 3] } g0.player } g0
+  check "a save with magic detection above 2 turns is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp overlongMagic)))
+  let overlongLevitation : Game
+      overlongLevitation =
+        { player := { statuses := [MkStatus Levitated 32] } g0.player } g0
+  check "a save with levitation above 31 turns is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp overlongLevitation)))
+  let maxConfusion : Game
+      maxConfusion =
+        { player := { statuses := [MkStatus Confused 20] } g0.player } g0
+  check "a save with confusion at 20 turns round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp maxConfusion)))
+  let maxFaint : Game
+      maxFaint =
+        { player := { statuses := [MkStatus Fainted 11] } g0.player } g0
+  check "a save with fainting at 11 turns round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp maxFaint)))
   let sharedCell : Game
       sharedCell =
         let m = MkMonster g0.nextMonsterId Emu (MkCoord 10 18) 4 4 Asleep []

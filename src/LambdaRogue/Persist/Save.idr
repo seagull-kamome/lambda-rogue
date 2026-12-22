@@ -372,11 +372,33 @@ monsterStatusKinds : List StatusKind
 monsterStatusKinds =
   [Confused, Held, Slowed, Hasted, Mimicking, Cancelled]
 
+durationWithin : Int32 -> Int32 -> Int32 -> Bool
+durationWithin n lo hi = n >= lo && n <= hi
+
+||| A player status is stored with the maximum duration its source can
+||| give: `spread(20)` 19..20, `spread(850)` 808..892, `spread(30)`
+||| 29..31, haste 4..7, scroll sleep 5..9, trap sleep 6, trap hold 4,
+||| monster freeze 3, potions/scrolls with fixed 2 or 20, and fainting
+||| 2..11.  `tickStatuses` only decrements them, so the remaining count
+||| runs from 1 to that source maximum.  `ConfuseNext` is not ticked.
 playerStatusRemainingOk : Status -> Bool
 playerStatusRemainingOk s =
-  if s.statusKind == ConfuseNext
-     then s.remaining == 1
-     else s.remaining >= 1
+  case s.statusKind of
+    Confused => durationWithin s.remaining 1 20
+    Blinded => durationWithin s.remaining 1 892
+    Hasted => durationWithin s.remaining 1 7
+    SeeInvisible => durationWithin s.remaining 1 892
+    DetectMonsters => durationWithin s.remaining 1 20
+    DetectFood => durationWithin s.remaining 1 2
+    DetectMagic => durationWithin s.remaining 1 2
+    Invisible => durationWithin s.remaining 1 20
+    Held => durationWithin s.remaining 1 4
+    Sleeping => durationWithin s.remaining 1 9
+    Hallucinating => durationWithin s.remaining 1 892
+    Levitated => durationWithin s.remaining 1 31
+    ConfuseNext => s.remaining == 1
+    Fainted => durationWithin s.remaining 1 11
+    _ => False
 
 monsterStatusRemainingOk : Status -> Bool
 monsterStatusRemainingOk s =

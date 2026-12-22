@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.75（M5 スライス 151 の呪われた武器・防具の強化値検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.76（M5 スライス 152 のプレイヤー状態異常の上限検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-21
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.164, `doc/core-api.md` Draft 1.122
+- 前提: `doc/design.md` Draft 1.165, `doc/core-api.md` Draft 1.123
 
 ## 1. 方針
 
@@ -677,7 +677,9 @@ seedHex : Bits64 -> String
   （`Confused` / `Blinded` / `Hasted` / `SeeInvisible` / `DetectMonsters` /
   `DetectFood` / `DetectMagic` / `Invisible` / `Held` / `Sleeping` /
   `Hallucinating` / `Levitated` / `ConfuseNext` / `Fainted`）だけで、
-  `remaining` は 1 以上（`ConfuseNext` は 1）。
+  `remaining` は 1 以上で、上限は混乱 20、目眩まし・幻覚・透明視 892、
+  加速 7、モンスター感知 20、食料・魔法感知 2、透明 20、拘束 4、睡眠 9、
+  浮遊 31、気絶 11、`ConfuseNext` は 1。
 - 装備中の ID は `inventory` に含まれ、`location.kind = "pack"`。
   スロットの種別（武器・防具・指輪）が一致し、左右に同じ指輪がない。
 - `weaponDice` / `weaponSides` / `weaponBonus` / `weaponHitBonus`、`armor`、
@@ -759,6 +761,8 @@ seedHex : Bits64 -> String
 - 強化 0 の呪われた武器・防具と `hitBonus` が `enchant` と異なる呪われた
   武器を拒否し、呪いを解かれて強化値が分かれた武器と負の強化値の
   呪われた防具を受理することを検証する。
+- 21 ターンの混乱、3 ターンの魔法感知、32 ターンの浮遊を拒否し、20 ターンの
+  混乱と 11 ターンの気絶を受理することを検証する。
 - 岩の上と閉じたドアの上にある罠を含むセーブを拒否することを検証する。
 - プレイヤーと同じマスにいるモンスターを含むセーブを拒否し、隣のマスに
   いるモンスターを含むセーブを受理することを検証する。
