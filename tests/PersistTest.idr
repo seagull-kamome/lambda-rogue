@@ -465,11 +465,30 @@ run = do
        Just saved => saved.kind == Manual && saved.savedAt == stamp
                      && gameDigest saved.game == g0Digest
        Nothing => False)
-  let gHeld = { flytrapHold := True } (newGame 43)
+  let heldBase = newGame 43
+      heldMonster : Monster
+      heldMonster =
+        MkMonster heldBase.nextMonsterId VenusFlytrap
+                  (fromMaybe (MkCoord 0 0)
+                    (currentLevel heldBase).downStairs)
+                  8 8 Asleep []
+      gHeld : Game
+      gHeld =
+        { flytrapHold := True
+        , nextMonsterId := heldMonster.id + 1
+        } (updateCurrentLevel
+             (\l => { monsters := heldMonster :: l.monsters } l)
+             heldBase)
   check "a save keeps a venus flytrap hold"
     (case saveFromJSON (saveToJSON Manual stamp gHeld) of
        Just saved => saved.game.flytrapHold
        Nothing => False)
+  let gHeldNowhere = { flytrapHold := True } (newGame 43)
+  check "a save with a hold but no venus flytrap is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp gHeldNowhere)))
+  let gVfHits = { vfHits := 3 } (newGame 43)
+  check "a save with flytrap hit history and no flytrap round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp gVfHits)))
   let gProom = case (currentLevel g0).rooms of
                  (r :: _) => { previousRoom := Just r } g0
                  [] => g0

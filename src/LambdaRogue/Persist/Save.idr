@@ -727,6 +727,11 @@ playerCellExplored : Game -> Bool
 playerCellExplored g =
   getBit g.player.pos.x g.player.pos.y (currentLevel g).explored
 
+flytrapHoldConsistent : Game -> Bool
+flytrapHoldConsistent g =
+  not g.flytrapHold
+  || any (\m : Monster => m.kind == VenusFlytrap) (currentLevel g).monsters
+
 public export
 validGame : Game -> Bool
 validGame g =
@@ -747,6 +752,7 @@ validGame g =
   && validItems g
   && validKnowledge g
   && validCounters g
+  && flytrapHoldConsistent g
 
 -- Game ---------------------------------------------------------------------
 
