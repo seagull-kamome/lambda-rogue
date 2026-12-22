@@ -1197,6 +1197,23 @@ run = do
         { knownKinds := [Potion PotionHealing, Scroll ScrollFoodDetection] } g0
   check "a save with unique known kinds round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp uniqueKnown)))
+  let knownFood : Game
+      knownFood = { knownKinds := [Food FoodRation] } g0
+  check "a save with a known food kind is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp knownFood)))
+  let knownGold : Game
+      knownGold = { knownKinds := [Gold] } g0
+  check "a save with a known gold kind is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp knownGold)))
+  let knownAmulet : Game
+      knownAmulet = { knownKinds := [Amulet] } g0
+  check "a save with a known amulet kind is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp knownAmulet)))
+  let knownEquipment : Game
+      knownEquipment =
+        { knownKinds := [Weapon Dagger, Armor LeatherArmor] } g0
+  check "a save with known weapon and armor kinds round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp knownEquipment)))
   let duplicateFound : Game
       duplicateFound = { foundItems := [1, 1] } g0
   check "a save with duplicate found items is rejected"

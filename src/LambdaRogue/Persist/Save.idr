@@ -625,9 +625,18 @@ validItems g =
      && all (\i => elem i itemIds) g.player.inventory
      && length (nub monIds) == length monIds
 
+knownKindOk : ItemKind -> Bool
+knownKindOk k =
+  case k of
+    Food _ => False
+    Gold => False
+    Amulet => False
+    _ => True
+
 validKnowledge : Game -> Bool
 validKnowledge g =
   length (nub g.knownKinds) == length g.knownKinds
+  && all knownKindOk g.knownKinds
   && validAppearances g.appearances
 
 validCounters : Game -> Bool

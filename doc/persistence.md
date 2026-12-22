@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.72（M5 スライス 148 の武器の強化値下限検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.73（M5 スライス 149 の既知種別の対象検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-21
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.161, `doc/core-api.md` Draft 1.119
+- 前提: `doc/design.md` Draft 1.162, `doc/core-api.md` Draft 1.120
 
 ## 1. 方針
 
@@ -681,7 +681,7 @@ seedHex : Bits64 -> String
 - `previousRoom` がある場合、現在の階の `rooms` に同じ部屋が含まれる。
 - 可視範囲 `visible` の全ビットが現在の階の探索済み範囲 `explored` に
   含まれる。現在の階でプレイヤーが立つマスも探索済み。
-- `knownKinds` に重複がない。
+- `knownKinds` に重複がなく、食料・金貨・アミュレットを含まない。
 - `appearances` は全 60 種を過不足なく含み、各種別が対応カテゴリの外見名を
   重複なくすべて使う。
 - `foundItems` に重複がなく、各 ID は `nextItemId` 未満。
@@ -748,6 +748,8 @@ seedHex : Bits64 -> String
 - `enchant` -4 の武器と `hitBonus` -4 の武器を拒否し、`enchant` /
   `hitBonus` が -3 の武器と `enchant` 2 / `hitBonus` -3 の武器を受理する
   ことを検証する。
+- 既知の食料・金貨・アミュレットを含むセーブを拒否し、既知の武器・防具を
+  含むセーブを受理することを検証する。
 - 岩の上と閉じたドアの上にある罠を含むセーブを拒否することを検証する。
 - プレイヤーと同じマスにいるモンスターを含むセーブを拒否し、隣のマスに
   いるモンスターを含むセーブを受理することを検証する。
