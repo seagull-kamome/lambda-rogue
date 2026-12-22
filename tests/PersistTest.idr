@@ -1630,6 +1630,36 @@ run = do
              ({ nextMonsterId := g0.nextMonsterId + 1 } occupiedBase)
   check "a save with a permanently confused monster round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp confusedMonster)))
+  let upStairsCell : Coord
+      upStairsCell = fromMaybe (MkCoord 10 18)
+                       (currentLevel occupiedBase).upStairs
+      hiddenStairsCell : Coord
+      hiddenStairsCell =
+        fromMaybe (MkCoord 10 18)
+          (Data.List.find (\c => c /= upStairsCell)
+                [MkCoord 10 18, MkCoord 11 18,
+                 MkCoord 12 18, MkCoord 13 18])
+      hiddenUpStairs : Game
+      hiddenUpStairs =
+        updateCurrentLevel
+          (\l => { explored := setBit hiddenStairsCell.x hiddenStairsCell.y
+                                   empty } l)
+          ({ player := { pos := hiddenStairsCell } occupiedBase.player
+           , visible := setBit hiddenStairsCell.x hiddenStairsCell.y empty
+           } occupiedBase)
+  check "a save with an unexplored up staircase is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp hiddenUpStairs)))
+  let seenUpStairs : Game
+      seenUpStairs =
+        let explored = setBit hiddenStairsCell.x hiddenStairsCell.y
+                         (setBit upStairsCell.x upStairsCell.y empty)
+        in updateCurrentLevel
+             (\l => { explored := explored } l)
+             ({ player := { pos := hiddenStairsCell } occupiedBase.player
+              , visible := setBit hiddenStairsCell.x hiddenStairsCell.y empty
+              } occupiedBase)
+  check "a save with an explored up staircase round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp seenUpStairs)))
   let overlongConfusion : Game
       overlongConfusion =
         { player := { statuses := [MkStatus Confused 21] } g0.player } g0

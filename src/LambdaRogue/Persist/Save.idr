@@ -568,6 +568,7 @@ validLevels g =
                                || hasAbility MimicObject m.kind) l.monsters
                 && maybe True inBounds l.upStairs
                 && maybe True inBounds l.downStairs
+                && maybe False (\c => getBit c.x c.y l.explored) l.upStairs
                 && stairsConsistent l)
              g.levels
 
