@@ -656,6 +656,7 @@ validItems g =
                      OnFloor d c => elem d levelDepths && inBounds c
                                     && floorOk d c
                      InPack => elem i.id g.player.inventory
+                               && elem i.id g.foundItems
                      CarriedBy m => elem m monIds) g.items
      && all (\i => elem i packIds) g.player.inventory
      && all (\i => elem i itemIds) g.player.inventory

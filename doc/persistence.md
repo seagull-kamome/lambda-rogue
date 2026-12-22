@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.78（M5 スライス 154 の非現在階の下り階段の探索済み検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.79（M5 スライス 155 のパック内アイテムの発見済み検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-21
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.167, `doc/core-api.md` Draft 1.125
+- 前提: `doc/design.md` Draft 1.168, `doc/core-api.md` Draft 1.126
 
 ## 1. 方針
 
@@ -670,7 +670,7 @@ seedHex : Bits64 -> String
   非武器の `hitBonus` は 0。
 - `inventory` の長さ <= 23、ID が重複せず、`items` に存在し、
   `location.kind = "pack"`。逆に、`location.kind = "pack"` の全アイテムが
-  `inventory` に含まれる。
+  `inventory` に含まれ、その ID は `foundItems` にも含まれる。
 - プレイヤーの `maxHp >= 1`、`maxStrength >= 1`、`1 <= level <= 21`、
   `exp >= expForLevel level`、`level < 21` なら `exp < expForNext level`、
   `-850 <= hunger <= 2000`。状態異常はプレイヤー到達可能な種別
@@ -691,7 +691,8 @@ seedHex : Bits64 -> String
 - `knownKinds` に重複がなく、食料・金貨・アミュレットを含まない。
 - `appearances` は全 60 種を過不足なく含み、各種別が対応カテゴリの外見名を
   重複なくすべて使う。
-- `foundItems` に重複がなく、各 ID は `nextItemId` 未満。
+- `foundItems` に重複がなく、各 ID は `nextItemId` 未満。パックから
+  消えた ID は残っていてよい。
 - `nextMonsterId` / `nextItemId` が既存の最大 ID より大きい。
 - 床アイテムの `depth` が `levels` に存在し、その階の位置のタイルが
   通行可能。モンスター所持の ID が実在する。
@@ -767,6 +768,8 @@ seedHex : Bits64 -> String
 - 上り階段を探索していないセーブを拒否し、プレイヤーのマスと上り階段だけを
   探索済みにしたセーブを受理することを検証する。
 - 現在階以外の下り階段が未探索のセーブを拒否することを検証する。
+- `foundItems` に記録のないパック内アイテムを持つセーブを拒否し、パックから
+  消えた発見済み ID を持つセーブを受理することを検証する。
 - 岩の上と閉じたドアの上にある罠を含むセーブを拒否することを検証する。
 - プレイヤーと同じマスにいるモンスターを含むセーブを拒否し、隣のマスに
   いるモンスターを含むセーブを受理することを検証する。

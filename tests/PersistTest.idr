@@ -567,6 +567,7 @@ run = do
       equippedGame =
         { items := newItem equippedId (Weapon Dagger) InPack :: g0.items
         , nextItemId := equippedId + 1
+        , foundItems := [equippedId]
         , player := { inventory := [equippedId]
                     , wielded := Just equippedId
                     , weaponDice := 1, weaponSides := 6, weaponBonus := 0
@@ -587,6 +588,7 @@ run = do
       orphanPack =
         { items := inPackItem :: g0.items
         , nextItemId := inPackId + 1
+        , foundItems := [inPackId]
         } g0
   check "a save with a pack item outside the inventory is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp orphanPack)))
@@ -594,10 +596,19 @@ run = do
       heldPack =
         { items := inPackItem :: g0.items
         , nextItemId := inPackId + 1
+        , foundItems := [inPackId]
         , player := { inventory := [inPackId] } g0.player
         } g0
   check "a save with a valid pack item in the inventory round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp heldPack)))
+  let missingFound : Game
+      missingFound = { foundItems := [] } heldPack
+  check "a save with a pack item missing from found items is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp missingFound)))
+  let staleFound : Game
+      staleFound = { foundItems := 0 :: heldPack.foundItems } heldPack
+  check "a save with a found item no longer in the pack round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp staleFound)))
   let chargedPotionId : Bits32
       chargedPotionId = g0.nextItemId
       chargedPotion : Item
@@ -607,6 +618,7 @@ run = do
       chargedPotionGame =
         { items := chargedPotion :: g0.items
         , nextItemId := chargedPotionId + 1
+        , foundItems := [chargedPotionId]
         , player := { inventory := [chargedPotionId] } g0.player
         } g0
   check "a save with charges on a non-wand is rejected"
@@ -618,6 +630,7 @@ run = do
         { items := MkItem lightOverId (Wand WandLight) InPack 1 0 False 20
                           False 0 :: g0.items
         , nextItemId := lightOverId + 1
+        , foundItems := [lightOverId]
         , player := { inventory := [lightOverId] } g0.player
         } g0
   check "a save with a light wand above its maximum charges is rejected"
@@ -627,6 +640,7 @@ run = do
         { items := MkItem lightOverId (Wand WandLight) InPack 1 0 False 19
                           False 0 :: g0.items
         , nextItemId := lightOverId + 1
+        , foundItems := [lightOverId]
         , player := { inventory := [lightOverId] } g0.player
         } g0
   check "a save with a light wand at its maximum charges round-trips"
@@ -638,6 +652,7 @@ run = do
         { items := MkItem wandOverId (Wand WandMagicMissile) InPack 1 0 False 8
                           False 0 :: g0.items
         , nextItemId := wandOverId + 1
+        , foundItems := [wandOverId]
         , player := { inventory := [wandOverId] } g0.player
         } g0
   check "a save with a wand above its maximum charges is rejected"
@@ -647,6 +662,7 @@ run = do
         { items := MkItem wandOverId (Wand WandMagicMissile) InPack 1 0 False 7
                           False 0 :: g0.items
         , nextItemId := wandOverId + 1
+        , foundItems := [wandOverId]
         , player := { inventory := [wandOverId] } g0.player
         } g0
   check "a save with a wand at its maximum charges round-trips"
@@ -660,6 +676,7 @@ run = do
       enchantedPotionGame =
         { items := enchantedPotion :: g0.items
         , nextItemId := enchantedPotionId + 1
+        , foundItems := [enchantedPotionId]
         , player := { inventory := [enchantedPotionId] } g0.player
         } g0
   check "a save with enchantment on a non-equipment item is rejected"
@@ -671,6 +688,7 @@ run = do
         { items := MkItem cursedPotionId (Potion PotionHealing) InPack 1 0
                           True 0 False 0 :: g0.items
         , nextItemId := cursedPotionId + 1
+        , foundItems := [cursedPotionId]
         , player := { inventory := [cursedPotionId] } g0.player
         } g0
   check "a save with a cursed non-equipment item is rejected"
@@ -682,6 +700,7 @@ run = do
         { items := MkItem protectedPotionId (Potion PotionHealing) InPack 1 0
                           False 0 True 0 :: g0.items
         , nextItemId := protectedPotionId + 1
+        , foundItems := [protectedPotionId]
         , player := { inventory := [protectedPotionId] } g0.player
         } g0
   check "a save with a protected non-armor item is rejected"
@@ -693,6 +712,7 @@ run = do
         { items := MkItem cursedWeaponId (Weapon Dagger) InPack 1 (-1)
                           True 0 False (-1) :: g0.items
         , nextItemId := cursedWeaponId + 1
+        , foundItems := [cursedWeaponId]
         , player := { inventory := [cursedWeaponId] } g0.player
         } g0
   check "a save with a cursed weapon round-trips"
@@ -704,6 +724,7 @@ run = do
         { items := MkItem protectedArmorId (Armor LeatherArmor) InPack 1 0
                           False 0 True 0 :: g0.items
         , nextItemId := protectedArmorId + 1
+        , foundItems := [protectedArmorId]
         , player := { inventory := [protectedArmorId] } g0.player
         } g0
   check "a save with protected armor round-trips"
@@ -715,6 +736,7 @@ run = do
         { items := MkItem zeroProtectionId (Ring RingProtection) InPack 1 0
                           False 0 False 0 :: g0.items
         , nextItemId := zeroProtectionId + 1
+        , foundItems := [zeroProtectionId]
         , player := { inventory := [zeroProtectionId] } g0.player
         } g0
   check "a save with a zero-enchant stat ring is rejected"
@@ -726,6 +748,7 @@ run = do
         { items := MkItem enchantedTeleportId (Ring RingTeleportation) InPack 1 1
                           True 0 False 0 :: g0.items
         , nextItemId := enchantedTeleportId + 1
+        , foundItems := [enchantedTeleportId]
         , player := { inventory := [enchantedTeleportId] } g0.player
         } g0
   check "a save with an enchanted fixed ring is rejected"
@@ -737,6 +760,7 @@ run = do
         { items := MkItem cursedProtectionId (Ring RingProtection) InPack 1 (-1)
                           True 0 False 0 :: g0.items
         , nextItemId := cursedProtectionId + 1
+        , foundItems := [cursedProtectionId]
         , player := { inventory := [cursedProtectionId] } g0.player
         } g0
   check "a save with a cursed stat ring round-trips"
@@ -748,6 +772,7 @@ run = do
         { items := MkItem plainTeleportId (Ring RingTeleportation) InPack 1 0
                           True 0 False 0 :: g0.items
         , nextItemId := plainTeleportId + 1
+        , foundItems := [plainTeleportId]
         , player := { inventory := [plainTeleportId] } g0.player
         } g0
   check "a save with an unenchanted fixed ring round-trips"
@@ -759,6 +784,7 @@ run = do
         { items := MkItem deepCursedWeaponId (Weapon Dagger) InPack 1 (-4)
                           True 0 False (-4) :: g0.items
         , nextItemId := deepCursedWeaponId + 1
+        , foundItems := [deepCursedWeaponId]
         , player := { inventory := [deepCursedWeaponId] } g0.player
         } g0
   check "a save with a weapon enchantment below -3 is rejected"
@@ -770,6 +796,7 @@ run = do
         { items := MkItem weakHitWeaponId (Weapon Dagger) InPack 1 0
                           True 0 False (-4) :: g0.items
         , nextItemId := weakHitWeaponId + 1
+        , foundItems := [weakHitWeaponId]
         , player := { inventory := [weakHitWeaponId] } g0.player
         } g0
   check "a save with a weapon hit bonus below -3 is rejected"
@@ -781,6 +808,7 @@ run = do
         { items := MkItem floorCursedWeaponId (Weapon Dagger) InPack 1 (-3)
                           True 0 False (-3) :: g0.items
         , nextItemId := floorCursedWeaponId + 1
+        , foundItems := [floorCursedWeaponId]
         , player := { inventory := [floorCursedWeaponId] } g0.player
         } g0
   check "a save with a weapon at -3 enchantment round-trips"
@@ -792,6 +820,7 @@ run = do
         { items := MkItem splitWeaponId (Weapon Dagger) InPack 1 2
                           False 0 False (-3) :: g0.items
         , nextItemId := splitWeaponId + 1
+        , foundItems := [splitWeaponId]
         , player := { inventory := [splitWeaponId] } g0.player
         } g0
   check "a save with a raised weapon enchantment and -3 hit bonus round-trips"
@@ -803,6 +832,7 @@ run = do
         { items := MkItem cursedBlessedRingId (Ring RingProtection) InPack 1 1
                           True 0 False 0 :: g0.items
         , nextItemId := cursedBlessedRingId + 1
+        , foundItems := [cursedBlessedRingId]
         , player := { inventory := [cursedBlessedRingId] } g0.player
         } g0
   check "a save with a cursed positively enchanted ring is rejected"
@@ -814,6 +844,7 @@ run = do
         { items := MkItem cursedPlainRingId (Ring RingStealth) InPack 1 0
                           True 0 False 0 :: g0.items
         , nextItemId := cursedPlainRingId + 1
+        , foundItems := [cursedPlainRingId]
         , player := { inventory := [cursedPlainRingId] } g0.player
         } g0
   check "a save with a cursed plain ring is rejected"
@@ -825,6 +856,7 @@ run = do
         { items := MkItem blessedRingId (Ring RingDexterity) InPack 1 2
                           False 0 False 0 :: g0.items
         , nextItemId := blessedRingId + 1
+        , foundItems := [blessedRingId]
         , player := { inventory := [blessedRingId] } g0.player
         } g0
   check "a save with an uncursed positively enchanted ring round-trips"
@@ -836,6 +868,7 @@ run = do
         { items := MkItem uncursedCursedRingId (Ring RingAddStrength) InPack 1 (-1)
                           False 0 False 0 :: g0.items
         , nextItemId := uncursedCursedRingId + 1
+        , foundItems := [uncursedCursedRingId]
         , player := { inventory := [uncursedCursedRingId] } g0.player
         } g0
   check "a save with an uncursed negatively enchanted ring round-trips"
@@ -847,6 +880,7 @@ run = do
         { items := MkItem zeroCursedWeaponId (Weapon Dagger) InPack 1 0
                           True 0 False 0 :: g0.items
         , nextItemId := zeroCursedWeaponId + 1
+        , foundItems := [zeroCursedWeaponId]
         , player := { inventory := [zeroCursedWeaponId] } g0.player
         } g0
   check "a save with a cursed weapon at zero enchantment is rejected"
@@ -858,6 +892,7 @@ run = do
         { items := MkItem zeroCursedArmorId (Armor LeatherArmor) InPack 1 0
                           True 0 False 0 :: g0.items
         , nextItemId := zeroCursedArmorId + 1
+        , foundItems := [zeroCursedArmorId]
         , player := { inventory := [zeroCursedArmorId] } g0.player
         } g0
   check "a save with a cursed armor at zero enchantment is rejected"
@@ -869,6 +904,7 @@ run = do
         { items := MkItem splitCursedWeaponId (Weapon Dagger) InPack 1 (-1)
                           True 0 False 0 :: g0.items
         , nextItemId := splitCursedWeaponId + 1
+        , foundItems := [splitCursedWeaponId]
         , player := { inventory := [splitCursedWeaponId] } g0.player
         } g0
   check "a save with a cursed weapon and mismatched hit bonus is rejected"
@@ -880,6 +916,7 @@ run = do
         { items := MkItem uncursedSplitWeaponId (Weapon Dagger) InPack 1 (-2)
                           False 0 False 1 :: g0.items
         , nextItemId := uncursedSplitWeaponId + 1
+        , foundItems := [uncursedSplitWeaponId]
         , player := { inventory := [uncursedSplitWeaponId] } g0.player
         } g0
   check "a save with an uncursed split weapon round-trips"
@@ -891,6 +928,7 @@ run = do
         { items := MkItem cursedArmorId (Armor LeatherArmor) InPack 1 (-2)
                           True 0 False 0 :: g0.items
         , nextItemId := cursedArmorId + 1
+        , foundItems := [cursedArmorId]
         , player := { inventory := [cursedArmorId] } g0.player
         } g0
   check "a save with a cursed armor at negative enchantment round-trips"
@@ -902,6 +940,7 @@ run = do
         { items := MkItem stackedPotionId (Potion PotionHealing) InPack 2 0
                           False 0 False 0 :: g0.items
         , nextItemId := stackedPotionId + 1
+        , foundItems := [stackedPotionId]
         , player := { inventory := [stackedPotionId] } g0.player
         } g0
   check "a save with a potion count above one is rejected"
@@ -913,6 +952,7 @@ run = do
         { items := MkItem singlePotionId (Potion PotionHealing) InPack 1 0
                           False 0 False 0 :: g0.items
         , nextItemId := singlePotionId + 1
+        , foundItems := [singlePotionId]
         , player := { inventory := [singlePotionId] } g0.player
         } g0
   check "a save with a single potion round-trips"
@@ -947,6 +987,7 @@ run = do
                    , newItem amuletTwoId Amulet (OnFloor 1 g0.player.pos)
                    ] ++ g0.items
         , nextItemId := amuletTwoId + 1
+        , foundItems := [amuletOneId]
         , player := { inventory := [amuletOneId] } g0.player
         } g0
   check "a save with two amulets is rejected"
@@ -971,6 +1012,7 @@ run = do
       armoredGame =
         { items := armorItem :: ringItem :: g0.items
         , nextItemId := ringId + 1
+        , foundItems := [armorId, ringId]
         , player := { inventory := [armorId, ringId]
                     , worn := Just armorId
                     , leftRing := Just ringId
@@ -1022,6 +1064,7 @@ run = do
       splitGame =
         { items := splitItem :: g0.items
         , nextItemId := splitId + 1
+        , foundItems := [splitId]
         , player := { inventory := [splitId]
                     , wielded := Just splitId
                     , weaponDice := 1, weaponSides := 6
@@ -1043,6 +1086,7 @@ run = do
       nonWeaponHitGame =
         { items := nonWeaponHit :: ringItem :: g0.items
         , nextItemId := ringId + 1
+        , foundItems := [armorId, ringId]
         , player := { inventory := [armorId, ringId]
                     , worn := Just armorId
                     , leftRing := Just ringId
@@ -1183,6 +1227,7 @@ run = do
       wonAlive =
         { items := newItem amuletId Amulet InPack :: g0.items
         , nextItemId := amuletId + 1
+        , foundItems := [amuletId]
         , player := { inventory := amuletId :: g0.player.inventory } g0.player
         , over := Just Won
         } g0
@@ -1499,6 +1544,7 @@ run = do
         { items := MkItem packedGoldId Gold InPack 5 0 False 0 False 0
                      :: g0.items
         , nextItemId := packedGoldId + 1
+        , foundItems := [packedGoldId]
         , player := { inventory := [packedGoldId] } g0.player
         } g0
   check "a save with gold in the pack is rejected"
