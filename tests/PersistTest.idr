@@ -1805,6 +1805,39 @@ run = do
     (isNothing (saveFromJSON (saveToJSON Manual stamp upStairsTrap)))
   check "a save with a trap on the down stairs is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp downStairsTrap)))
+  let startsLevel = currentLevel occupiedBase
+      inAnyRoom : Coord -> Bool
+      inAnyRoom c =
+        any (\r => c.x >= r.x && c.x < r.x + r.w
+                    && c.y >= r.y && c.y < r.y + r.h) startsLevel.rooms
+      outsideCell : Coord
+      outsideCell =
+        fromMaybe (MkCoord 0 0)
+          (Data.List.find (\c => not (inAnyRoom c))
+               (filter (\c => case tileAt startsLevel.tiles c of
+                                Just Corridor => True
+                                _ => False)
+                    (allWalkableCells startsLevel.tiles)))
+      outsideUpStairs : Game
+      outsideUpStairs =
+        updateCurrentLevel
+          (\l => { upStairs := Just outsideCell
+                 , tiles := setTile outsideCell (Stairs Up) l.tiles
+                 , explored := setBit outsideCell.x outsideCell.y l.explored
+                 } l)
+          occupiedBase
+      outsideDownStairs : Game
+      outsideDownStairs =
+        updateCurrentLevel
+          (\l => { downStairs := Just outsideCell
+                 , tiles := setTile outsideCell (Stairs Down) l.tiles
+                 , explored := setBit outsideCell.x outsideCell.y l.explored
+                 } l)
+          occupiedBase
+  check "a save whose up stairs are outside rooms is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp outsideUpStairs)))
+  check "a save whose down stairs are outside rooms is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp outsideDownStairs)))
   let trapCell : Coord
       trapCell = MkCoord 10 18
       onlyPlayerExplored : Game
@@ -2138,8 +2171,20 @@ run = do
         withOnlyRooms [MkRoom 2 2 10 5 False, MkRoom 8 4 10 5 False] g0
   check "a save with overlapping rooms is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp overlappingRooms)))
-  let cornerRoom : Game
-      cornerRoom = withOnlyRooms [MkRoom 79 21 1 1 False] g0
+  let cornerUp = MkCoord 78 20
+      cornerDown = MkCoord 79 21
+      cornerRoom : Game
+      cornerRoom =
+        updateCurrentLevel
+          (\l => { rooms := [MkRoom 78 20 2 2 False]
+                 , upStairs := Just cornerUp
+                 , downStairs := Just cornerDown
+                 , tiles := setTile cornerUp (Stairs Up)
+                              (setTile cornerDown (Stairs Down) l.tiles)
+                 , explored := setBit cornerUp.x cornerUp.y
+                                (setBit cornerDown.x cornerDown.y l.explored)
+                 } l)
+          ({ previousRoom := Nothing } occupiedBase)
   check "a save with a room touching the far corner is accepted"
     (isJust (saveFromJSON (saveToJSON Manual stamp cornerRoom)))
   check "a save without a savedAt value is rejected"

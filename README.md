@@ -60,7 +60,7 @@ idris2-rc2 --codegen rc2 --build lambda-rogue.ipkg
 ./verify.sh
 ```
 
-This runs a clean build, the full test suite (1586 checks), and a PTY smoke test
+This runs a clean build, the full test suite (1588 checks), and a PTY smoke test
 that starts, draws and quits the executable. Test data is isolated under
 `build/verify-data`; real saves, scores and settings are not touched.
 
@@ -287,8 +287,8 @@ rejected revealed traps on unexplored cells, slice 160 rejected wins off the
 up staircase and deaths by hidden or distant traps, slice 161 rejected
 deaths by monsters that could not reach the player, and slice 162 rejected
 trap deaths below depth 26 and deaths by traps that cannot deal damage, and
-slice 163 rejected unreachable or unknown death causes, and slice 164 rejected
-traps on open doors or stairs.
+slice 163 rejected unreachable or unknown death causes, slice 164 rejected
+traps on open doors or stairs, and slice 165 rejected stairs outside rooms.
 
 ## Next priorities
 

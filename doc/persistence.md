@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.88（M5 スライス 164 の罠の配置タイル検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.89（M5 スライス 165 の階段の部屋配置検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-21
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.177, `doc/core-api.md` Draft 1.135
+- 前提: `doc/design.md` Draft 1.178, `doc/core-api.md` Draft 1.136
 
 ## 1. 方針
 
@@ -656,7 +656,8 @@ seedHex : Bits64 -> String
 - プレイヤー、モンスター、罠、`upStairs` / `downStairs`、床アイテムの
   座標が `0 <= x < 80` かつ `0 <= y < 22`。各階に `upStairs` があり、
   その位置は `Stairs Up`。`downStairs` は深さ 26 未満で存在して位置は
-  `Stairs Down`、深さ 26 では `null`。
+  `Stairs Down`、深さ 26 では `null`。階段はその階のいずれかの部屋の
+  内側にある。
 - 同じ階でモンスターの座標が重複せず、罠の座標も重複しない。
   `revealed` が true の罠のマスはその階で探索済み。
 - モンスター ID がラン全体で一意。`maxHp >= 1`、`1 <= hp <= maxHp`、
@@ -798,6 +799,8 @@ seedHex : Bits64 -> String
 - 反射ビーム死を受理し、到達不能な毒死・Drained・未知の `OtherDeath` を
   拒否することを検証する。
 - 開いたドア・上り階段・下り階段の上の罠を拒否することを検証する。
+- 部屋の外の上り階段・下り階段を拒否し、角の部屋に階段を置いたセーブを
+  受理することを検証する。
 - 岩の上と閉じたドアの上にある罠を含むセーブを拒否することを検証する。
 - プレイヤーと同じマスにいるモンスターを含むセーブを拒否し、隣のマスに
   いるモンスターを含むセーブを受理することを検証する。

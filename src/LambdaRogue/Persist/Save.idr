@@ -20,6 +20,7 @@ import Language.JSON
 import LambdaRogue.Core.Bitset
 import LambdaRogue.Core.Combat
 import LambdaRogue.Core.Dungeon
+import LambdaRogue.Core.Fov
 import LambdaRogue.Core.Game
 import LambdaRogue.Core.Geometry
 import LambdaRogue.Core.Item
@@ -577,8 +578,14 @@ validLevels g =
                                                s.statusKind == Held)
                                            m.statuses)
                                    || m.state == Chasing)) l.monsters
-                && maybe True inBounds l.upStairs
-                && maybe True inBounds l.downStairs
+                && maybe False (\c => inBounds c
+                                      && any (\r : Room => roomContains r c)
+                                             l.rooms)
+                              l.upStairs
+                && maybe True (\c => inBounds c
+                                     && any (\r : Room => roomContains r c)
+                                            l.rooms)
+                              l.downStairs
                 && maybe False (\c => getBit c.x c.y l.explored) l.upStairs
                 && (l.depth == g.depth
                     || maybe True (\c => getBit c.x c.y l.explored)
