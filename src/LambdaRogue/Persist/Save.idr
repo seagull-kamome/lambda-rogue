@@ -554,8 +554,10 @@ validLevels g =
                                && maybe False walkable
                                     (tileAt l.tiles m.pos)) l.monsters
                 && all (\t : Trap => inBounds t.pos
-                                    && maybe False walkable
-                                         (tileAt l.tiles t.pos)
+                                    && (case tileAt l.tiles t.pos of
+                                           Just Floor => True
+                                           Just Corridor => True
+                                           _ => False)
                                     && (not t.revealed
                                         || getBit t.pos.x t.pos.y l.explored))
                        l.traps

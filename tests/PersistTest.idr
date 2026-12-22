@@ -1782,6 +1782,29 @@ run = do
           occupiedBase
   check "a save with a trap on a closed door is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp doorTrap)))
+  let openDoorTrap : Game
+      openDoorTrap =
+        updateCurrentLevel
+          (\l => { traps := [MkTrap (MkCoord 0 0) Bear False]
+                 , tiles := setTile (MkCoord 0 0) (Door Open) l.tiles
+                 } l)
+          occupiedBase
+  check "a save with a trap on an open door is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp openDoorTrap)))
+  let up = fromMaybe (MkCoord 0 0) (currentLevel g0).upStairs
+      down = fromMaybe (MkCoord 0 0) (currentLevel g0).downStairs
+      upStairsTrap : Game
+      upStairsTrap =
+        updateCurrentLevel (\l => { traps := [MkTrap up Bear False] } l)
+          occupiedBase
+      downStairsTrap : Game
+      downStairsTrap =
+        updateCurrentLevel (\l => { traps := [MkTrap down Bear False] } l)
+          occupiedBase
+  check "a save with a trap on the up stairs is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp upStairsTrap)))
+  check "a save with a trap on the down stairs is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp downStairsTrap)))
   let trapCell : Coord
       trapCell = MkCoord 10 18
       onlyPlayerExplored : Game
