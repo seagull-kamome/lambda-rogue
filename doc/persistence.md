@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.71（M5 スライス 147 の金貨の所持位置検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.72（M5 スライス 148 の武器の強化値下限検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-21
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.160, `doc/core-api.md` Draft 1.118
+- 前提: `doc/design.md` Draft 1.161, `doc/core-api.md` Draft 1.119
 
 ## 1. 方針
 
@@ -379,16 +379,17 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
 | `kind` | string | アイテム種別の安定名（例 `"food ration"`, `"ring mail"`） |
 | `location` | object | `floor`, `pack`, `monster` のいずれか |
 | `count` | integer | Gold は 1〜260、それ以外は 1 |
-| `enchant` | integer | 強化値。武器・防具以外は 0、能力指輪は -1 / +1 / +2、その他の指輪は 0 |
+| `enchant` | integer | 強化値。武器は -3 以上、防具以外は 0、能力指輪は -1 / +1 / +2、その他の指輪は 0 |
 | `cursed` | boolean | 呪い。武器・防具・指輪以外は false |
 | `charges` | integer | 光の杖は 0〜19、それ以外の杖は 0〜7、杖以外は 0 |
 | `protected` | boolean | 劣化耐性。防具以外は false |
-| `hitBonus` | integer | 武器の命中補正。略時は武器なら `enchant`、非武器なら 0 |
+| `hitBonus` | integer | 武器の命中補正（-3 以上）。略時は武器なら `enchant`、非武器なら 0 |
 
 - `hitBonus` は武器（`Weapon`）の命中補正で、生成時は `enchant` と同じ値に
-  なる。非武器では常に 0 で、非武器に非ゼロの `hitBonus` が書かれていれば
-  セーブ全体を拒否する。古いセーブで省略されていれば、武器は `enchant`、
-  非武器は 0 として読み込む。
+  なる。武器の `enchant` と `hitBonus` はどちらも -3 以上で、それ未満なら
+  ロードエラー。非武器では常に 0 で、非武器に非ゼロの `hitBonus` が
+  書かれていればセーブ全体を拒否する。古いセーブで省略されていれば、
+  武器は `enchant`、非武器は 0 として読み込む。
 - `cursed` は武器・防具・指輪だけが持ち、それ以外の種別で true なら
   ロードエラー。`protected` は防具だけが持ち、それ以外の種別で true なら
   ロードエラー。指輪の `enchant` は保護・筋力・敏捷・ダメージ増加の
@@ -660,8 +661,9 @@ seedHex : Bits64 -> String
   `cursed` は武器・防具・指輪だけ、
   `protected` は防具だけが持てる。指輪の `enchant` は能力指輪 4 種が
   -1 / +1 / +2、それ以外は 0。光の杖の `charges` は 0〜19、
-  それ以外の杖は 0〜7、杖以外の `charges` は 0。武器・防具・指輪以外の
-  `enchant` は 0。非武器の `hitBonus` は 0。
+  それ以外の杖は 0〜7、杖以外の `charges` は 0。武器の `enchant` と
+  `hitBonus` は -3 以上。武器・防具・指輪以外の `enchant` は 0。
+  非武器の `hitBonus` は 0。
 - `inventory` の長さ <= 23、ID が重複せず、`items` に存在し、
   `location.kind = "pack"`。逆に、`location.kind = "pack"` の全アイテムが
   `inventory` に含まれる。
@@ -743,6 +745,9 @@ seedHex : Bits64 -> String
   アミュレットを含むセーブを受理することを検証する。
 - パック内の金貨を含むセーブを拒否し、モンスターが所持する金貨を含む
   セーブを受理することを検証する。
+- `enchant` -4 の武器と `hitBonus` -4 の武器を拒否し、`enchant` /
+  `hitBonus` が -3 の武器と `enchant` 2 / `hitBonus` -3 の武器を受理する
+  ことを検証する。
 - 岩の上と閉じたドアの上にある罠を含むセーブを拒否することを検証する。
 - プレイヤーと同じマスにいるモンスターを含むセーブを拒否し、隣のマスに
   いるモンスターを含むセーブを受理することを検証する。

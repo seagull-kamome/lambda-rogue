@@ -752,6 +752,50 @@ run = do
         } g0
   check "a save with an unenchanted fixed ring round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp plainTeleportGame)))
+  let deepCursedWeaponId : Bits32
+      deepCursedWeaponId = g0.nextItemId
+      deepCursedWeaponGame : Game
+      deepCursedWeaponGame =
+        { items := MkItem deepCursedWeaponId (Weapon Dagger) InPack 1 (-4)
+                          True 0 False (-4) :: g0.items
+        , nextItemId := deepCursedWeaponId + 1
+        , player := { inventory := [deepCursedWeaponId] } g0.player
+        } g0
+  check "a save with a weapon enchantment below -3 is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp deepCursedWeaponGame)))
+  let weakHitWeaponId : Bits32
+      weakHitWeaponId = g0.nextItemId
+      weakHitWeaponGame : Game
+      weakHitWeaponGame =
+        { items := MkItem weakHitWeaponId (Weapon Dagger) InPack 1 0
+                          True 0 False (-4) :: g0.items
+        , nextItemId := weakHitWeaponId + 1
+        , player := { inventory := [weakHitWeaponId] } g0.player
+        } g0
+  check "a save with a weapon hit bonus below -3 is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp weakHitWeaponGame)))
+  let floorCursedWeaponId : Bits32
+      floorCursedWeaponId = g0.nextItemId
+      floorCursedWeaponGame : Game
+      floorCursedWeaponGame =
+        { items := MkItem floorCursedWeaponId (Weapon Dagger) InPack 1 (-3)
+                          True 0 False (-3) :: g0.items
+        , nextItemId := floorCursedWeaponId + 1
+        , player := { inventory := [floorCursedWeaponId] } g0.player
+        } g0
+  check "a save with a weapon at -3 enchantment round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp floorCursedWeaponGame)))
+  let splitWeaponId : Bits32
+      splitWeaponId = g0.nextItemId
+      splitWeaponGame : Game
+      splitWeaponGame =
+        { items := MkItem splitWeaponId (Weapon Dagger) InPack 1 2
+                          False 0 False (-3) :: g0.items
+        , nextItemId := splitWeaponId + 1
+        , player := { inventory := [splitWeaponId] } g0.player
+        } g0
+  check "a save with a raised weapon enchantment and -3 hit bonus round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp splitWeaponGame)))
   let stackedPotionId : Bits32
       stackedPotionId = g0.nextItemId
       stackedPotionGame : Game

@@ -609,12 +609,12 @@ validItems g =
      && all (\i => wandChargeOk i.kind i.charges) g.items
      && all itemFlagsOk g.items
      && all (\i => case i.kind of
-                      Weapon _ => True
+                      Weapon _ => i.enchant >= -3
                       Armor _ => True
                       Ring r => ringEnchantOk r i.enchant
                       _ => i.enchant == 0) g.items
      && all (\i => case i.kind of
-                      Weapon _ => True
+                      Weapon _ => i.hitBonus >= -3
                       _ => i.hitBonus == 0) g.items
      && all (\i => case i.location of
                      OnFloor d c => elem d levelDepths && inBounds c
