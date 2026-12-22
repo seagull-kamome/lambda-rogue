@@ -569,6 +569,9 @@ validLevels g =
                 && maybe True inBounds l.upStairs
                 && maybe True inBounds l.downStairs
                 && maybe False (\c => getBit c.x c.y l.explored) l.upStairs
+                && (l.depth == g.depth
+                    || maybe True (\c => getBit c.x c.y l.explored)
+                                  l.downStairs)
                 && stairsConsistent l)
              g.levels
 

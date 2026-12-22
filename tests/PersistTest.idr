@@ -1324,7 +1324,11 @@ run = do
   let lvlAtOne : Level
       lvlAtOne = currentLevel g0
       lvlAtTwo : Level
-      lvlAtTwo = { depth := 2 } lvlAtOne
+      lvlAtTwo =
+        let down = fromMaybe (MkCoord 0 0) lvlAtOne.downStairs
+        in { depth := 2
+           , explored := setBit down.x down.y lvlAtOne.explored
+           } lvlAtOne
       emptyAtOne : Level
       emptyAtOne = { monsters := [], traps := [] } lvlAtOne
       noCarried : List Item
@@ -1345,6 +1349,15 @@ run = do
         } g0
   check "a save with the current level first round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp orderedLevels)))
+  let bareAtTwo : Level
+      bareAtTwo = { depth := 2 } emptyAtOne
+      hiddenDownStairs : Game
+      hiddenDownStairs =
+        { levels := [emptyAtOne, bareAtTwo]
+        , items := noCarried
+        } g0
+  check "a save with an unexplored lower level down staircase is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp hiddenDownStairs)))
   let emptyAtTwo : Level
       emptyAtTwo = { depth := 2, monsters := [], traps := [] } lvlAtOne
       emptyAtThree : Level
