@@ -1,9 +1,9 @@
 # lambda-rogue 永続化・リプレイ設計
 
-- Status: Draft 0.72（M5 スライス 148 の武器の強化値下限検証を反映。セーブ形式は v1 のまま）
+- Status: Draft 0.89（M5 スライス 165 の階段の部屋配置検証を反映。セーブ形式は v1 のまま）
 - Date: 2026-12-21
 - 対象: `LambdaRogue.Persist.*`, `LambdaRogue.Core.Replay`
-- 前提: `doc/design.md` Draft 1.161, `doc/core-api.md` Draft 1.119
+- 前提: `doc/design.md` Draft 1.178, `doc/core-api.md` Draft 1.136
 
 ## 1. 方針
 
@@ -380,7 +380,7 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
 | `location` | object | `floor`, `pack`, `monster` のいずれか |
 | `count` | integer | Gold は 1〜260、それ以外は 1 |
 | `enchant` | integer | 強化値。武器は -3 以上、防具以外は 0、能力指輪は -1 / +1 / +2、その他の指輪は 0 |
-| `cursed` | boolean | 呪い。武器・防具・指輪以外は false |
+| `cursed` | boolean | 呪い。武器・防具・指輪以外は false。能力指輪の +1 / +2 と固定効果の指輪は条件付き |
 | `charges` | integer | 光の杖は 0〜19、それ以外の杖は 0〜7、杖以外は 0 |
 | `protected` | boolean | 劣化耐性。防具以外は false |
 | `hitBonus` | integer | 武器の命中補正（-3 以上）。略時は武器なら `enchant`、非武器なら 0 |
@@ -393,7 +393,11 @@ $XDG_DATA_HOME/lambda-rogue/       # なければ ~/.local/share/lambda-rogue/
 - `cursed` は武器・防具・指輪だけが持ち、それ以外の種別で true なら
   ロードエラー。`protected` は防具だけが持ち、それ以外の種別で true なら
   ロードエラー。指輪の `enchant` は保護・筋力・敏捷・ダメージ増加の
-  4 種が -1 / +1 / +2、それ以外は 0。
+  4 種が -1 / +1 / +2、それ以外は 0。能力指輪は +1 / +2 なら
+  `cursed` が false、-1 ならどちらでもよい。テレポートとアグレッシブの
+  指輪は呪いの有無どちらも、それ以外の指輪は `cursed` が false。
+  呪われた武器は `enchant <= -1` かつ `hitBonus == enchant`、呪われた防具は
+  `enchant <= -1`。
 - `charges` は杖（`Wand`）だけが持ち、光の杖は 0〜19、それ以外は
   0〜7 の範囲、杖以外に非ゼロの値があればロードエラー。`enchant` は
   武器・防具・指輪だけが持ち、それ以外に非ゼロの値があればロードエラー。
@@ -640,6 +644,9 @@ seedHex : Bits64 -> String
 - `seed` 16 文字、`rng` 32 文字、`explored` / `visible` 448 文字の
   小文字 hex。
 - `turn >= 0`、`0 <= quietTurns <= turn`、`1 <= depth <= 26`。
+- `0 <= noFood <= depth`、`vfHits >= 0`。`flytrapHold` が true なら
+  現在の階に `VenusFlytrap` がいる。`vfHits` は flytrap がいなくても
+  0 以上ならよい。
 - `levels` の `depth` が一意で、現在の `depth` を含む。`levels` の先頭は
   現在の階層で、その `depth` は `Game.depth` と一致する。`depth` は
   `1..length levels` のちょうど集合で、階層の抜けがない。
@@ -649,13 +656,17 @@ seedHex : Bits64 -> String
 - プレイヤー、モンスター、罠、`upStairs` / `downStairs`、床アイテムの
   座標が `0 <= x < 80` かつ `0 <= y < 22`。各階に `upStairs` があり、
   その位置は `Stairs Up`。`downStairs` は深さ 26 未満で存在して位置は
-  `Stairs Down`、深さ 26 では `null`。
+  `Stairs Down`、深さ 26 では `null`。階段はその階のいずれかの部屋の
+  内側にある。
 - 同じ階でモンスターの座標が重複せず、罠の座標も重複しない。
+  `revealed` が true の罠のマスはその階で探索済み。
 - モンスター ID がラン全体で一意。`maxHp >= 1`、`1 <= hp <= maxHp`、
   状態が既知、状態異常が重複しない。モンスターの状態異常は
   `Confused` / `Held` / `Slowed` / `Hasted` / `Mimicking` / `Cancelled` の
   いずれかで、`Confused` は `remaining == 0`、`Held` / `Mimicking` /
-  `Cancelled` は 1、`Hasted` / `Slowed` は 1〜20。
+  `Cancelled` は 1、`Hasted` / `Slowed` は 1〜20。`Mimicking` は
+  `MimicObject` 能力を持つ種別だけが持ち、`Mimicking` と `Cancelled` は
+  共存せず、`Held` を持つモンスターの状態は `Chasing`。
 - アイテム ID が一意で、アミュレットは全体で 1 個以下。Gold の `count` は
   1〜260、それ以外は 1。Gold は `InPack` にならない。
   `cursed` は武器・防具・指輪だけ、
@@ -666,40 +677,48 @@ seedHex : Bits64 -> String
   非武器の `hitBonus` は 0。
 - `inventory` の長さ <= 23、ID が重複せず、`items` に存在し、
   `location.kind = "pack"`。逆に、`location.kind = "pack"` の全アイテムが
-  `inventory` に含まれる。
+  `inventory` に含まれ、その ID は `foundItems` にも含まれる。
 - プレイヤーの `maxHp >= 1`、`maxStrength >= 1`、`1 <= level <= 21`、
   `exp >= expForLevel level`、`level < 21` なら `exp < expForNext level`、
   `-850 <= hunger <= 2000`。状態異常はプレイヤー到達可能な種別
   （`Confused` / `Blinded` / `Hasted` / `SeeInvisible` / `DetectMonsters` /
   `DetectFood` / `DetectMagic` / `Invisible` / `Held` / `Sleeping` /
   `Hallucinating` / `Levitated` / `ConfuseNext` / `Fainted`）だけで、
-  `remaining` は 1 以上（`ConfuseNext` は 1）。
+  `remaining` は 1 以上で、上限は混乱 20、目眩まし・幻覚・透明視 892、
+  加速 7、モンスター感知 20、食料・魔法感知 2、透明 20、拘束 4、睡眠 9、
+  浮遊 31、気絶 11、`ConfuseNext` は 1。
 - 装備中の ID は `inventory` に含まれ、`location.kind = "pack"`。
   スロットの種別（武器・防具・指輪）が一致し、左右に同じ指輪がない。
 - `weaponDice` / `weaponSides` / `weaponBonus` / `weaponHitBonus`、`armor`、
   指輪の常時補正が装備から再計算した値と一致する。
 - `previousRoom` がある場合、現在の階の `rooms` に同じ部屋が含まれる。
 - 可視範囲 `visible` の全ビットが現在の階の探索済み範囲 `explored` に
-  含まれる。現在の階でプレイヤーが立つマスも探索済み。
-- `knownKinds` に重複がない。
+  含まれる。現在の階でプレイヤーが立つマスも探索済み。各階の上り階段の
+  マスも探索済みで、現在の階以外では下り階段のマスも探索済み。
+- `knownKinds` に重複がなく、食料・金貨・アミュレットを含まない。
 - `appearances` は全 60 種を過不足なく含み、各種別が対応カテゴリの外見名を
   重複なくすべて使う。
-- `foundItems` に重複がなく、各 ID は `nextItemId` 未満。
+- `foundItems` に重複がなく、各 ID は `nextItemId` 未満。パックから
+  消えた ID は残っていてよい。
 - `nextMonsterId` / `nextItemId` が既存の最大 ID より大きい。
 - 床アイテムの `depth` が `levels` に存在し、その階の位置のタイルが
   通行可能。モンスター所持の ID が実在する。
 - `over` が `null` か、既知の結果・死因。死亡結果では `player.hp == 0`、
   生存中・勝利では `player.hp >= 1`。飢餓死では `player.hunger == -850`、
-  それ以外では `player.hunger > -850`。勝利結果では `depth == 1` かつ
-  pack にアミュレットを持つ。モンスターによる死因では現在の階にその種族、
-  罠による死因では現在の階にその種別が存在する。
+  それ以外では `player.hunger > -850`。勝利結果では `depth == 1`、現在の
+  階の上り階段にいて、pack にアミュレットを持つ。モンスターによる死因では
+  現在の階にその種族がいて、攻撃可能な位置にいるか火炎ブレス能力を持つ。
+  罠による死因ではプレイヤーのマスに発見済みのその種別の罠があり、
+  種別は `ArrowTrap` / `DartTrap` か深度 26 の `TrapDoor` である。
+  `OtherDeath` は理由が `"killed by a bolt"` のときだけ受理し、
+  `Drained` は受理しない。
 - `messages` が 200 件以下で、各メッセージの `turn` が 0 以上
   `Game.turn` 以下であり、`turn` が新しい順（等しいか減少）に並ぶ。
 - プレイヤーの位置が写像範囲内で、現在の階のそのタイルが通行可能または
   開扉可能。現在の階のどのモンスターもプレイヤーと同じマスにいない。
 - モンスターの位置が写像範囲内で、現在の階のそのタイルが通行可能。
   最大 HP は種別の `level` d8 の範囲内。罠の位置も写像範囲内で、
-  現在の階のそのタイルが通行可能。
+  現在の階のそのタイルが `Floor` または `Corridor`。
 - `PersistTest` がスキーマ・種別・バージョン・`savedAt` の検証、
   JSON/テキスト往復、不正な ID カウンタ、存在しない所持品、
   `inventory` にない装備、装備種別の不一致、左右の指輪の重複、
@@ -748,6 +767,40 @@ seedHex : Bits64 -> String
 - `enchant` -4 の武器と `hitBonus` -4 の武器を拒否し、`enchant` /
   `hitBonus` が -3 の武器と `enchant` 2 / `hitBonus` -3 の武器を受理する
   ことを検証する。
+- 既知の食料・金貨・アミュレットを含むセーブを拒否し、既知の武器・防具を
+  含むセーブを受理することを検証する。
+- +1 の呪われた能力指輪と呪われた固定効果の指輪を拒否し、呪いのない
+  +2 能力指輪と呪いを解かれた -1 能力指輪を受理することを検証する。
+- 強化 0 の呪われた武器・防具と `hitBonus` が `enchant` と異なる呪われた
+  武器を拒否し、呪いを解かれて強化値が分かれた武器と負の強化値の
+  呪われた防具を受理することを検証する。
+- 21 ターンの混乱、3 ターンの魔法感知、32 ターンの浮遊を拒否し、20 ターンの
+  混乱と 11 ターンの気絶を受理することを検証する。
+- 上り階段を探索していないセーブを拒否し、プレイヤーのマスと上り階段だけを
+  探索済みにしたセーブを受理することを検証する。
+- 現在階以外の下り階段が未探索のセーブを拒否することを検証する。
+- `foundItems` に記録のないパック内アイテムを持つセーブを拒否し、パックから
+  消えた発見済み ID を持つセーブを受理することを検証する。
+- flytrap のいない拘束セーブを拒否し、flytrap のいない `vfHits > 0` の
+  セーブを受理することを検証する。
+- 深度を超える `noFood` のセーブを拒否し、`noFood` が深度に等しいセーブを
+  受理することを検証する。
+- 睡眠中の拘束モンスターと `Mimicking` / `Cancelled` を併せ持つ Xeroc を
+  拒否し、`Chasing` の拘束モンスターと変身中の Xeroc を受理することを
+  検証する。
+- 未探索マスの発見済み罠を拒否し、探索済みマスの発見済み罠を受理することを
+  検証する。
+- 上り階段を外れた勝利、隠れた罠による死、別マスの発見済み罠による死を
+  拒否し、発見済み罠の上で死んだセーブを受理することを検証する。
+- 遠くのモンスターによる死を拒否し、隣接モンスターと遠くの火炎ブレス
+  Dragon による死を受理することを検証する。
+- Bear 罠による死と深度 1 の落とし戸罠による死を拒否し、DartTrap と
+  深度 26 の落とし戸罠による死を受理することを検証する。
+- 反射ビーム死を受理し、到達不能な毒死・Drained・未知の `OtherDeath` を
+  拒否することを検証する。
+- 開いたドア・上り階段・下り階段の上の罠を拒否することを検証する。
+- 部屋の外の上り階段・下り階段を拒否し、角の部屋に階段を置いたセーブを
+  受理することを検証する。
 - 岩の上と閉じたドアの上にある罠を含むセーブを拒否することを検証する。
 - プレイヤーと同じマスにいるモンスターを含むセーブを拒否し、隣のマスに
   いるモンスターを含むセーブを受理することを検証する。
