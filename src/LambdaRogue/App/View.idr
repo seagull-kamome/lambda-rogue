@@ -604,6 +604,19 @@ movementText m =
                  else base ++ " / " ++ t m HelpArrows)
         else if base == "" then t m HelpUnbound else base
 
+runCommands : List CommandId
+runCommands =
+  [ RunWest, RunSouth, RunNorth, RunEast
+  , RunNorthWest, RunNorthEast, RunSouthWest, RunSouthEast
+  ]
+
+||| The run keys in one word, `HJKLYUBN` by default.
+runKeysText : Model -> String
+runKeysText m =
+  let ks = filter (\k => k /= "unbound" && k /= t m HelpUnbound)
+                  (map (formatPrimary m.keymap) runCommands)
+  in if null ks then t m HelpUnbound else concat ks
+
 helpLines : Model -> List String
 helpLines m =
   let km = m.keymap
@@ -611,6 +624,8 @@ helpLines m =
      , helpRow (movementText m) (t m HelpMove)
      , helpRow (allKeysText m [Wait, Search, PickUp])
                (t m HelpWaitSearchPickUp)
+     , helpRow (runKeysText m ++ " / " ++ t m HelpCountKeys)
+               (t m HelpRunCount)
      , helpRow (allKeysText m [Descend, Ascend]) (t m HelpStairs)
      , t m HelpItems
      , helpRow (formatKeys (keysFor Inventory km)) (t m HelpInventory)
@@ -620,10 +635,10 @@ helpLines m =
      , helpRow (allKeysText m [Zap, Throw]) (t m HelpZapThrow)
      , helpRow (formatKeys (keysFor Drop km)) (t m HelpDrop)
      , t m HelpInterface
-     , helpRow (allKeysText m [Help, Palette]) (t m HelpHelpPalette)
+     , helpRow (joinBy " / " (map (formatPrimary km) [Help, Palette, Redraw]))
+               (t m HelpHelpPalette ++ " / " ++ t m HelpRedraw)
      , helpRow (allKeysText m [LogFilter, Theme, Animation])
                (t m HelpLogThemeAnimation)
-     , helpRow (formatKeys (keysFor Redraw km)) (t m HelpRedraw)
      , helpRow (allKeysText m [Scores, Share, ReplayBrowser])
                (t m HelpScoresShare)
      , helpRow (formatKeys (keysFor Quit km)) (t m HelpQuit)

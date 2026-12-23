@@ -10,6 +10,7 @@ import LambdaRogue.Core.Dungeon
 import LambdaRogue.Core.Game
 import LambdaRogue.Core.Replay
 import LambdaRogue.Core.Rng
+import LambdaRogue.Core.Run
 import LambdaRogue.Core.Types
 import LambdaRogue.Persist.Replay
 import LambdaRogue.Persist.Save
@@ -75,14 +76,15 @@ autoSaveCmd g =
   Perform (do _ <- autoSave g
               pure Painted)
 
-runCommand : Command -> Model -> (Model, Cmd Msg)
-runCommand cmd m =
-  if isJust m.game.over || playbackOpen m
-     then (m, NoCmd)
-     else
+clearCount : Model -> Model
+clearCount m = { ui := { pendingCount := Nothing } m.ui } m
+
+||| Record `cmd` with its outcome `out` and show it: the replay, the
+||| animations, the end of the run and the autosave.
+applyOutcome : Command -> Outcome -> Model -> (Model, Cmd Msg)
+applyOutcome cmd out m =
        let replay' : Replay
            replay' = recordCommand cmd m.replay
-           out = step cmd m.game
            effects : List Effect
            effects = if m.animationsEnabled
                         then mergeAnimations (effectsFor m.game out.game out.events)
@@ -90,7 +92,7 @@ runCommand cmd m =
                         else []
            m0 : Model
            m0 = { game := out.game, replay := replay',
-                  animations := effects } (clearPack m)
+                  animations := effects } (clearCount (clearPack m))
            m1 : Model
            m1 = case out.game.over of
                   Nothing => m0
@@ -116,6 +118,79 @@ runCommand cmd m =
                   else if shouldAutoSave
                           then Batch [redraw m1, autoSaveCmd out.game]
                           else redraw m1)
+
+runCommand : Command -> Model -> (Model, Cmd Msg)
+runCommand cmd m =
+  if isJust m.game.over || playbackOpen m
+     then (clearCount m, NoCmd)
+     else applyOutcome cmd (step cmd m.game) m
+
+||| Run or repeat: take commands one at a time from `next` until it gives
+||| none, a step `stops`, the run ends or `repeatLimit` steps are taken.
+||| Every command is recorded in the replay like a typed one, so a replay
+||| never knows that the player ran.  One redraw follows, with an
+||| autosave when the turn passed a multiple of ten on the way.
+repeatSteps : s -> (s -> Game -> Maybe (Command, s))
+            -> (Command -> Game -> Outcome -> Bool)
+            -> Model -> (Model, Cmd Msg)
+repeatSteps s0 next stops m0 =
+  if isJust m0.game.over || playbackOpen m0
+     then (clearCount m0, NoCmd)
+     else go repeatLimit s0 (clearCount m0)
+  where
+    finish : Model -> (Model, Cmd Msg)
+    finish m =
+      if m.game.turn `div` 10 /= m0.game.turn `div` 10
+         then (m, Batch [redraw m, autoSaveCmd m.game])
+         else (m, redraw m)
+
+    go : Nat -> s -> Model -> (Model, Cmd Msg)
+    go Z _ m = finish m
+    go (S k) st m =
+      case next st m.game of
+        Nothing => finish m
+        Just (cmd, st') =>
+          let out = step cmd m.game
+              (m', c') = applyOutcome cmd out m
+          in if isJust out.game.over
+                then (m', c')
+                else if stops cmd m.game out
+                        then finish m'
+                        else go k st' m'
+
+||| Shift and a direction: run that way, following a corridor's bends,
+||| until something needs the player's attention.
+runTo : Dir -> Model -> (Model, Cmd Msg)
+runTo d m =
+  repeatSteps (True, d) next
+    (\_, before, out => interrupted [] before out
+                        || standsOnInteresting out.game)
+    m
+  where
+    next : (Bool, Dir) -> Game -> Maybe (Command, (Bool, Dir))
+    next (first, h) g =
+      let d' = if first then runStart g h else runStep g h
+      in map (\e => (Move e, (False, e))) d'
+
+||| A command typed after a count: repeat it up to `n` times, stopping
+||| on anything that interrupts.  Commands that a count cannot repeat run
+||| once.
+repeatCommand : Nat -> Command -> Model -> (Model, Cmd Msg)
+repeatCommand n cmd m =
+  if not (repeatable cmd) || n <= 1
+     then runCommand cmd m
+     else repeatSteps n next
+            (\c, before, out => interrupted (quietFor c) before out
+                                || (isMove c && standsOnInteresting out.game))
+            m
+  where
+    isMove : Command -> Bool
+    isMove (Move _) = True
+    isMove _ = False
+
+    next : Nat -> Game -> Maybe (Command, Nat)
+    next Z _ = Nothing
+    next (S k) _ = Just (cmd, k)
 
 runItemAction : ItemAction -> ItemId -> Model -> (Model, Cmd Msg)
 runItemAction ZapAction iid m =
@@ -219,7 +294,14 @@ update (Resized w h) m =
   let m' : Model
       m' = { width := w, height := h } m
   in (m', NoCmd)
-update (Do cmd) m = runCommand cmd m
+update (Do cmd) m =
+  case m.ui.pendingCount of
+    Just n => repeatCommand n cmd m
+    Nothing => runCommand cmd m
+update (RunTo d) m = runTo d (clearCount m)
+update (CountDigit n) m =
+  ({ ui := { pendingCount := Just (addDigit m.ui.pendingCount n) } m.ui } m,
+   NoCmd)
 update OpenInventory m =
   let m' : Model
       m' = { inventoryOpen := True, selectedItem := Nothing,
@@ -255,7 +337,7 @@ update (DoItemAction act) m =
     Just iid => runItemAction act iid m
 update CancelDirection m =
   let m' : Model
-      m' = { pendingDir := Nothing } m
+      m' = { pendingDir := Nothing } (clearCount m)
   in (m', NoCmd)
 update OpenHelp m =
   let m' : Model

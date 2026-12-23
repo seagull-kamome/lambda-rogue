@@ -111,6 +111,8 @@ Example `settings.json`:
 | `h` `j` `k` `l` / arrows | Move west, south, north, east (attack a monster) |
 | `y` `u` `b` `n` | Move diagonally |
 | `.` / `5` | Wait one turn |
+| `H` `J` `K` `L` `Y` `U` `B` `N` | Run in that direction until something needs attention |
+| digits, then a command | Repeat it: `20s` searches 20 times, `9.` rests 9 turns |
 | `s` | Search the surroundings for traps and secret doors |
 | `,` | Pick up an item underfoot |
 | `>` / `<` | Descend / ascend stairs |
@@ -183,8 +185,9 @@ Differences from Rogue 5.4.4 are collected in chapter 17 of
   corridor-dig order (`doorOrder`). Because the room layout itself is
   simplified, which doors become secret can still differ from the original.
 - Identify scrolls choose one unidentified item kind from the pack instead of
-  offering the original target-selection UI. Continuous run/rest commands are
-  not implemented; actions happen one turn at a time.
+  offering the original target-selection UI. Running (Shift and a direction)
+  and counts (`20s`) are implemented; the original Ctrl-direction run and the
+  `f` fight prefix are not.
 - Water and lava terrain is not modelled. Levitation blocks traps, item
   pickup and stairs as documented.
 - Lightning, fire and cold wands have no secondary effects beyond damage and

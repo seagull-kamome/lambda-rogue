@@ -97,7 +97,7 @@ run = do
 
   -- UI text ---------------------------------------------------------------
   check "the UI key table is complete"
-    (length allTextKeys == 173)
+    (length allTextKeys == 175)
   check "the language toggle flips both ways"
     (nextLanguage English == Japanese
      && nextLanguage Japanese == English)

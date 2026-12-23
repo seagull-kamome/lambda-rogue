@@ -62,6 +62,8 @@ data Msg
   | Painted
   | Resized Len Len
   | Do Command
+  | RunTo Dir
+  | CountDigit Nat
   | OpenInventory
   | OpenInventoryFor ItemAction
   | CloseInventory
@@ -377,10 +379,12 @@ record UiState where
   replayFiles : List String
   replayIndex : Nat
   replayError : Maybe String
+  ||| A count typed before a command (`20s`), not yet used.
+  pendingCount : Maybe Nat
 
 public export
 defaultUiState : UiState
-defaultUiState = MkUiState NormalAnimation False [] 0 Nothing
+defaultUiState = MkUiState NormalAnimation False [] 0 Nothing Nothing
 
 public export
 record Model where
