@@ -423,19 +423,67 @@ public export
 sampleGame : Game
 sampleGame = sampleGameWithSeed sampleSeed
 
+||| The Rogue 5.4.4 `init_player()` kit, in pack order: a food ration,
+||| +1 ring mail, a +1,+1 mace, a +1 short bow and 25..39 arrows
+||| (`rnd(15) + 25`).  The ids start at `next`.
+public export
+startingKit : ItemId -> Rng -> (List Item, Rng)
+startingKit next g =
+  let (n, g') = uniform 15 g
+      arrows : Int32
+      arrows = cast n + 25
+      mk : Bits32 -> ItemKind -> Int32 -> Int32 -> Int32 -> Item
+      mk off k cnt ench hit =
+        MkItem (next + off) k InPack cnt ench False 0 False hit
+  in ([ mk 0 (Food FoodRation) 1 0 0
+      , mk 1 (Armor RingMail) 1 1 0
+      , mk 2 (Weapon Mace) 1 1 1
+      , mk 3 (Weapon ShortBow) 1 0 1
+      , mk 4 (Weapon Arrow) arrows 0 0
+      ], g')
+
+||| The player carrying the starting kit: wearing the ring mail and
+||| wielding the mace.  The original sets `ISKNOW` on every piece of the
+||| kit, so the weapon and armor kinds start known.
+public export
+equipStartingKit : List Item -> Player -> Player
+equipStartingKit kit p =
+  let ids = map (.id) kit
+      armorId = map (.id) (find (\i => i.kind == Armor RingMail) kit)
+      maceId = map (.id) (find (\i => i.kind == Weapon Mace) kit)
+      (d, s) = weaponDamage Mace
+  in { inventory := ids
+     , worn := armorId
+     , wielded := maceId
+     , armor := armorValue RingMail - 1
+     , weaponDice := d
+     , weaponSides := s
+     , weaponBonus := 1
+     , weaponHitBonus := 1
+     } p
+
+startingKnown : List ItemKind
+startingKnown =
+  [Weapon Arrow, Weapon ShortBow, Weapon Mace, Armor RingMail]
+
 ||| A fresh run on a generated level 1.  The player starts on the up
-||| stairs; descending from there uses the generated down stairs.
+||| stairs; descending from there uses the generated down stairs.  The
+||| starting kit takes the ids after the level's items, and its arrow
+||| count is rolled after the level and the appearances.
 public export
 newGame : Bits64 -> Game
 newGame seed =
   let gen = generateLevelWithFood 1 1 1 0 (fromSeed seed)
-      (appearances, rng') = rollAppearances gen.rng
+      (appearances, rng1) = rollAppearances gen.rng
+      (kit, rng') = startingKit gen.nextItemId rng1
       start = fromMaybe (MkCoord 1 1) gen.level.upStairs
-      player = initialPlayer start
+      player = equipStartingKit kit (initialPlayer start)
       visible = compute gen.level.tiles gen.level.rooms start
       lvl = { explored := visible } gen.level
       proom = find (\r => roomContains r start) lvl.rooms
       welcome = mkMessage 0 StoryMsg Welcome
-  in MkGame seed rng' 0 0 1 gen.noFood 0 False proom player [lvl] gen.items []
-             gen.nextMonsterId gen.nextItemId [] appearances
+  in MkGame seed rng' 0 0 1 gen.noFood 0 False proom player [lvl]
+             (gen.items ++ kit) (map (.id) kit)
+             gen.nextMonsterId (gen.nextItemId + cast (length kit))
+             startingKnown appearances
              [welcome] Nothing visible

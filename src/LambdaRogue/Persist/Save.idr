@@ -568,6 +568,7 @@ itemCountOk : Item -> Bool
 itemCountOk i =
   case i.kind of
     Gold => i.count >= 1 && i.count <= 260
+    Weapon w => if isMissileStack w then i.count >= 1 else i.count == 1
     _ => i.count == 1
 
 itemFlagsOk : Item -> Bool

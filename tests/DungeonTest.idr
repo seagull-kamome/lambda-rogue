@@ -195,6 +195,15 @@ monstersValid d lvl =
          && m.hp > 0 && m.hp <= m.maxHp
          && (m.state == Asleep || m.state == Awake)
 
+||| Missile stacks are generated with `rnd(8) + 8` pieces; every other
+||| non-gold item is single.
+countOk : Item -> Bool
+countOk i =
+  case i.kind of
+    Weapon w => if isMissileStack w then i.count >= 8 && i.count <= 15
+                                    else i.count == 1
+    _ => i.count == 1
+
 itemsValid : Depth -> Level -> List Item -> Bool
 itemsValid d lvl items =
   length (filter onFloor items) == itemCount d + goldPileCount d
@@ -217,11 +226,11 @@ itemsValid d lvl items =
           && (case i.kind of
                 Gold => True
                 Amulet => d == 26
-                _ => i.count == 1)
+                _ => countOk i)
         InPack => False
         CarriedBy mid =>
           elem mid (map (.id) lvl.monsters)
-          && i.count == 1
+          && countOk i
           && (case i.kind of
                 Gold => False
                 Amulet => False
@@ -416,6 +425,48 @@ run = do
     (\seed => let g = newGame seed
               in g.depth == 1 && length g.levels == 1
                  && (currentLevel g).depth == 1)
+    [0, 1, 42, sampleSeed]
+  let kitOf : Game -> List Item
+      kitOf g = mapMaybe (\iid => find (\i => i.id == iid) g.items)
+                         g.player.inventory
+      kitKinds : List ItemKind
+      kitKinds = [ Food FoodRation, Armor RingMail, Weapon Mace
+                 , Weapon ShortBow, Weapon Arrow ]
+  checkAll "newGame packs the Rogue 5.4.4 starting kit in order"
+    (\seed => let g = newGame seed
+              in map (.kind) (kitOf g) == kitKinds
+                 && all (\i => i.location == InPack) (kitOf g))
+    [0, 1, 42, sampleSeed]
+  checkAll "the kit is +1 ring mail, a +1,+1 mace and a +1 short bow"
+    (\seed => let ks = kitOf (newGame seed)
+              in map (\i => (i.hitBonus, i.enchant, i.cursed)) ks
+                 == [ (0, 0, False), (0, 1, False), (1, 1, False)
+                    , (1, 0, False), (0, 0, False) ])
+    [0, 1, 42, sampleSeed]
+  checkAll "the kit holds 25 to 39 arrows"
+    (\seed => any (\i => i.kind == Weapon Arrow && i.count >= 25
+                         && i.count <= 39) (kitOf (newGame seed)))
+    [0, 1, 2, 3, 42, sampleSeed]
+  checkAll "the player starts wearing the ring mail and wielding the mace"
+    (\seed => let g = newGame seed
+                  p = g.player
+                  wornKind = p.worn >>= \w => map (.kind) (find (\i => i.id == w) g.items)
+                  heldKind = p.wielded >>= \w => map (.kind) (find (\i => i.id == w) g.items)
+              in wornKind == Just (Armor RingMail)
+                 && heldKind == Just (Weapon Mace)
+                 && p.armor == 6
+                 && (p.weaponDice, p.weaponSides) == (2, 4)
+                 && p.weaponBonus == 1 && p.weaponHitBonus == 1)
+    [0, 1, 42, sampleSeed]
+  checkAll "the kit is known and found, and takes the next item ids"
+    (\seed => let g = newGame seed
+                  ids = map (.id) (kitOf g)
+              in all (\k => elem k g.knownKinds)
+                     (the (List ItemKind) [Weapon Mace, Weapon ShortBow, Weapon Arrow, Armor RingMail])
+                 && all (\i => elem i g.foundItems) ids
+                 && all (< g.nextItemId) ids
+                 && all (\i => i.location /= InPack)
+                        (filter (\i => not (elem i.id ids)) g.items))
     [0, 1, 42, sampleSeed]
   checkAll "newGame has visible and explored cells"
     (\seed => let g = newGame seed

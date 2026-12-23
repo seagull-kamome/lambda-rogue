@@ -171,6 +171,7 @@ data Msg
   | CannotZap
   | TakeOffBeforeThrowing
   | ThrowItem String Bool
+  | ThrownMisses String MonsterKind
   | AlreadyWielding
   | WeaponWelded
   | WeaponWeldsToHand String
@@ -247,6 +248,12 @@ leadText (BreathFire kind) =
   "The " ++ monsterName kind ++ " breathes fire!"
 leadText (ArrowFire kind) =
   "The " ++ monsterName kind ++ " fires an arrow!"
+
+||| The lead sentence followed by a space, or nothing without a lead.
+leadSpaced : AttackLead -> String
+leadSpaced lead = case leadText lead of
+                    "" => ""
+                    t => t ++ " "
 
 leadEn : RustSource -> String
 leadEn RustTrap = "The rust trap corrodes your armor."
@@ -334,9 +341,9 @@ msgEn ArmorProtected = "Your armor is protected from the rust."
 msgEn (ArmorWeakens src item) =
   leadEn src ++ " Your " ++ item ++ " weakens."
 msgEn (KillMonster lead kind) =
-  leadText lead ++ "You kill the " ++ monsterName kind ++ "."
+  leadSpaced lead ++ "You kill the " ++ monsterName kind ++ "."
 msgEn (MonsterTakesDamage lead kind dmg) =
-  leadText lead ++ "The " ++ monsterName kind ++ " takes "
+  leadSpaced lead ++ "The " ++ monsterName kind ++ " takes "
   ++ show dmg ++ " damage."
 msgEn MonsterResists = "The monster resists."
 msgEn (MonsterVanishes kind) = "The " ++ monsterName kind ++ " vanishes."
@@ -479,6 +486,8 @@ msgEn CannotZap = "You cannot zap that."
 msgEn TakeOffBeforeThrowing = "Take it off before throwing it."
 msgEn (ThrowItem name shatters) =
   "You throw " ++ theItem name ++ (if shatters then ". It shatters." else ".")
+msgEn (ThrownMisses name kind) =
+  "The " ++ name ++ " misses the " ++ monsterName kind ++ "."
 msgEn AlreadyWielding = "You are already wielding that."
 msgEn WeaponWelded = "Your weapon is welded to your hand!"
 msgEn (WeaponWeldsToHand name) =
@@ -528,9 +537,9 @@ msgEn (MonsterHitsYou kind dmg) =
 msgEn (MonsterOpensDoor kind) =
   "The " ++ monsterName kind ++ " opens the door."
 msgEn (MonsterWakesUp kind) = "The " ++ monsterName kind ++ " wakes up."
-msgEn (RangedMiss lead) = leadText lead ++ "You dodge it."
+msgEn (RangedMiss lead) = leadSpaced lead ++ "You dodge it."
 msgEn (RangedHit lead dmg) =
-  leadText lead ++ "You take " ++ show dmg ++ " damage."
+  leadSpaced lead ++ "You take " ++ show dmg ++ " damage."
 msgEn FlameBouncesOffDragon = "The flame bounces off the dragon."
 msgEn RingHums = "The ring hums, and the world shifts."
 msgEn TooWeakToDrain = "You are too weak to use it."
@@ -683,6 +692,7 @@ msgKey (ZapWand _) = "zap-wand"
 msgKey CannotZap = "cannot-zap"
 msgKey TakeOffBeforeThrowing = "take-off-before-throwing"
 msgKey (ThrowItem _ _) = "throw-item"
+msgKey (ThrownMisses _ _) = "thrown-misses"
 msgKey AlreadyWielding = "already-wielding"
 msgKey WeaponWelded = "weapon-welded"
 msgKey (WeaponWeldsToHand _) = "weapon-welds-to-hand"
@@ -870,6 +880,7 @@ msgArgs (ZapWand name) = [name]
 msgArgs CannotZap = []
 msgArgs TakeOffBeforeThrowing = []
 msgArgs (ThrowItem name shatters) = [name, if shatters then "yes" else "no"]
+msgArgs (ThrownMisses name kind) = [name, monsterName kind]
 msgArgs AlreadyWielding = []
 msgArgs WeaponWelded = []
 msgArgs (WeaponWeldsToHand name) = [name]
@@ -1069,6 +1080,7 @@ sampleMessages =
   , CannotZap
   , TakeOffBeforeThrowing
   , ThrowItem "dagger" True
+  , ThrownMisses "arrow" Orc
   , AlreadyWielding
   , WeaponWelded
   , WeaponWeldsToHand "dagger"

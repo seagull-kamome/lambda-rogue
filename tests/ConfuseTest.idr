@@ -125,8 +125,10 @@ run = do
     (hasMessage "Your hands stop glowing." outKill)
 
   let bigRat = MkMonster 3 Emu (MkCoord 6 5) 100 100 Awake []
+      -- Level 100 makes the thrown dagger sure to hit.
       gThrow = setMonster bigRat
-                 (addToPack [weapon 701 Dagger] armed.game)
+                 (addToPack [weapon 701 Dagger]
+                   ({ player.level := 100 } armed.game))
       outThrow = step (Throw 701 E) gThrow
   check "a thrown weapon consumes the confuse charge"
     (not (hasStatus ConfuseNext outThrow.game.player))
