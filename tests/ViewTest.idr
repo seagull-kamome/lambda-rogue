@@ -573,7 +573,7 @@ run = do
      && any (\l => contains "死亡" l) jaScore)
   check "Japanese score screen records the cause of death"
     (any (\l => contains "死因" l) jaScore
-     && any (\l => contains "kestrelに殺された" l) jaScore)
+     && any (\l => contains "チョウゲンボウに殺された" l) jaScore)
   check "Japanese score columns fill the panel exactly"
     (stringWidth (scoreHeader mJaScore) == 74
      && stringWidth (scoreRow mJaScore score) == 74)

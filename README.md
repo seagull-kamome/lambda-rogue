@@ -15,7 +15,8 @@ a pure Core; presentation, input and effects are modernised with
 - Mouse support, a command palette, themes, help, scores, and save/autosave.
 - English and Japanese message catalogues, switchable with `--lang`,
   `settings.json`, or the `Ctrl-P` palette. Columns stay aligned by terminal
-  cell width even when Japanese double-width glyphs are present.
+  cell width even when Japanese double-width glyphs are present. In Japanese,
+  monster and item names are shown in Japanese too.
 - Scores record the cause of death and show it on the score screen.
 - Automatic fallback to ANSI themes on terminals without TrueColor, and to a
   monochrome theme when `NO_COLOR` is set.
@@ -60,7 +61,7 @@ idris2-rc2 --codegen rc2 --build lambda-rogue.ipkg
 ./verify.sh
 ```
 
-This runs a clean build, the full test suite (1588 checks), and a PTY smoke test
+This runs a clean build, the full test suite (1589 checks), and a PTY smoke test
 that starts, draws and quits the executable. Test data is isolated under
 `build/verify-data`; real saves, scores and settings are not touched.
 

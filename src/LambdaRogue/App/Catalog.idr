@@ -13,6 +13,7 @@ module LambdaRogue.App.Catalog
 import Data.List
 import Data.Maybe
 import Data.String
+import LambdaRogue.App.NamesJa
 import LambdaRogue.Core.Message
 import LambdaRogue.Core.Survival
 import LambdaRogue.Core.Types
@@ -88,11 +89,22 @@ hungerName Japanese Hungry = "空腹"
 hungerName Japanese Weak = "虚弱"
 hungerName Japanese Fainting = "卒倒"
 
+trapNameJa : String -> String
+trapNameJa "trapdoor" = "落とし戸"
+trapNameJa "arrow trap" = "矢の罠"
+trapNameJa "sleeping gas" = "睡眠ガスの罠"
+trapNameJa "bear trap" = "熊罠"
+trapNameJa "teleport trap" = "テレポートの罠"
+trapNameJa "dart trap" = "吹き矢の罠"
+trapNameJa "rust trap" = "錆の罠"
+trapNameJa "mysterious trap" = "謎の罠"
+trapNameJa other = other
+
 public export
 deathName : Language -> DeathCause -> String
 deathName English cause = show cause
-deathName Japanese (KilledBy kind) = monsterName kind ++ "に殺された"
-deathName Japanese (KilledByTrap kind) = show kind ++ "で死んだ"
+deathName Japanese (KilledBy kind) = nameJa (monsterName kind) ++ "に殺された"
+deathName Japanese (KilledByTrap kind) = trapNameJa (show kind) ++ "で死んだ"
 deathName Japanese Starved = "飢え死にした"
 deathName Japanese Drained = "生命力を吸い尽くされた"
 deathName Japanese (OtherDeath text) = text
@@ -135,7 +147,7 @@ dieCauseJa cause =
   let (tag, name) = splitColon cause
   in case tag of
        "monster" => name ++ "に殺された"
-       "trap" => name ++ "で死んだ"
+       "trap" => trapNameJa name ++ "で死んだ"
        "other" => name
        "starved" => "飢え死にした"
        "drained" => "生命力を吸い尽くされた"
@@ -194,16 +206,6 @@ colorNameJa "white" = "白"
 colorNameJa "yellow" = "黄色"
 colorNameJa other = other
 
-trapNameJa : String -> String
-trapNameJa "trapdoor" = "落とし戸"
-trapNameJa "arrow trap" = "矢の罠"
-trapNameJa "sleeping gas" = "睡眠ガスの罠"
-trapNameJa "bear trap" = "熊罠"
-trapNameJa "teleport trap" = "テレポートの罠"
-trapNameJa "dart trap" = "吹き矢の罠"
-trapNameJa "rust trap" = "錆の罠"
-trapNameJa "mysterious trap" = "謎の罠"
-trapNameJa other = other
 
 statusExpiryJa : String -> String
 statusExpiryJa "confused" = "混乱が解けた。"
@@ -446,7 +448,7 @@ messageTemplatesJa =
   , ("weak-from-hunger", "空腹で弱っている。")
   , ("faint-from-hunger", "食料不足で気を失った。")
   , ("faint-from-exhaustion", "疲労で気を失った。")
-  , ("welcome", "lambda-rogueへようこそ。hjkl/yubnで移動、.で待機、,で拾う、>で降りる、iで持ち物、qで飲む。")
+  , ("welcome", "lambda-rogueへようこそ。?でヘルプ、hjkl/yubnで移動、HJKLで走る。")
   , ("resumed-from-save", "セーブから再開した。")
   , ("recovered-from-autosave", "オートセーブから復元した。")
   ]
@@ -462,7 +464,7 @@ messageJa m =
      else case lookup m.key messageTemplatesJa of
             Nothing => m.text
             Just template => renderTemplate template
-                               (adjustArgs m.key m.args)
+                               (adjustArgs m.key (map nameJa m.args))
 
 public export
 renderMessage : Language -> Message -> String
@@ -677,13 +679,13 @@ uiEn ShareReplay = "Replay: {}"
 uiEn ShareCopy = "c or Enter copies the seed to the clipboard."
 uiEn ShareClose = "Esc or Ctrl-S closes."
 uiEn EquippedNone = "none"
-uiEn KeysMove = "hjkl/yubn move   . wait   i inventory"
-uiEn KeysPickUpDescend = ", pick up   > descend   < ascend"
-uiEn KeysReadZapThrow = "r read   z zap   t throw   P put on ring"
-uiEn KeysTakeOffRedrawQuit = "R take off   ^R redraw   q quit"
-uiEn KeysHelpLogTheme = "? help  ^P palette  F2 log  F3 theme"
-uiEn KeysScoresShare = "S scores   ^S share seed"
-uiEn KeysMouse = "Mouse: map click, wheel lists"
+uiEn KeysMove = "hjkl/yubn move  HJKL run  . wait"
+uiEn KeysPickUpDescend = "s search  , pick up  > < stairs"
+uiEn KeysReadZapThrow = "i pack  q quaff  r read  e eat"
+uiEn KeysTakeOffRedrawQuit = "w/W wield/wear  P/R ring  d drop"
+uiEn KeysHelpLogTheme = "z zap  t throw  Q quit  ? help"
+uiEn KeysScoresShare = "^P palette  F2 log  F3 theme"
+uiEn KeysMouse = "S scores  mouse: map, lists"
 uiEn HelpMouseLabel = "Mouse"
 uiEn MissingSeedValue =
   "missing value for --seed (expected 16 lowercase hex digits)"
@@ -862,13 +864,13 @@ uiJa ShareReplay = "リプレイ: {}"
 uiJa ShareCopy = "c または Enter でシードをクリップボードへコピー。"
 uiJa ShareClose = "Esc または Ctrl-S で閉じる。"
 uiJa EquippedNone = "なし"
-uiJa KeysMove = "hjkl/yubn 移動   . 待機   i 持ち物"
-uiJa KeysPickUpDescend = ", 拾う   > 降りる   < 昇る"
-uiJa KeysReadZapThrow = "r 読む   z 振る   t 投げる   P 指輪をはめる"
-uiJa KeysTakeOffRedrawQuit = "R 外す   ^R 再描画   q 終了"
-uiJa KeysHelpLogTheme = "? ヘルプ  ^P パレット  F2 ログ  F3 テーマ"
-uiJa KeysScoresShare = "S スコア   ^S シード共有"
-uiJa KeysMouse = "マウス: 地図クリック、ホイールで一覧"
+uiJa KeysMove = "hjkl/yubn 移動  HJKL 走る  . 待機"
+uiJa KeysPickUpDescend = "s 探索  , 拾う  > < 階段"
+uiJa KeysReadZapThrow = "i 持ち物  q 飲む  r 読む  e 食べる"
+uiJa KeysTakeOffRedrawQuit = "w/W 武器/鎧  P/R 指輪  d 置く"
+uiJa KeysHelpLogTheme = "z 振る  t 投げる  Q 終了  ? ヘルプ"
+uiJa KeysScoresShare = "^P パレット  F2 ログ  F3 テーマ"
+uiJa KeysMouse = "S スコア  マウスで地図・一覧を操作"
 uiJa HelpMouseLabel = "マウス"
 uiJa MissingSeedValue =
   "--seed の値がない（16桁の小文字16進数を指定）"
