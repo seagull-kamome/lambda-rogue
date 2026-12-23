@@ -73,6 +73,14 @@ data CommandId
   | MoveNorthEast
   | MoveSouthWest
   | MoveSouthEast
+  | RunNorth
+  | RunSouth
+  | RunWest
+  | RunEast
+  | RunNorthWest
+  | RunNorthEast
+  | RunSouthWest
+  | RunSouthEast
   | Wait
   | Search
   | PickUp
@@ -110,6 +118,14 @@ Eq CommandId where
   MoveNorthEast == MoveNorthEast = True
   MoveSouthWest == MoveSouthWest = True
   MoveSouthEast == MoveSouthEast = True
+  RunNorth == RunNorth = True
+  RunSouth == RunSouth = True
+  RunWest == RunWest = True
+  RunEast == RunEast = True
+  RunNorthWest == RunNorthWest = True
+  RunNorthEast == RunNorthEast = True
+  RunSouthWest == RunSouthWest = True
+  RunSouthEast == RunSouthEast = True
   Wait == Wait = True
   Search == Search = True
   PickUp == PickUp = True
@@ -148,6 +164,14 @@ Show CommandId where
   show MoveNorthEast = "MoveNorthEast"
   show MoveSouthWest = "MoveSouthWest"
   show MoveSouthEast = "MoveSouthEast"
+  show RunNorth = "RunNorth"
+  show RunSouth = "RunSouth"
+  show RunWest = "RunWest"
+  show RunEast = "RunEast"
+  show RunNorthWest = "RunNorthWest"
+  show RunNorthEast = "RunNorthEast"
+  show RunSouthWest = "RunSouthWest"
+  show RunSouthEast = "RunSouthEast"
   show Wait = "Wait"
   show Search = "Search"
   show PickUp = "PickUp"
@@ -186,6 +210,14 @@ commandName MoveNorthWest = "move-north-west"
 commandName MoveNorthEast = "move-north-east"
 commandName MoveSouthWest = "move-south-west"
 commandName MoveSouthEast = "move-south-east"
+commandName RunNorth = "run-north"
+commandName RunSouth = "run-south"
+commandName RunWest = "run-west"
+commandName RunEast = "run-east"
+commandName RunNorthWest = "run-north-west"
+commandName RunNorthEast = "run-north-east"
+commandName RunSouthWest = "run-south-west"
+commandName RunSouthEast = "run-south-east"
 commandName Wait = "wait"
 commandName Search = "search"
 commandName PickUp = "pick-up"
@@ -223,6 +255,14 @@ commandFromName "move-north-west" = Just MoveNorthWest
 commandFromName "move-north-east" = Just MoveNorthEast
 commandFromName "move-south-west" = Just MoveSouthWest
 commandFromName "move-south-east" = Just MoveSouthEast
+commandFromName "run-north" = Just RunNorth
+commandFromName "run-south" = Just RunSouth
+commandFromName "run-west" = Just RunWest
+commandFromName "run-east" = Just RunEast
+commandFromName "run-north-west" = Just RunNorthWest
+commandFromName "run-north-east" = Just RunNorthEast
+commandFromName "run-south-west" = Just RunSouthWest
+commandFromName "run-south-east" = Just RunSouthEast
 commandFromName "wait" = Just Wait
 commandFromName "search" = Just Search
 commandFromName "pick-up" = Just PickUp
@@ -288,6 +328,14 @@ defaultKeymap =
   , MkBinding MoveNorthEast "Move north-east" [ch 'u']
   , MkBinding MoveSouthWest "Move south-west" [ch 'b']
   , MkBinding MoveSouthEast "Move south-east" [ch 'n']
+  , MkBinding RunNorth "Run north" [ch 'K']
+  , MkBinding RunSouth "Run south" [ch 'J']
+  , MkBinding RunWest "Run west" [ch 'H']
+  , MkBinding RunEast "Run east" [ch 'L']
+  , MkBinding RunNorthWest "Run north-west" [ch 'Y']
+  , MkBinding RunNorthEast "Run north-east" [ch 'U']
+  , MkBinding RunSouthWest "Run south-west" [ch 'B']
+  , MkBinding RunSouthEast "Run south-east" [ch 'N']
   , MkBinding Wait "Wait one turn" [ch '.', ch '5']
   , MkBinding Search "Search for traps" [ch 's']
   , MkBinding PickUp "Pick up" [ch ',']

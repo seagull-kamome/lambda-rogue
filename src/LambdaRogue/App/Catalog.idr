@@ -497,6 +497,7 @@ data TextKey
   | Wielded | Worn | LeftRing | RightRing | WieldedLabel | WornLabel
   | RingsLabel
   | HelpTitle | HelpClose | HelpMovement | HelpMove | HelpWaitSearchPickUp
+  | HelpRunCount | HelpCountKeys
   | HelpStairs | HelpItems | HelpInventory | HelpQuaffReadEat | HelpWieldWear
   | HelpPutOnTakeOff | HelpZapThrow | HelpDrop | HelpInterface
   | HelpHelpPalette | HelpLogThemeAnimation | HelpRedraw | HelpScoresShare
@@ -615,6 +616,8 @@ uiEn HelpClose = "Esc, ? or F1 closes this help."
 uiEn HelpMovement = "Movement"
 uiEn HelpMove = "move (8 directions)"
 uiEn HelpWaitSearchPickUp = "wait / search / pick up"
+uiEn HelpRunCount = "run / repeat (20s searches 20 times)"
+uiEn HelpCountKeys = "0-9"
 uiEn HelpStairs = "descend / ascend stairs"
 uiEn HelpItems = "Items"
 uiEn HelpInventory = "inventory (a-z, Enter)"
@@ -798,6 +801,8 @@ uiJa HelpClose = "Esc、? または F1 でヘルプを閉じる。"
 uiJa HelpMovement = "移動"
 uiJa HelpMove = "移動 (8方向)"
 uiJa HelpWaitSearchPickUp = "待機 / 探索 / 拾う"
+uiJa HelpRunCount = "走る / 繰り返す (20s で20回探索)"
+uiJa HelpCountKeys = "0-9"
 uiJa HelpStairs = "階段を降りる / 昇る"
 uiJa HelpItems = "アイテム"
 uiJa HelpInventory = "持ち物 (a-z, Enter)"
@@ -947,6 +952,7 @@ allTextKeys =
   , Wielded, Worn, LeftRing, RightRing, WieldedLabel, WornLabel
   , RingsLabel
   , HelpTitle, HelpClose, HelpMovement, HelpMove, HelpWaitSearchPickUp
+  , HelpRunCount, HelpCountKeys
   , HelpStairs, HelpItems, HelpInventory, HelpQuaffReadEat, HelpWieldWear
   , HelpPutOnTakeOff, HelpZapThrow, HelpDrop, HelpInterface
   , HelpHelpPalette, HelpLogThemeAnimation, HelpRedraw, HelpScoresShare

@@ -51,6 +51,14 @@ commandMsg MoveNorthWest = Do (Move NW)
 commandMsg MoveNorthEast = Do (Move NE)
 commandMsg MoveSouthWest = Do (Move SW)
 commandMsg MoveSouthEast = Do (Move SE)
+commandMsg RunNorth = RunTo N
+commandMsg RunSouth = RunTo S
+commandMsg RunWest = RunTo W
+commandMsg RunEast = RunTo E
+commandMsg RunNorthWest = RunTo NW
+commandMsg RunNorthEast = RunTo NE
+commandMsg RunSouthWest = RunTo SW
+commandMsg RunSouthEast = RunTo SE
 commandMsg Wait = Do Wait
 commandMsg Search = Do Search
 commandMsg PickUp = Do PickUp
@@ -208,9 +216,21 @@ overlayKey m input =
                                      then shareKey input
                                      else Nothing
 
+||| A digit starts or extends a count (`20s`).  `5` waits unless a count
+||| is already being typed, so `05s` or `15s` give counts that start or
+||| end with 5.
+countDigit : Model -> Input -> Maybe Nat
+countDigit m (Press (KChar c) mods) =
+  if mods.ctrl || mods.alt || c < '0' || c > '9' then Nothing
+  else if c == '5' && isNothing m.ui.pendingCount then Nothing
+  else Just (integerToNat (cast (ord c - ord '0')))
+countDigit _ _ = Nothing
+
 normalKey : Model -> Input -> Maybe Msg
 normalKey m input =
-  map commandMsg (commandForInput m input)
+  case countDigit m input of
+    Just n => Just (CountDigit n)
+    Nothing => map commandMsg (commandForInput m input)
 
 keyWhenClosed : Model -> Input -> Maybe Msg
 keyWhenClosed m input =
