@@ -2441,6 +2441,7 @@ diagOk tiles (MkCoord fx fy) (MkCoord tx ty) =
 ||| cells must pass `diag_ok`.  The original `chase()` tests the hero's
 ||| cell with `diag_ok`, so a monster cannot strike through a wall corner
 ||| even though it could see the player over it.
+public export
 canStrike : Game -> Coord -> Coord -> Bool
 canStrike g from to =
   adjacent from to && diagOk (currentLevel g).tiles from to
