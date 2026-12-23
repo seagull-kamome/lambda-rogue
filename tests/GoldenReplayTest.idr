@@ -55,7 +55,7 @@ fixtures =
       , Move SW, Move N, PickUp, Search
       , Move SE
       ]
-      "46b0a7f697491d59"
+      "dc9f11269d07d0c4"
   , MkGoldenFixture 0x0123456789abcdef
       [ Move S, Move SE, Move N, Move SE
       , Move N, Move W, Move W, Move S
@@ -76,7 +76,7 @@ fixtures =
       , Search, PickUp, Move NE, PickUp
       , Move NW, Move W, Move NW, Move SE
       ]
-      "e6056e8aa75fa7bd"
+      "ae235bdcfc38806a"
   , MkGoldenFixture 0x1111222233334444
       [ Move S, Move NW, Move SE, Move S
       , Move N, Move N, Move W, Move NE
@@ -97,7 +97,7 @@ fixtures =
       , Search, PickUp, Move W, PickUp
       , Move SE, Move E, Move W, Move W
       ]
-      "08b75d58b69609ae"
+      "d06648caceb0658a"
   , MkGoldenFixture 0x0f0e0d0c0b0a0908
       [ Move N, Move NW, Move SW, Move SW
       , Move SW, Move N, Move W, Move N
@@ -118,7 +118,7 @@ fixtures =
       , Search, PickUp, Move N, PickUp
       , Move E, Move N, Move E, Move S
       ]
-      "d6980297fe27dc2c"
+      "d61b7d54a94e4779"
   , MkGoldenFixture 0xdeadbeefcafebabe
       [ Move SE, Move NE, Move SE, Move E
       , Move W, Move N, Move NE, Move NW
@@ -139,7 +139,7 @@ fixtures =
       , Search, PickUp, Move N, PickUp
       , Move S, Move NE, Move S, Move NW
       ]
-      "311d08de1832f307"
+      "e58b856f35aaeef6"
   , MkGoldenFixture 0x5555555555555555
       [ Move SW, Move W, Move W, Move SW
       , Move NE, Move SW, Move S, Move NW
@@ -160,7 +160,7 @@ fixtures =
       , Search, PickUp, Move S, PickUp
       , Move S, Move SW, Move NW, Move NE
       ]
-      "33f448be83dd53f5"
+      "f4f45ae1835bbc73"
   , MkGoldenFixture 0xaaaaaaaaaaaaaaaa
       [ Move E, Move E, Move NE, Move NE
       , Move NW, Move NE, Move E, Move SE
@@ -181,7 +181,7 @@ fixtures =
       , Search, PickUp, Move NE, PickUp
       , Move S, Move S, Move S, Move E
       ]
-      "07ae1bdf7f5f4cd0"
+      "9745b96a09a658be"
   , MkGoldenFixture 0x3141592653589793
       [ Move NE, Move N, Move W, Move SE
       , Move S, Move NE, Move S, Move SW
@@ -202,7 +202,7 @@ fixtures =
       , Search, PickUp, Move SW, PickUp
       , Move S, Move S, Move NW, Move E
       ]
-      "95c66814ef60dbac"
+      "26523d7e667a8c5d"
   , MkGoldenFixture 0x2718281828459045
       [ Move NE, Move E, Move NW, Move S
       , Move NE, Move W, Move E, Move W
@@ -223,7 +223,7 @@ fixtures =
       , Search, PickUp, Move S, PickUp
       , Move SE, Move NE, Move S, Move S
       ]
-      "3be55c9ed226898b"
+      "a5074aa9f2519b3c"
   , MkGoldenFixture 0xfedcba9876543210
       [ Move SE, Move W, Move NW, Move SE
       , Move N, Move N, Move N, Move W
@@ -244,7 +244,7 @@ fixtures =
       , Search, PickUp, Move SE, PickUp
       , Move NE, Move SE, Move S, Move N
       ]
-      "357cdf22d79e0a27"
+      "e4b6dc53602e03db"
 
   ]
 

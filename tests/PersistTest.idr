@@ -156,6 +156,18 @@ replayCommandsList =
 replayRecord : Replay
 replayRecord = MkReplay replaySeed (reverse replayCommandsList)
 
+||| A new game with the starting kit taken away, as games began before
+||| the kit: the item tests below build their own packs on it.
+withoutKit : Game -> Game
+withoutKit g =
+  { items := filter (\i => i.location /= InPack) g.items
+  , foundItems := []
+  , knownKinds := []
+  , player := { inventory := [], wielded := Nothing, worn := Nothing
+              , armor := 10, weaponDice := 1, weaponSides := 4
+              , weaponBonus := 0, weaponHitBonus := 0 } g.player
+  } g
+
 public export
 run : IO ()
 run = do
@@ -449,9 +461,33 @@ run = do
   check "a missing replay file loads as Nothing"
     (isNothing missingReplay)
 
-  let g0 = newGame 42
+  let g0Kit = newGame 42
+      g0 = withoutKit g0Kit
       g0Digest = gameDigest g0
       stamp = "2026-11-04T12:00:00Z"
+  let quiverId : Bits32
+      quiverId = g0.nextItemId
+      quiverGame : Item -> Game
+      quiverGame it =
+        { items := it :: g0.items
+        , nextItemId := quiverId + 1
+        , foundItems := [quiverId]
+        , player := { inventory := [quiverId] } g0.player
+        } g0
+      quiverOk : Item -> Bool
+      quiverOk it =
+        case saveFromJSON (saveToJSON Manual "2026-11-04T12:00:00Z"
+                                       (quiverGame it)) of
+          Just saved => gameDigest saved.game == gameDigest (quiverGame it)
+          Nothing => False
+  check "a save with a stack of 30 arrows round-trips"
+    (quiverOk ({ count := 30 } (newItem quiverId (Weapon Arrow) InPack)))
+  check "a save with two daggers in one item is rejected"
+    (not (quiverOk ({ count := 2 } (newItem quiverId (Weapon Dagger) InPack))))
+  check "a new game with the starting kit round-trips"
+    (case saveFromJSON (saveToJSON Manual "2026-11-04T12:00:00Z" g0Kit) of
+       Just saved => gameDigest saved.game == gameDigest g0Kit
+       Nothing => False)
   check "a save names its schema, kind and version"
     (case saveToJSON Manual stamp g0 of
        JObject fields =>

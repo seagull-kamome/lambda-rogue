@@ -190,9 +190,11 @@ Differences from Rogue 5.4.4 are collected in chapter 17 of
 - Lightning, fire and cold wands have no secondary effects beyond damage and
   saves (fire breath reflection is implemented). Thrown potions deal only
   `1d2` general damage without their kind-specific effects.
-- Bows and arrows cannot be fired, and two-handed restrictions and weapon
-  speed differences are absent. Weapon dice, values and weights match the
-  reference table.
+- Two-handed restrictions and weapon speed differences are absent. Missile
+  stacks join by kind and bonuses rather than the original group number, and
+  thrown items fly at most 6 cells. Weapon dice, values and weights match the
+  reference table. The run starts with the original kit, and a wielded short
+  bow shoots arrows thrown with `t`.
 - Detection effects show temporary one-action map marks, polymorph prints a
   change message, and scoring follows the documented formulas (top 10 entries,
   integer gold loss on death, and winner sale values).

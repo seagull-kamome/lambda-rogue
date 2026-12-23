@@ -400,6 +400,7 @@ messageTemplatesJa =
   , ("cannot-zap", "それは振れない。")
   , ("take-off-before-throwing", "投げる前に外さなければならない。")
   , ("throw-item", "あなたは{}を投げた。{}")
+  , ("thrown-misses", "{}は{}に当たらなかった。")
   , ("already-wielding", "それはすでに持っている。")
   , ("weapon-welded", "武器が手に溶接されて離れない！")
   , ("weapon-welds-to-hand", "{}が手に溶接された！")

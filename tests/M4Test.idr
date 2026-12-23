@@ -970,11 +970,19 @@ isFloorItem i = case i.location of
                   InPack => False
                   CarriedBy _ => False
 
+||| A player who always hits (level 100) or always misses (level -50)
+||| with a thrown weapon.
+sureShot : Game -> Game
+sureShot g = { player.level := 100 } g
+
+wildShot : Game -> Game
+wildShot g = { player.level := -50 } g
+
 throwTests : IO ()
 throwTests = do
   let bigRat = MkMonster 1 Emu (MkCoord 6 5) 100 100 Awake []
       dagger = weapon 600 Dagger 0 False
-      gThrow = setMonster bigRat (addToPack [dagger] base)
+      gThrow = sureShot (setMonster bigRat (addToPack [dagger] base))
       outThrow = step (Throw 600 E) gThrow
   check "throwing consumes a turn" outThrow.turnConsumed
   check "a thrown weapon damages the target"
@@ -982,17 +990,61 @@ throwTests = do
        Just m => m.hp < 100
        Nothing => True)
   let arrowItem = weapon 604 Arrow 0 False
-      gArrow = setMonster bigRat (addToPack [arrowItem] base)
+      gArrow = sureShot (setMonster bigRat (addToPack [arrowItem] base))
       outArrow = step (Throw 604 E) gArrow
-  check "a thrown arrow rolls the throwing dice"
+  check "an arrow thrown by hand does its 1d1 melee damage"
     (case monsterById 1 outArrow.game of
-       Just m => m.hp <= 97
+       Just m => m.hp == 98
+       Nothing => False)
+  let bow = weapon 606 ShortBow 1 False
+      gBow = { player.wielded := Just 606 }
+               (sureShot (setMonster bigRat (addToPack [bow, arrowItem] base)))
+      outBow = step (Throw 604 E) gBow
+  check "an arrow shot from a wielded bow rolls 2d3 plus the bow's bonus"
+    (case monsterById 1 outBow.game of
+       Just m => m.hp <= 96 && m.hp >= 91
        Nothing => False)
   check "a thrown weapon leaves the pack"
     (not (any (\i => i.id == 600 && i.location == InPack) outThrow.game.items))
-  check "a thrown weapon lands on the floor"
+  check "a thrown weapon that hits is spent"
+    (not (any (\i => i.id == 600) outThrow.game.items))
+  let outMiss = step (Throw 600 E)
+                  (wildShot (setMonster bigRat (addToPack [dagger] base)))
+  check "a thrown weapon that misses lands before the target"
     (any (\i => i.id == 600 && i.location == OnFloor 1 (MkCoord 5 5))
-         outThrow.game.items)
+         outMiss.game.items)
+  check "a miss says the weapon missed"
+    (hasMessageContaining "misses the emu" outMiss)
+  check "a miss leaves the target unhurt"
+    (maybe False (\m => m.hp == 100) (monsterById 1 outMiss.game))
+
+  let quiver = { count := 20 } (weapon 607 Arrow 0 False)
+      gQuiver = wildShot (setMonster bigRat (addToPack [quiver] base))
+      outQuiver = step (Throw 607 E) gQuiver
+  check "throwing from a stack throws one arrow"
+    (any (\i => i.id == 607 && i.location == InPack && i.count == 19)
+         outQuiver.game.items)
+  check "the thrown arrow is a new single item"
+    (any (\i => i.id == gQuiver.nextItemId && i.count == 1 && isFloorItem i)
+         outQuiver.game.items
+     && outQuiver.game.nextItemId == gQuiver.nextItemId + 1)
+  check "the stack keeps its pack slot"
+    (outQuiver.game.player.inventory == gQuiver.player.inventory)
+
+  let pile = { count := 9, location := OnFloor 1 base.player.pos }
+               (weapon 608 Arrow 0 False)
+      gPile = { items $= (++ [pile]) } (addToPack [quiver] base)
+      outPile = step PickUp gPile
+  check "picked-up arrows join the matching stack"
+    (any (\i => i.id == 607 && i.count == 29) outPile.game.items
+     && not (any (\i => i.id == 608) outPile.game.items)
+     && length outPile.game.player.inventory
+          == length gPile.player.inventory)
+  let oddPile = { enchant := 1, hitBonus := 1 } pile
+      outOdd = step PickUp ({ items $= (++ [oddPile]) } (addToPack [quiver] base))
+  check "arrows of another make take their own slot"
+    (any (\i => i.id == 608 && i.location == InPack) outOdd.game.items
+     && any (\i => i.id == 607 && i.count == 20) outOdd.game.items)
 
   let potionItem = potion 601 PotionHealing
       gPotion = setMonster bigRat (addToPack [potionItem] base)

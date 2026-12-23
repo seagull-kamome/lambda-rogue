@@ -1275,6 +1275,24 @@ stairsAction dir st =
                     else say WarningMsg (NotOnStairs dir) st
                _ => say WarningMsg (NotOnStairs dir) st
 
+||| Missiles that come in stacks (arrows, darts, shuriken).
+isStackable : Item -> Bool
+isStackable it =
+  case it.kind of
+    Weapon w => isMissileStack w
+    _ => False
+
+||| The stack in the pack that a picked-up missile joins: the same kind
+||| with the same bonuses and curse.  (The original keeps a group number
+||| per stack; matching the make is the same for missiles that were never
+||| changed apart.)
+stackTarget : Game -> Item -> Maybe Item
+stackTarget g it =
+  if not (isStackable it) then Nothing
+  else find (\i => i.kind == it.kind && i.enchant == it.enchant
+                   && i.hitBonus == it.hitBonus && i.cursed == it.cursed)
+            (packItems g)
+
 pickUp : Step -> Step
 pickUp st =
   if hasStatus Levitated st.game.player
@@ -1304,7 +1322,24 @@ pickUp st =
                          g' = { items := items' } g
                      in consume (say ItemMsg ScrollTurnsToDust
                           ({ game := g' } st))
-                else if length st.game.player.inventory >= maxPack
+                else case stackTarget st.game it of
+                  Just tgt =>
+                    -- Missiles of the same make join the stack already in
+                    -- the pack and take no new slot.
+                    let g = st.game
+                        items' : List Item
+                        items' = mapMaybe (\i => if i.id == it.id then Nothing
+                                                 else if i.id == tgt.id
+                                                   then Just (the Item ({ count := tgt.count + it.count } i))
+                                                   else Just i)
+                                          g.items
+                        g' : Game
+                        g' = { items := items' } g
+                        shown = itemDisplayNameIn g' it
+                    in event (ItemPicked it.id)
+                         (consume (say ItemMsg (PickUpItem shown) ({ game := g' } st)))
+                  Nothing =>
+                   if length st.game.player.inventory >= maxPack
                    then say WarningMsg PackFull st
                    else let g = st.game
                             items' : List Item
@@ -2056,22 +2091,91 @@ throwLanding g = go g.player.pos
         Just m => (prev, Just m)
         Nothing => go c cs
 
-throwDamage : Player -> Item -> Rng -> (Int32, Rng)
-throwDamage p it g =
+||| The wielded weapon that launches `it`, if any: a short bow for an
+||| arrow.  The original compares `cur_weapon->o_which` with `o_launch`.
+launcherFor : Game -> Item -> Maybe Item
+launcherFor g it =
   case it.kind of
     Weapon w =>
-      let (dice, sides) = weaponThrowDamage w
-          (n, g') = roll dice sides g
-      in (max 1 (n + it.enchant + strengthDamageBonus (effectiveStrength p)), g')
+      case weaponLauncher w of
+        Nothing => Nothing
+        Just lw =>
+          case g.player.wielded of
+            Nothing => Nothing
+            Just wid =>
+              case findPackItem g wid of
+                Just bow => if bow.kind == Weapon lw then Just bow else Nothing
+                Nothing => Nothing
+    _ => Nothing
+
+||| The original `roll_em` for a thrown weapon.  An arrow shot from a
+||| wielded short bow uses its thrown damage plus the bow's bonuses; an
+||| arrow thrown by hand uses its 1d1 melee damage.  Every other weapon
+||| uses its thrown damage.  Rings only help the wielded weapon, so they
+||| do not count here.  Strength adds to damage as in melee.
+thrownProfile : Game -> Item -> (Int32, Int32, Int32, Int32)
+thrownProfile g it =
+  case it.kind of
+    Weapon w =>
+      case launcherFor g it of
+        Just bow =>
+          let (d, s) = weaponThrowDamage w
+          in (d, s, it.hitBonus + bow.hitBonus, it.enchant + bow.enchant)
+        Nothing =>
+          let (d, s) = case weaponLauncher w of
+                         Just _ => weaponDamage w
+                         Nothing => weaponThrowDamage w
+          in (d, s, it.hitBonus, it.enchant)
+    _ => (1, 2, 0, 0)
+
+||| Does a thrown item hit?  Weapons use the player's to-hit percentage
+||| with the missile's (and launcher's) hit bonus in place of the wielded
+||| weapon's.  Potions always reach the target they fly into.
+thrownHits : Game -> Item -> Monster -> Rng -> (Bool, Rng)
+thrownHits g it m r =
+  case it.kind of
+    Weapon _ =>
+      let (_, _, hit, _) = thrownProfile g it
+          p = g.player
+          chance = max 0 (min 100 (5 + 5 * p.level
+                                     + 5 * (monsterSpec m.kind).ac + hit))
+          (n, r') = roll 1 100 r
+      in (n <= chance, r')
+    _ => (True, r)
+
+throwDamage : Game -> Item -> Rng -> (Int32, Rng)
+throwDamage g it r =
+  case it.kind of
+    Weapon _ =>
+      let (dice, sides, _, dmg) = thrownProfile g it
+          (n, r') = roll dice sides r
+      in (max 1 (n + dmg + strengthDamageBonus (effectiveStrength g.player)), r')
     _ =>
-      let (n, g') = roll 1 2 g
-      in (max 1 n, g')
+      let (n, r') = roll 1 2 r
+      in (max 1 n, r')
+
+||| Take one item off a stack.  A single item leaves the pack whole; a
+||| stack of missiles gives up one new item with the next id, like the
+||| original `leave_pack` with `all = FALSE`.
+takeOneFromPack : Item -> Game -> (Item, Game)
+takeOneFromPack it g =
+  if it.count > 1 && isStackable it
+     then let one : Item
+              one = { id := g.nextItemId, count := 1 } it
+              items' : List Item
+              items' = map (\i => if i.id == it.id
+                                    then the Item ({ count := it.count - 1 } i)
+                                    else i) g.items
+          in (one, { items := items' ++ [one]
+                   , nextItemId := g.nextItemId + 1 } g)
+     else (it, { player := { inventory := filter (/= it.id)
+                                         g.player.inventory } g.player } g)
 
 throwItem : ItemId -> Dir -> Step -> Step
 throwItem iid dir st =
   case findPackItem st.game iid of
     Nothing => say WarningMsg NoSuchItem st
-    Just it =>
+    Just it0 =>
       let p = st.game.player
           equipped = p.wielded == Just iid || p.worn == Just iid
                      || p.leftRing == Just iid || p.rightRing == Just iid
@@ -2079,44 +2183,64 @@ throwItem iid dir st =
             then say WarningMsg TakeOffBeforeThrowing st
             else let (landing, targetM) =
                        throwLanding st.game (throwPath st.game dir)
+                     (it, gOne) = takeOneFromPack it0 st.game
                      isPotion = case it.kind of
                                   Potion _ => True
                                   _ => False
                      isWeapon = case it.kind of
                                   Weapon _ => True
                                   _ => False
-                     -- A potion only breaks on a target.  With nothing in
-                     -- the way it lands intact, like any other thrown item.
-                     shatters = isPotion && isJust targetM
+                     shown = itemDisplayNameIn st.game it
+                     -- The hit roll comes first, like `hit_monster`.
+                     (hits, rngHit) = the (Bool, Rng) $ case targetM of
+                                        Nothing => (False, gOne.rng)
+                                        Just m => thrownHits gOne it m gOne.rng
+                     -- A potion only breaks on a target.  A weapon that hits
+                     -- is spent; one that misses or flies free lands.
+                     gone = isJust targetM && (isPotion || (isWeapon && hits))
                      items' : List Item
-                     items' = if shatters
-                                 then filter (\i => i.id /= iid) st.game.items
-                                 else map (\i => if i.id == iid
+                     items' = if gone
+                                 then filter (\i => i.id /= it.id) gOne.items
+                                 else map (\i => if i.id == it.id
                                                    then { location :=
                                                             OnFloor st.game.depth
                                                                     landing } i
                                                    else i)
-                                          st.game.items
-                     p' : Player
-                     p' = { inventory := filter (/= iid) p.inventory } p
+                                          gOne.items
                      g0 : Game
-                     g0 = { items := items', player := p' } st.game
-                     message = ThrowItem (itemDisplayNameIn st.game it) shatters
-                     base = event (ItemDropped iid)
+                     g0 = { items := items', rng := rngHit } gOne
+                     message = ThrowItem shown (isPotion && isJust targetM)
+                     base = event (ItemDropped it.id)
                               (say ItemMsg message ({ game := g0 } st))
                  in case targetM of
                       Nothing => consume base
                       Just m =>
-                        let (dmg, rng') = throwDamage p it st.game.rng
+                        if not hits
+                           then -- A missed weapon still goes through
+                                -- `fight()`, which runs the target first.
+                                let gMiss : Game
+                                    gMiss = if isWeapon
+                                               then revealMimic m.id
+                                                      (updateCurrentLevel
+                                                        (updateMonster m.id
+                                                          (const (runtoMonster m)))
+                                                        base.game)
+                                               else base.game
+                                in consume (say CombatMsg
+                                             (ThrownMisses (itemName it.kind) m.kind)
+                                             ({ game := gMiss } base))
+                           else
+                        let gB = base.game
+                            (dmg, rng') = throwDamage gB it gB.rng
                             armed = isWeapon
-                                    && hasStatus ConfuseNext g0.player
+                                    && hasStatus ConfuseNext gB.player
                             (m', player') = the (Monster, Player)
                                               (if armed
                                                   then applyConfuseNext
-                                                         m g0.player
-                                                  else (m, g0.player))
+                                                         m gB.player
+                                                  else (m, gB.player))
                             g1 : Game
-                            g1 = { rng := rng', player := player' } g0
+                            g1 = { rng := rng', player := player' } gB
                             -- `fight()` also serves thrown weapons, so a
                             -- weapon hit runs the target; a potion does not
                             -- go through `fight()`.

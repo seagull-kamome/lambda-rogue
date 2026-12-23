@@ -837,6 +837,23 @@ weaponThrowDamage Dart = (1, 3)
 weaponThrowDamage Shuriken = (2, 4)
 weaponThrowDamage Spear = (1, 6)
 
+||| Weapons that come and are carried as a stack (the original `ISMANY`):
+||| arrows, darts and shuriken.  They are thrown one at a time and a stack
+||| uses one pack slot.
+public export
+isMissileStack : WeaponKind -> Bool
+isMissileStack Arrow = True
+isMissileStack Dart = True
+isMissileStack Shuriken = True
+isMissileStack _ = False
+
+||| The weapon that launches this one (the original `iw_launch`).  An
+||| arrow uses its thrown damage only when a short bow is wielded.
+public export
+weaponLauncher : WeaponKind -> Maybe WeaponKind
+weaponLauncher Arrow = Just ShortBow
+weaponLauncher _ = Nothing
+
 ||| Ordinary weapons can be generated on any dungeon level; only the
 ||| Amulet is depth-restricted.
 public export

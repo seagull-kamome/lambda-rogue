@@ -397,6 +397,11 @@ itemAmount : Depth -> ItemKind -> Rng -> (Int32, Rng)
 itemAmount depth Gold g =
   let (n, g') = roll 1 10 g
   in (max 1 (n * depth), g')
+itemAmount _ (Weapon w) g =
+  if isMissileStack w
+     then let (n, g') = uniform 8 g
+          in (cast n + 8, g')
+     else (1, g)
 itemAmount _ _ g = (1, g)
 
 ||| Wand charges from `fix_stick`: a wand of light starts with 10..19
@@ -588,7 +593,7 @@ itemKnown known i =
   elem i.kind known || i.kind == Gold || i.kind == Amulet
 
 signedEnchant : Int32 -> String
-signedEnchant n = if n > 0 then "+" ++ show n else show n
+signedEnchant n = if n >= 0 then "+" ++ show n else show n
 
 enchantSuffix : Item -> String
 enchantSuffix i =
@@ -616,6 +621,14 @@ nameSuffix i =
     Wand _ => " (" ++ show i.charges ++ " charges)"
     _ => ""
 
+||| A stack of missiles shows its size: "37 arrows".
+countedLabel : Item -> String -> String
+countedLabel i label =
+  case i.kind of
+    Weapon _ => if i.count > 1 then show i.count ++ " " ++ label ++ "s"
+                               else label
+    _ => label
+
 ||| The name shown in the pack and on the floor.  An unidentified item
 ||| keeps its appearance; an unidentified weapon/armor/ring hides
 ||| enchantment and curse state.  A known wand shows its remaining charges.
@@ -623,8 +636,8 @@ public export
 itemDisplayName : List ItemKind -> Item -> String
 itemDisplayName known i =
   if itemKnown known i
-     then itemDisplayLabel i.kind ++ nameSuffix i
-     else itemAppearance i.kind
+     then countedLabel i (itemDisplayLabel i.kind) ++ nameSuffix i
+     else countedLabel i (itemAppearance i.kind)
 
 ||| The run-aware variant used by the game and the UI.  It consults the
 ||| per-run appearance mapping before falling back to the fixed table.
@@ -632,8 +645,8 @@ public export
 itemDisplayNameIn : Game -> Item -> String
 itemDisplayNameIn g i =
   if itemKnown g.knownKinds i
-     then itemDisplayLabel i.kind ++ nameSuffix i
-     else appearanceOf g i.kind
+     then countedLabel i (itemDisplayLabel i.kind) ++ nameSuffix i
+     else countedLabel i (appearanceOf g i.kind)
 
 ||| A longer description for the inventory panel.
 public export
