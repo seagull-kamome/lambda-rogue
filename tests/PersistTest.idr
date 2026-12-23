@@ -501,11 +501,38 @@ run = do
        Just saved => saved.kind == Manual && saved.savedAt == stamp
                      && gameDigest saved.game == g0Digest
        Nothing => False)
-  let gHeld = { flytrapHold := True } (newGame 43)
+  let heldBase = newGame 43
+      heldMonster : Monster
+      heldMonster =
+        MkMonster heldBase.nextMonsterId VenusFlytrap
+                  (fromMaybe (MkCoord 0 0)
+                    (currentLevel heldBase).downStairs)
+                  8 8 Asleep []
+      gHeld : Game
+      gHeld =
+        { flytrapHold := True
+        , nextMonsterId := heldMonster.id + 1
+        } (updateCurrentLevel
+             (\l => { monsters := heldMonster :: l.monsters } l)
+             heldBase)
   check "a save keeps a venus flytrap hold"
     (case saveFromJSON (saveToJSON Manual stamp gHeld) of
        Just saved => saved.game.flytrapHold
        Nothing => False)
+  let gHeldNowhere = { flytrapHold := True } (newGame 43)
+  check "a save with a hold but no venus flytrap is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp gHeldNowhere)))
+  let gVfHits = { vfHits := 3 } (newGame 43)
+  check "a save with flytrap hit history and no flytrap round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp gVfHits)))
+  let noFoodOverDepth : Game
+      noFoodOverDepth = { noFood := 2 } (newGame 42)
+  check "a save with more foodless levels than its depth is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp noFoodOverDepth)))
+  let noFoodAtDepth : Game
+      noFoodAtDepth = { noFood := 1 } (newGame 42)
+  check "a save with a foodless level count equal to its depth round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp noFoodAtDepth)))
   let gProom = case (currentLevel g0).rooms of
                  (r :: _) => { previousRoom := Just r } g0
                  [] => g0
@@ -603,6 +630,7 @@ run = do
       equippedGame =
         { items := newItem equippedId (Weapon Dagger) InPack :: g0.items
         , nextItemId := equippedId + 1
+        , foundItems := [equippedId]
         , player := { inventory := [equippedId]
                     , wielded := Just equippedId
                     , weaponDice := 1, weaponSides := 6, weaponBonus := 0
@@ -623,6 +651,7 @@ run = do
       orphanPack =
         { items := inPackItem :: g0.items
         , nextItemId := inPackId + 1
+        , foundItems := [inPackId]
         } g0
   check "a save with a pack item outside the inventory is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp orphanPack)))
@@ -630,10 +659,19 @@ run = do
       heldPack =
         { items := inPackItem :: g0.items
         , nextItemId := inPackId + 1
+        , foundItems := [inPackId]
         , player := { inventory := [inPackId] } g0.player
         } g0
   check "a save with a valid pack item in the inventory round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp heldPack)))
+  let missingFound : Game
+      missingFound = { foundItems := [] } heldPack
+  check "a save with a pack item missing from found items is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp missingFound)))
+  let staleFound : Game
+      staleFound = { foundItems := 0 :: heldPack.foundItems } heldPack
+  check "a save with a found item no longer in the pack round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp staleFound)))
   let chargedPotionId : Bits32
       chargedPotionId = g0.nextItemId
       chargedPotion : Item
@@ -643,6 +681,7 @@ run = do
       chargedPotionGame =
         { items := chargedPotion :: g0.items
         , nextItemId := chargedPotionId + 1
+        , foundItems := [chargedPotionId]
         , player := { inventory := [chargedPotionId] } g0.player
         } g0
   check "a save with charges on a non-wand is rejected"
@@ -654,6 +693,7 @@ run = do
         { items := MkItem lightOverId (Wand WandLight) InPack 1 0 False 20
                           False 0 :: g0.items
         , nextItemId := lightOverId + 1
+        , foundItems := [lightOverId]
         , player := { inventory := [lightOverId] } g0.player
         } g0
   check "a save with a light wand above its maximum charges is rejected"
@@ -663,6 +703,7 @@ run = do
         { items := MkItem lightOverId (Wand WandLight) InPack 1 0 False 19
                           False 0 :: g0.items
         , nextItemId := lightOverId + 1
+        , foundItems := [lightOverId]
         , player := { inventory := [lightOverId] } g0.player
         } g0
   check "a save with a light wand at its maximum charges round-trips"
@@ -674,6 +715,7 @@ run = do
         { items := MkItem wandOverId (Wand WandMagicMissile) InPack 1 0 False 8
                           False 0 :: g0.items
         , nextItemId := wandOverId + 1
+        , foundItems := [wandOverId]
         , player := { inventory := [wandOverId] } g0.player
         } g0
   check "a save with a wand above its maximum charges is rejected"
@@ -683,6 +725,7 @@ run = do
         { items := MkItem wandOverId (Wand WandMagicMissile) InPack 1 0 False 7
                           False 0 :: g0.items
         , nextItemId := wandOverId + 1
+        , foundItems := [wandOverId]
         , player := { inventory := [wandOverId] } g0.player
         } g0
   check "a save with a wand at its maximum charges round-trips"
@@ -696,6 +739,7 @@ run = do
       enchantedPotionGame =
         { items := enchantedPotion :: g0.items
         , nextItemId := enchantedPotionId + 1
+        , foundItems := [enchantedPotionId]
         , player := { inventory := [enchantedPotionId] } g0.player
         } g0
   check "a save with enchantment on a non-equipment item is rejected"
@@ -707,6 +751,7 @@ run = do
         { items := MkItem cursedPotionId (Potion PotionHealing) InPack 1 0
                           True 0 False 0 :: g0.items
         , nextItemId := cursedPotionId + 1
+        , foundItems := [cursedPotionId]
         , player := { inventory := [cursedPotionId] } g0.player
         } g0
   check "a save with a cursed non-equipment item is rejected"
@@ -718,6 +763,7 @@ run = do
         { items := MkItem protectedPotionId (Potion PotionHealing) InPack 1 0
                           False 0 True 0 :: g0.items
         , nextItemId := protectedPotionId + 1
+        , foundItems := [protectedPotionId]
         , player := { inventory := [protectedPotionId] } g0.player
         } g0
   check "a save with a protected non-armor item is rejected"
@@ -726,9 +772,10 @@ run = do
       cursedWeaponId = g0.nextItemId
       cursedWeaponGame : Game
       cursedWeaponGame =
-        { items := MkItem cursedWeaponId (Weapon Dagger) InPack 1 0
-                          True 0 False 0 :: g0.items
+        { items := MkItem cursedWeaponId (Weapon Dagger) InPack 1 (-1)
+                          True 0 False (-1) :: g0.items
         , nextItemId := cursedWeaponId + 1
+        , foundItems := [cursedWeaponId]
         , player := { inventory := [cursedWeaponId] } g0.player
         } g0
   check "a save with a cursed weapon round-trips"
@@ -740,6 +787,7 @@ run = do
         { items := MkItem protectedArmorId (Armor LeatherArmor) InPack 1 0
                           False 0 True 0 :: g0.items
         , nextItemId := protectedArmorId + 1
+        , foundItems := [protectedArmorId]
         , player := { inventory := [protectedArmorId] } g0.player
         } g0
   check "a save with protected armor round-trips"
@@ -751,6 +799,7 @@ run = do
         { items := MkItem zeroProtectionId (Ring RingProtection) InPack 1 0
                           False 0 False 0 :: g0.items
         , nextItemId := zeroProtectionId + 1
+        , foundItems := [zeroProtectionId]
         , player := { inventory := [zeroProtectionId] } g0.player
         } g0
   check "a save with a zero-enchant stat ring is rejected"
@@ -762,6 +811,7 @@ run = do
         { items := MkItem enchantedTeleportId (Ring RingTeleportation) InPack 1 1
                           True 0 False 0 :: g0.items
         , nextItemId := enchantedTeleportId + 1
+        , foundItems := [enchantedTeleportId]
         , player := { inventory := [enchantedTeleportId] } g0.player
         } g0
   check "a save with an enchanted fixed ring is rejected"
@@ -773,6 +823,7 @@ run = do
         { items := MkItem cursedProtectionId (Ring RingProtection) InPack 1 (-1)
                           True 0 False 0 :: g0.items
         , nextItemId := cursedProtectionId + 1
+        , foundItems := [cursedProtectionId]
         , player := { inventory := [cursedProtectionId] } g0.player
         } g0
   check "a save with a cursed stat ring round-trips"
@@ -784,6 +835,7 @@ run = do
         { items := MkItem plainTeleportId (Ring RingTeleportation) InPack 1 0
                           True 0 False 0 :: g0.items
         , nextItemId := plainTeleportId + 1
+        , foundItems := [plainTeleportId]
         , player := { inventory := [plainTeleportId] } g0.player
         } g0
   check "a save with an unenchanted fixed ring round-trips"
@@ -795,6 +847,7 @@ run = do
         { items := MkItem deepCursedWeaponId (Weapon Dagger) InPack 1 (-4)
                           True 0 False (-4) :: g0.items
         , nextItemId := deepCursedWeaponId + 1
+        , foundItems := [deepCursedWeaponId]
         , player := { inventory := [deepCursedWeaponId] } g0.player
         } g0
   check "a save with a weapon enchantment below -3 is rejected"
@@ -806,6 +859,7 @@ run = do
         { items := MkItem weakHitWeaponId (Weapon Dagger) InPack 1 0
                           True 0 False (-4) :: g0.items
         , nextItemId := weakHitWeaponId + 1
+        , foundItems := [weakHitWeaponId]
         , player := { inventory := [weakHitWeaponId] } g0.player
         } g0
   check "a save with a weapon hit bonus below -3 is rejected"
@@ -817,6 +871,7 @@ run = do
         { items := MkItem floorCursedWeaponId (Weapon Dagger) InPack 1 (-3)
                           True 0 False (-3) :: g0.items
         , nextItemId := floorCursedWeaponId + 1
+        , foundItems := [floorCursedWeaponId]
         , player := { inventory := [floorCursedWeaponId] } g0.player
         } g0
   check "a save with a weapon at -3 enchantment round-trips"
@@ -828,10 +883,119 @@ run = do
         { items := MkItem splitWeaponId (Weapon Dagger) InPack 1 2
                           False 0 False (-3) :: g0.items
         , nextItemId := splitWeaponId + 1
+        , foundItems := [splitWeaponId]
         , player := { inventory := [splitWeaponId] } g0.player
         } g0
   check "a save with a raised weapon enchantment and -3 hit bonus round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp splitWeaponGame)))
+  let cursedBlessedRingId : Bits32
+      cursedBlessedRingId = g0.nextItemId
+      cursedBlessedRingGame : Game
+      cursedBlessedRingGame =
+        { items := MkItem cursedBlessedRingId (Ring RingProtection) InPack 1 1
+                          True 0 False 0 :: g0.items
+        , nextItemId := cursedBlessedRingId + 1
+        , foundItems := [cursedBlessedRingId]
+        , player := { inventory := [cursedBlessedRingId] } g0.player
+        } g0
+  check "a save with a cursed positively enchanted ring is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp cursedBlessedRingGame)))
+  let cursedPlainRingId : Bits32
+      cursedPlainRingId = g0.nextItemId
+      cursedPlainRingGame : Game
+      cursedPlainRingGame =
+        { items := MkItem cursedPlainRingId (Ring RingStealth) InPack 1 0
+                          True 0 False 0 :: g0.items
+        , nextItemId := cursedPlainRingId + 1
+        , foundItems := [cursedPlainRingId]
+        , player := { inventory := [cursedPlainRingId] } g0.player
+        } g0
+  check "a save with a cursed plain ring is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp cursedPlainRingGame)))
+  let blessedRingId : Bits32
+      blessedRingId = g0.nextItemId
+      blessedRingGame : Game
+      blessedRingGame =
+        { items := MkItem blessedRingId (Ring RingDexterity) InPack 1 2
+                          False 0 False 0 :: g0.items
+        , nextItemId := blessedRingId + 1
+        , foundItems := [blessedRingId]
+        , player := { inventory := [blessedRingId] } g0.player
+        } g0
+  check "a save with an uncursed positively enchanted ring round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp blessedRingGame)))
+  let uncursedCursedRingId : Bits32
+      uncursedCursedRingId = g0.nextItemId
+      uncursedCursedRingGame : Game
+      uncursedCursedRingGame =
+        { items := MkItem uncursedCursedRingId (Ring RingAddStrength) InPack 1 (-1)
+                          False 0 False 0 :: g0.items
+        , nextItemId := uncursedCursedRingId + 1
+        , foundItems := [uncursedCursedRingId]
+        , player := { inventory := [uncursedCursedRingId] } g0.player
+        } g0
+  check "a save with an uncursed negatively enchanted ring round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp uncursedCursedRingGame)))
+  let zeroCursedWeaponId : Bits32
+      zeroCursedWeaponId = g0.nextItemId
+      zeroCursedWeaponGame : Game
+      zeroCursedWeaponGame =
+        { items := MkItem zeroCursedWeaponId (Weapon Dagger) InPack 1 0
+                          True 0 False 0 :: g0.items
+        , nextItemId := zeroCursedWeaponId + 1
+        , foundItems := [zeroCursedWeaponId]
+        , player := { inventory := [zeroCursedWeaponId] } g0.player
+        } g0
+  check "a save with a cursed weapon at zero enchantment is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp zeroCursedWeaponGame)))
+  let zeroCursedArmorId : Bits32
+      zeroCursedArmorId = g0.nextItemId
+      zeroCursedArmorGame : Game
+      zeroCursedArmorGame =
+        { items := MkItem zeroCursedArmorId (Armor LeatherArmor) InPack 1 0
+                          True 0 False 0 :: g0.items
+        , nextItemId := zeroCursedArmorId + 1
+        , foundItems := [zeroCursedArmorId]
+        , player := { inventory := [zeroCursedArmorId] } g0.player
+        } g0
+  check "a save with a cursed armor at zero enchantment is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp zeroCursedArmorGame)))
+  let splitCursedWeaponId : Bits32
+      splitCursedWeaponId = g0.nextItemId
+      splitCursedWeaponGame : Game
+      splitCursedWeaponGame =
+        { items := MkItem splitCursedWeaponId (Weapon Dagger) InPack 1 (-1)
+                          True 0 False 0 :: g0.items
+        , nextItemId := splitCursedWeaponId + 1
+        , foundItems := [splitCursedWeaponId]
+        , player := { inventory := [splitCursedWeaponId] } g0.player
+        } g0
+  check "a save with a cursed weapon and mismatched hit bonus is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp splitCursedWeaponGame)))
+  let uncursedSplitWeaponId : Bits32
+      uncursedSplitWeaponId = g0.nextItemId
+      uncursedSplitWeaponGame : Game
+      uncursedSplitWeaponGame =
+        { items := MkItem uncursedSplitWeaponId (Weapon Dagger) InPack 1 (-2)
+                          False 0 False 1 :: g0.items
+        , nextItemId := uncursedSplitWeaponId + 1
+        , foundItems := [uncursedSplitWeaponId]
+        , player := { inventory := [uncursedSplitWeaponId] } g0.player
+        } g0
+  check "a save with an uncursed split weapon round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp uncursedSplitWeaponGame)))
+  let cursedArmorId : Bits32
+      cursedArmorId = g0.nextItemId
+      cursedArmorGame : Game
+      cursedArmorGame =
+        { items := MkItem cursedArmorId (Armor LeatherArmor) InPack 1 (-2)
+                          True 0 False 0 :: g0.items
+        , nextItemId := cursedArmorId + 1
+        , foundItems := [cursedArmorId]
+        , player := { inventory := [cursedArmorId] } g0.player
+        } g0
+  check "a save with a cursed armor at negative enchantment round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp cursedArmorGame)))
   let stackedPotionId : Bits32
       stackedPotionId = g0.nextItemId
       stackedPotionGame : Game
@@ -839,6 +1003,7 @@ run = do
         { items := MkItem stackedPotionId (Potion PotionHealing) InPack 2 0
                           False 0 False 0 :: g0.items
         , nextItemId := stackedPotionId + 1
+        , foundItems := [stackedPotionId]
         , player := { inventory := [stackedPotionId] } g0.player
         } g0
   check "a save with a potion count above one is rejected"
@@ -850,6 +1015,7 @@ run = do
         { items := MkItem singlePotionId (Potion PotionHealing) InPack 1 0
                           False 0 False 0 :: g0.items
         , nextItemId := singlePotionId + 1
+        , foundItems := [singlePotionId]
         , player := { inventory := [singlePotionId] } g0.player
         } g0
   check "a save with a single potion round-trips"
@@ -884,6 +1050,7 @@ run = do
                    , newItem amuletTwoId Amulet (OnFloor 1 g0.player.pos)
                    ] ++ g0.items
         , nextItemId := amuletTwoId + 1
+        , foundItems := [amuletOneId]
         , player := { inventory := [amuletOneId] } g0.player
         } g0
   check "a save with two amulets is rejected"
@@ -908,6 +1075,7 @@ run = do
       armoredGame =
         { items := armorItem :: ringItem :: g0.items
         , nextItemId := ringId + 1
+        , foundItems := [armorId, ringId]
         , player := { inventory := [armorId, ringId]
                     , worn := Just armorId
                     , leftRing := Just ringId
@@ -959,6 +1127,7 @@ run = do
       splitGame =
         { items := splitItem :: g0.items
         , nextItemId := splitId + 1
+        , foundItems := [splitId]
         , player := { inventory := [splitId]
                     , wielded := Just splitId
                     , weaponDice := 1, weaponSides := 6
@@ -980,6 +1149,7 @@ run = do
       nonWeaponHitGame =
         { items := nonWeaponHit :: ringItem :: g0.items
         , nextItemId := ringId + 1
+        , foundItems := [armorId, ringId]
         , player := { inventory := [armorId, ringId]
                     , worn := Just armorId
                     , leftRing := Just ringId
@@ -1106,6 +1276,34 @@ run = do
         } g0
   check "a save with a non-starved death at starvation hunger is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp deadAtStarvation)))
+  let boltDeath : Game
+      boltDeath =
+        { player := { hp := 0 } g0.player
+        , over := Just (Dead (OtherDeath "killed by a bolt"))
+        } g0
+  check "a save killed by a reflected bolt round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp boltDeath)))
+  let poisonDeath : Game
+      poisonDeath =
+        { player := { hp := 0 } g0.player
+        , over := Just (Dead (OtherDeath "poison"))
+        } g0
+  check "a save with an unreachable poison death is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp poisonDeath)))
+  let unknownDeath : Game
+      unknownDeath =
+        { player := { hp := 0 } g0.player
+        , over := Just (Dead (OtherDeath "fell into a pit"))
+        } g0
+  check "a save with an unknown other death is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp unknownDeath)))
+  let drainedDeath : Game
+      drainedDeath =
+        { player := { hp := 0 } g0.player
+        , over := Just (Dead Drained)
+        } g0
+  check "a save with an unreachable drained death is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp drainedDeath)))
   let aliveStarving : Game
       aliveStarving = { player := { hunger := -850 } g0.player } g0
   check "a save with living HP at starvation hunger is rejected"
@@ -1120,6 +1318,7 @@ run = do
       wonAlive =
         { items := newItem amuletId Amulet InPack :: g0.items
         , nextItemId := amuletId + 1
+        , foundItems := [amuletId]
         , player := { inventory := amuletId :: g0.player.inventory } g0.player
         , over := Just Won
         } g0
@@ -1138,16 +1337,70 @@ run = do
            } wonAlive
   check "a save with a won outcome above depth 1 is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp wonAtDepthTwo)))
-  let monsterDeath : Game
+  let wonOffStairs : Game
+      wonOffStairs =
+        case (currentLevel wonAlive).downStairs of
+          Just c =>
+            updateCurrentLevel
+              (\l => { explored := setBit c.x c.y l.explored } l)
+              ({ player := { pos := c } wonAlive.player } wonAlive)
+          Nothing => wonAlive
+  check "a save with a won outcome off the up staircase is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp wonOffStairs)))
+  let combatCell : Coord
+      combatCell = MkCoord 10 18
+      besideCell : Coord
+      besideCell = MkCoord 11 18
+      combatBase : Game
+      combatBase =
+        updateCurrentLevel
+          (\l => { monsters := [], traps := []
+                 , tiles := setTile combatCell Floor
+                              (setTile besideCell Floor
+                                 (setTile (MkCoord 13 18) Floor l.tiles))
+                 , explored := setBit 13 18
+                                 (setBit besideCell.x besideCell.y
+                                    (setBit combatCell.x combatCell.y
+                                       l.explored))
+                 } l)
+          ({ player := { pos := combatCell } g0.player
+           , visible := setBit 13 18
+                          (setBit besideCell.x besideCell.y
+                             (setBit combatCell.x combatCell.y g0.visible))
+           } g0)
+      monsterDeath : Game
       monsterDeath =
-        case (currentLevel g0).monsters of
-          (m :: _) =>
-            { player := { hp := 0 } g0.player
-            , over := Just (Dead (KilledBy m.kind))
-            } g0
-          [] => g0
-  check "a save killed by a monster on the level round-trips"
+        let m = MkMonster g0.nextMonsterId Emu besideCell 4 4 Asleep []
+        in updateCurrentLevel
+             (\l => { monsters := [m] } l)
+             ({ nextMonsterId := g0.nextMonsterId + 1
+              , player := { hp := 0 } combatBase.player
+              , over := Just (Dead (KilledBy Emu))
+              } combatBase)
+  check "a save killed by an adjacent monster round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp monsterDeath)))
+  let distantMonsterDeath : Game
+      distantMonsterDeath =
+        let m = MkMonster g0.nextMonsterId Emu (MkCoord 13 18) 4 4 Asleep []
+        in updateCurrentLevel
+             (\l => { monsters := [m] } l)
+             ({ nextMonsterId := g0.nextMonsterId + 1
+              , player := { hp := 0 } combatBase.player
+              , over := Just (Dead (KilledBy Emu))
+              } combatBase)
+  check "a save killed by a distant monster is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp distantMonsterDeath)))
+  let distantDragonDeath : Game
+      distantDragonDeath =
+        let m = MkMonster g0.nextMonsterId Dragon (MkCoord 13 18) 80 80 Awake []
+        in updateCurrentLevel
+             (\l => { monsters := [m] } l)
+             ({ nextMonsterId := g0.nextMonsterId + 1
+              , player := { hp := 0 } combatBase.player
+              , over := Just (Dead (KilledBy Dragon))
+              } combatBase)
+  check "a save killed by a distant fire-breathing dragon round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp distantDragonDeath)))
   let noMonsterDeath : Game
       noMonsterDeath =
         { player := { hp := 0 } g0.player
@@ -1155,17 +1408,73 @@ run = do
         } g0
   check "a save killed by an absent monster is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp noMonsterDeath)))
-  let trapDeath : Game
+  let trapCell : Coord
+      trapCell = MkCoord 10 18
+      trapDeath : Game
       trapDeath =
         updateCurrentLevel
-          (\l => { traps := [MkTrap (MkCoord 10 18) ArrowTrap False]
-                 , tiles := setTile (MkCoord 10 18) Floor l.tiles
+          (\l => { traps := [MkTrap trapCell ArrowTrap True]
+                 , tiles := setTile trapCell Floor l.tiles
+                 , explored := setBit trapCell.x trapCell.y l.explored
                  } l)
-          ({ player := { hp := 0 } g0.player
+          ({ player := { pos := trapCell, hp := 0 } g0.player
            , over := Just (Dead (KilledByTrap ArrowTrap))
            } g0)
-  check "a save killed by a trap on the level round-trips"
+  check "a save killed by a revealed trap under the player round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp trapDeath)))
+  let bearTrapDeath : Game
+      bearTrapDeath =
+        updateCurrentLevel
+          (\l => { traps := [MkTrap trapCell Bear True] } l)
+          ({ over := Just (Dead (KilledByTrap Bear)) } trapDeath)
+  check "a save killed by a bear trap is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp bearTrapDeath)))
+  let dartTrapDeath : Game
+      dartTrapDeath =
+        updateCurrentLevel
+          (\l => { traps := [MkTrap trapCell DartTrap True] } l)
+          ({ over := Just (Dead (KilledByTrap DartTrap)) } trapDeath)
+  check "a save killed by a dart trap under the player round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp dartTrapDeath)))
+  let trapdoorDeath : Game
+      trapdoorDeath =
+        updateCurrentLevel
+          (\l => { traps := [MkTrap trapCell TrapDoor True] } l)
+          ({ over := Just (Dead (KilledByTrap TrapDoor)) } trapDeath)
+  check "a save killed by a trapdoor above depth 26 is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp trapdoorDeath)))
+  let deepLevel : Int32 -> Level
+      deepLevel d =
+        let base = { depth := d, monsters := [], traps := []
+                   , tiles := setTile trapCell Floor
+                                (currentLevel g0).tiles
+                   } (currentLevel g0)
+            downExplored = case base.downStairs of
+                             Just c => setBit c.x c.y base.explored
+                             Nothing => base.explored
+            upExplored = case base.upStairs of
+                           Just c => setBit c.x c.y downExplored
+                           Nothing => downExplored
+        in if d == 26
+              then { downStairs := Nothing
+                   , explored := setBit trapCell.x trapCell.y upExplored
+                   } base
+              else { explored := downExplored } base
+      deepTrapdoorDeath : Game
+      deepTrapdoorDeath =
+        let levels = map deepLevel [26, 25 .. 1]
+            lvl26 : Level
+            lvl26 = case levels of
+                      (l :: _) => { traps := [MkTrap trapCell TrapDoor True]
+                                  } l
+                      [] => currentLevel g0
+        in { depth := 26
+           , levels := lvl26 :: drop 1 levels
+           , player := { pos := trapCell, hp := 0 } g0.player
+           , over := Just (Dead (KilledByTrap TrapDoor))
+           } g0
+  check "a save killed by a trapdoor at depth 26 round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp deepTrapdoorDeath)))
   let noTrapDeath : Game
       noTrapDeath =
         updateCurrentLevel (\l => { traps := [] } l)
@@ -1174,6 +1483,26 @@ run = do
            } g0)
   check "a save killed by an absent trap is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp noTrapDeath)))
+  let hiddenKillerTrap : Game
+      hiddenKillerTrap =
+        case (currentLevel trapDeath).traps of
+          (_ :: rest) =>
+            updateCurrentLevel
+              (\l => { traps := MkTrap trapCell ArrowTrap False :: rest } l)
+              trapDeath
+          [] => trapDeath
+  check "a save killed by a hidden trap under the player is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp hiddenKillerTrap)))
+  let distantKillerTrap : Game
+      distantKillerTrap =
+        updateCurrentLevel
+          (\l => { traps := [MkTrap (MkCoord 11 18) ArrowTrap True]
+                  , tiles := setTile (MkCoord 11 18) Floor l.tiles
+                  , explored := setBit 11 18 l.explored
+                  } l)
+          trapDeath
+  check "a save killed by a revealed trap elsewhere is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp distantKillerTrap)))
   let deadMonsterOnLevel : Monster
       deadMonsterOnLevel =
         MkMonster g0.nextMonsterId Emu (MkCoord 10 5) 0 4 Asleep []
@@ -1233,6 +1562,23 @@ run = do
         { knownKinds := [Potion PotionHealing, Scroll ScrollFoodDetection] } g0
   check "a save with unique known kinds round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp uniqueKnown)))
+  let knownFood : Game
+      knownFood = { knownKinds := [Food FoodRation] } g0
+  check "a save with a known food kind is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp knownFood)))
+  let knownGold : Game
+      knownGold = { knownKinds := [Gold] } g0
+  check "a save with a known gold kind is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp knownGold)))
+  let knownAmulet : Game
+      knownAmulet = { knownKinds := [Amulet] } g0
+  check "a save with a known amulet kind is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp knownAmulet)))
+  let knownEquipment : Game
+      knownEquipment =
+        { knownKinds := [Weapon Dagger, Armor LeatherArmor] } g0
+  check "a save with known weapon and armor kinds round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp knownEquipment)))
   let duplicateFound : Game
       duplicateFound = { foundItems := [1, 1] } g0
   check "a save with duplicate found items is rejected"
@@ -1244,7 +1590,11 @@ run = do
   let lvlAtOne : Level
       lvlAtOne = currentLevel g0
       lvlAtTwo : Level
-      lvlAtTwo = { depth := 2 } lvlAtOne
+      lvlAtTwo =
+        let down = fromMaybe (MkCoord 0 0) lvlAtOne.downStairs
+        in { depth := 2
+           , explored := setBit down.x down.y lvlAtOne.explored
+           } lvlAtOne
       emptyAtOne : Level
       emptyAtOne = { monsters := [], traps := [] } lvlAtOne
       noCarried : List Item
@@ -1265,6 +1615,15 @@ run = do
         } g0
   check "a save with the current level first round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp orderedLevels)))
+  let bareAtTwo : Level
+      bareAtTwo = { depth := 2 } emptyAtOne
+      hiddenDownStairs : Game
+      hiddenDownStairs =
+        { levels := [emptyAtOne, bareAtTwo]
+        , items := noCarried
+        } g0
+  check "a save with an unexplored lower level down staircase is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp hiddenDownStairs)))
   let emptyAtTwo : Level
       emptyAtTwo = { depth := 2, monsters := [], traps := [] } lvlAtOne
       emptyAtThree : Level
@@ -1406,6 +1765,7 @@ run = do
         { items := MkItem packedGoldId Gold InPack 5 0 False 0 False 0
                      :: g0.items
         , nextItemId := packedGoldId + 1
+        , foundItems := [packedGoldId]
         , player := { inventory := [packedGoldId] } g0.player
         } g0
   check "a save with gold in the pack is rejected"
@@ -1458,6 +1818,86 @@ run = do
           occupiedBase
   check "a save with a trap on a closed door is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp doorTrap)))
+  let openDoorTrap : Game
+      openDoorTrap =
+        updateCurrentLevel
+          (\l => { traps := [MkTrap (MkCoord 0 0) Bear False]
+                 , tiles := setTile (MkCoord 0 0) (Door Open) l.tiles
+                 } l)
+          occupiedBase
+  check "a save with a trap on an open door is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp openDoorTrap)))
+  let up = fromMaybe (MkCoord 0 0) (currentLevel g0).upStairs
+      down = fromMaybe (MkCoord 0 0) (currentLevel g0).downStairs
+      upStairsTrap : Game
+      upStairsTrap =
+        updateCurrentLevel (\l => { traps := [MkTrap up Bear False] } l)
+          occupiedBase
+      downStairsTrap : Game
+      downStairsTrap =
+        updateCurrentLevel (\l => { traps := [MkTrap down Bear False] } l)
+          occupiedBase
+  check "a save with a trap on the up stairs is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp upStairsTrap)))
+  check "a save with a trap on the down stairs is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp downStairsTrap)))
+  let startsLevel = currentLevel occupiedBase
+      inAnyRoom : Coord -> Bool
+      inAnyRoom c =
+        any (\r => c.x >= r.x && c.x < r.x + r.w
+                    && c.y >= r.y && c.y < r.y + r.h) startsLevel.rooms
+      outsideCell : Coord
+      outsideCell =
+        fromMaybe (MkCoord 0 0)
+          (Data.List.find (\c => not (inAnyRoom c))
+               (filter (\c => case tileAt startsLevel.tiles c of
+                                Just Corridor => True
+                                _ => False)
+                    (allWalkableCells startsLevel.tiles)))
+      outsideUpStairs : Game
+      outsideUpStairs =
+        updateCurrentLevel
+          (\l => { upStairs := Just outsideCell
+                 , tiles := setTile outsideCell (Stairs Up) l.tiles
+                 , explored := setBit outsideCell.x outsideCell.y l.explored
+                 } l)
+          occupiedBase
+      outsideDownStairs : Game
+      outsideDownStairs =
+        updateCurrentLevel
+          (\l => { downStairs := Just outsideCell
+                 , tiles := setTile outsideCell (Stairs Down) l.tiles
+                 , explored := setBit outsideCell.x outsideCell.y l.explored
+                 } l)
+          occupiedBase
+  check "a save whose up stairs are outside rooms is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp outsideUpStairs)))
+  check "a save whose down stairs are outside rooms is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp outsideDownStairs)))
+  let trapCell : Coord
+      trapCell = MkCoord 10 18
+      onlyPlayerExplored : Game
+      onlyPlayerExplored =
+        let c = g0.player.pos
+        in updateCurrentLevel
+             (\l => { explored := setBit c.x c.y empty } l)
+             ({ visible := setBit c.x c.y empty } occupiedBase)
+      revealedTrap : Game
+      revealedTrap =
+        updateCurrentLevel
+          (\l => { traps := [MkTrap trapCell Bear True]
+                 , explored := setBit trapCell.x trapCell.y l.explored
+                 } l)
+          onlyPlayerExplored
+  check "a save with a revealed trap on an explored cell round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp revealedTrap)))
+  let revealedHiddenTrap : Game
+      revealedHiddenTrap =
+        updateCurrentLevel
+          (\l => { traps := [MkTrap trapCell Bear True] } l)
+          onlyPlayerExplored
+  check "a save with a revealed trap on an unexplored cell is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp revealedHiddenTrap)))
   let rockMonster : Monster
       rockMonster = MkMonster g0.nextMonsterId Emu (MkCoord 0 0) 4 4 Asleep []
       rockMonsterGame : Game
@@ -1522,6 +1962,42 @@ run = do
              ({ nextMonsterId := g0.nextMonsterId + 1 } occupiedBase)
   check "a save with a slowed monster status round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp slowedMonster)))
+  let heldMonster : Game
+      heldMonster =
+        let m = MkMonster g0.nextMonsterId Emu (MkCoord 10 18) 4 4 Chasing
+                       [MkStatus Held 1]
+        in updateCurrentLevel
+             (\l => { monsters := [m] } l)
+             ({ nextMonsterId := g0.nextMonsterId + 1 } occupiedBase)
+  check "a save with a held chasing monster round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp heldMonster)))
+  let heldAsleepMonster : Game
+      heldAsleepMonster =
+        let m = MkMonster g0.nextMonsterId Emu (MkCoord 10 18) 4 4 Asleep
+                       [MkStatus Held 1]
+        in updateCurrentLevel
+             (\l => { monsters := [m] } l)
+             ({ nextMonsterId := g0.nextMonsterId + 1 } occupiedBase)
+  check "a save with a held sleeping monster is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp heldAsleepMonster)))
+  let mimickingXeroc : Game
+      mimickingXeroc =
+        let m = MkMonster g0.nextMonsterId Xeroc (MkCoord 10 18) 14 14 Asleep
+                       [MkStatus Mimicking 1]
+        in updateCurrentLevel
+             (\l => { monsters := [m] } l)
+             ({ nextMonsterId := g0.nextMonsterId + 1 } occupiedBase)
+  check "a save with a mimicking xeroc round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp mimickingXeroc)))
+  let mimickingCancelled : Game
+      mimickingCancelled =
+        let m = MkMonster g0.nextMonsterId Xeroc (MkCoord 10 18) 14 14 Asleep
+                       [MkStatus Mimicking 1, MkStatus Cancelled 1]
+        in updateCurrentLevel
+             (\l => { monsters := [m] } l)
+             ({ nextMonsterId := g0.nextMonsterId + 1 } occupiedBase)
+  check "a save with a mimicking cancelled monster is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp mimickingCancelled)))
   let expiredPlayerStatus : Game
       expiredPlayerStatus =
         { player := { statuses := [MkStatus Held 0] } g0.player } g0
@@ -1550,6 +2026,61 @@ run = do
              ({ nextMonsterId := g0.nextMonsterId + 1 } occupiedBase)
   check "a save with a permanently confused monster round-trips"
     (isJust (saveFromJSON (saveToJSON Manual stamp confusedMonster)))
+  let upStairsCell : Coord
+      upStairsCell = fromMaybe (MkCoord 10 18)
+                       (currentLevel occupiedBase).upStairs
+      hiddenStairsCell : Coord
+      hiddenStairsCell =
+        fromMaybe (MkCoord 10 18)
+          (Data.List.find (\c => c /= upStairsCell)
+                [MkCoord 10 18, MkCoord 11 18,
+                 MkCoord 12 18, MkCoord 13 18])
+      hiddenUpStairs : Game
+      hiddenUpStairs =
+        updateCurrentLevel
+          (\l => { explored := setBit hiddenStairsCell.x hiddenStairsCell.y
+                                   empty } l)
+          ({ player := { pos := hiddenStairsCell } occupiedBase.player
+           , visible := setBit hiddenStairsCell.x hiddenStairsCell.y empty
+           } occupiedBase)
+  check "a save with an unexplored up staircase is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp hiddenUpStairs)))
+  let seenUpStairs : Game
+      seenUpStairs =
+        let explored = setBit hiddenStairsCell.x hiddenStairsCell.y
+                         (setBit upStairsCell.x upStairsCell.y empty)
+        in updateCurrentLevel
+             (\l => { explored := explored } l)
+             ({ player := { pos := hiddenStairsCell } occupiedBase.player
+              , visible := setBit hiddenStairsCell.x hiddenStairsCell.y empty
+              } occupiedBase)
+  check "a save with an explored up staircase round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp seenUpStairs)))
+  let overlongConfusion : Game
+      overlongConfusion =
+        { player := { statuses := [MkStatus Confused 21] } g0.player } g0
+  check "a save with confusion above 20 turns is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp overlongConfusion)))
+  let overlongMagic : Game
+      overlongMagic =
+        { player := { statuses := [MkStatus DetectMagic 3] } g0.player } g0
+  check "a save with magic detection above 2 turns is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp overlongMagic)))
+  let overlongLevitation : Game
+      overlongLevitation =
+        { player := { statuses := [MkStatus Levitated 32] } g0.player } g0
+  check "a save with levitation above 31 turns is rejected"
+    (isNothing (saveFromJSON (saveToJSON Manual stamp overlongLevitation)))
+  let maxConfusion : Game
+      maxConfusion =
+        { player := { statuses := [MkStatus Confused 20] } g0.player } g0
+  check "a save with confusion at 20 turns round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp maxConfusion)))
+  let maxFaint : Game
+      maxFaint =
+        { player := { statuses := [MkStatus Fainted 11] } g0.player } g0
+  check "a save with fainting at 11 turns round-trips"
+    (isJust (saveFromJSON (saveToJSON Manual stamp maxFaint)))
   let sharedCell : Game
       sharedCell =
         let m = MkMonster g0.nextMonsterId Emu (MkCoord 10 18) 4 4 Asleep []
@@ -1676,8 +2207,20 @@ run = do
         withOnlyRooms [MkRoom 2 2 10 5 False, MkRoom 8 4 10 5 False] g0
   check "a save with overlapping rooms is rejected"
     (isNothing (saveFromJSON (saveToJSON Manual stamp overlappingRooms)))
-  let cornerRoom : Game
-      cornerRoom = withOnlyRooms [MkRoom 79 21 1 1 False] g0
+  let cornerUp = MkCoord 78 20
+      cornerDown = MkCoord 79 21
+      cornerRoom : Game
+      cornerRoom =
+        updateCurrentLevel
+          (\l => { rooms := [MkRoom 78 20 2 2 False]
+                 , upStairs := Just cornerUp
+                 , downStairs := Just cornerDown
+                 , tiles := setTile cornerUp (Stairs Up)
+                              (setTile cornerDown (Stairs Down) l.tiles)
+                 , explored := setBit cornerUp.x cornerUp.y
+                                (setBit cornerDown.x cornerDown.y l.explored)
+                 } l)
+          ({ previousRoom := Nothing } occupiedBase)
   check "a save with a room touching the far corner is accepted"
     (isJust (saveFromJSON (saveToJSON Manual stamp cornerRoom)))
   check "a save without a savedAt value is rejected"

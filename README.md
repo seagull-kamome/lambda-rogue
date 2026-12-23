@@ -60,7 +60,7 @@ idris2-rc2 --codegen rc2 --build lambda-rogue.ipkg
 ./verify.sh
 ```
 
-This runs a clean build, the full test suite (1574 checks), and a PTY smoke test
+This runs a clean build, the full test suite (1588 checks), and a PTY smoke test
 that starts, draws and quits the executable. Test data is isolated under
 `build/verify-data`; real saves, scores and settings are not touched.
 
@@ -277,7 +277,23 @@ them, slice 143 rejected ring enchantments outside their generated values, and
 slice 144 rejected statuses with impossible remaining durations, and slice 145
 rejected item counts outside their kind's generated range, and slice 146
 rejected saves holding more than one Amulet, slice 147 rejected saves with gold
-in the pack, and slice 148 rejected weapons enchanted below -3.
+in the pack, slice 148 rejected weapons enchanted below -3, and slice 149
+rejected known item kinds that are never identified, and slice 150 rejected
+rings whose curse flag cannot match their enchantment, and slice 151 rejected
+cursed weapons and armor whose enchantment does not match a curse, and slice
+152 rejected player statuses lasting longer than their source allows, and slice
+153 rejected levels whose up staircase was never explored, slice 154 rejected
+visited lower levels whose down staircase was left unexplored, and slice 155
+rejected packed items that were never marked as found, and slice 156 rejected
+flytrap holds with no venus flytrap on the current level, and slice 157 rejected
+foodless-level counters larger than the current depth, slice 158 rejected
+held monsters that were not chasing and mimics marked cancelled, slice 159
+rejected revealed traps on unexplored cells, slice 160 rejected wins off the
+up staircase and deaths by hidden or distant traps, slice 161 rejected
+deaths by monsters that could not reach the player, and slice 162 rejected
+trap deaths below depth 26 and deaths by traps that cannot deal damage, and
+slice 163 rejected unreachable or unknown death causes, slice 164 rejected
+traps on open doors or stairs, and slice 165 rejected stairs outside rooms.
 
 ## Next priorities
 

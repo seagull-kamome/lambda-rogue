@@ -20,6 +20,8 @@ import Language.JSON
 import LambdaRogue.Core.Bitset
 import LambdaRogue.Core.Combat
 import LambdaRogue.Core.Dungeon
+import LambdaRogue.Core.Fov
+import LambdaRogue.Core.Game
 import LambdaRogue.Core.Geometry
 import LambdaRogue.Core.Item
 import LambdaRogue.Core.Monster
@@ -372,11 +374,33 @@ monsterStatusKinds : List StatusKind
 monsterStatusKinds =
   [Confused, Held, Slowed, Hasted, Mimicking, Cancelled]
 
+durationWithin : Int32 -> Int32 -> Int32 -> Bool
+durationWithin n lo hi = n >= lo && n <= hi
+
+||| A player status is stored with the maximum duration its source can
+||| give: `spread(20)` 19..20, `spread(850)` 808..892, `spread(30)`
+||| 29..31, haste 4..7, scroll sleep 5..9, trap sleep 6, trap hold 4,
+||| monster freeze 3, potions/scrolls with fixed 2 or 20, and fainting
+||| 2..11.  `tickStatuses` only decrements them, so the remaining count
+||| runs from 1 to that source maximum.  `ConfuseNext` is not ticked.
 playerStatusRemainingOk : Status -> Bool
 playerStatusRemainingOk s =
-  if s.statusKind == ConfuseNext
-     then s.remaining == 1
-     else s.remaining >= 1
+  case s.statusKind of
+    Confused => durationWithin s.remaining 1 20
+    Blinded => durationWithin s.remaining 1 892
+    Hasted => durationWithin s.remaining 1 7
+    SeeInvisible => durationWithin s.remaining 1 892
+    DetectMonsters => durationWithin s.remaining 1 20
+    DetectFood => durationWithin s.remaining 1 2
+    DetectMagic => durationWithin s.remaining 1 2
+    Invisible => durationWithin s.remaining 1 20
+    Held => durationWithin s.remaining 1 4
+    Sleeping => durationWithin s.remaining 1 9
+    Hallucinating => durationWithin s.remaining 1 892
+    Levitated => durationWithin s.remaining 1 31
+    ConfuseNext => s.remaining == 1
+    Fainted => durationWithin s.remaining 1 11
+    _ => False
 
 monsterStatusRemainingOk : Status -> Bool
 monsterStatusRemainingOk s =
@@ -531,8 +555,13 @@ validLevels g =
                                && maybe False walkable
                                     (tileAt l.tiles m.pos)) l.monsters
                 && all (\t : Trap => inBounds t.pos
-                                    && maybe False walkable
-                                         (tileAt l.tiles t.pos)) l.traps
+                                    && (case tileAt l.tiles t.pos of
+                                           Just Floor => True
+                                           Just Corridor => True
+                                           _ => False)
+                                    && (not t.revealed
+                                        || getBit t.pos.x t.pos.y l.explored))
+                       l.traps
                 && length (nub (map (\m => m.pos) l.monsters))
                    == length l.monsters
                 && length (nub (map (\t : Trap => t.pos) l.traps))
@@ -544,8 +573,23 @@ validLevels g =
                                       m.statuses) l.monsters
                 && all (\m => not (isMimicking m)
                                || hasAbility MimicObject m.kind) l.monsters
-                && maybe True inBounds l.upStairs
-                && maybe True inBounds l.downStairs
+                && all (\m => not (isMimicking m && isCancelled m)
+                               && (not (any (\s : Status =>
+                                               s.statusKind == Held)
+                                           m.statuses)
+                                   || m.state == Chasing)) l.monsters
+                && maybe False (\c => inBounds c
+                                      && any (\r : Room => roomContains r c)
+                                             l.rooms)
+                              l.upStairs
+                && maybe True (\c => inBounds c
+                                     && any (\r : Room => roomContains r c)
+                                            l.rooms)
+                              l.downStairs
+                && maybe False (\c => getBit c.x c.y l.explored) l.upStairs
+                && (l.depth == g.depth
+                    || maybe True (\c => getBit c.x c.y l.explored)
+                                  l.downStairs)
                 && stairsConsistent l)
              g.levels
 
@@ -571,17 +615,27 @@ itemCountOk i =
     Weapon w => if isMissileStack w then i.count >= 1 else i.count == 1
     _ => i.count == 1
 
+ringCursedOk : RingKind -> Int32 -> Bool -> Bool
+ringCursedOk RingProtection e c = e == -1 || not c
+ringCursedOk RingAddStrength e c = e == -1 || not c
+ringCursedOk RingDexterity e c = e == -1 || not c
+ringCursedOk RingIncreaseDamage e c = e == -1 || not c
+ringCursedOk RingAggravateMonster _ _ = True
+ringCursedOk RingTeleportation _ _ = True
+ringCursedOk _ _ c = not c
+
 itemFlagsOk : Item -> Bool
 itemFlagsOk i =
-  let equipment = case i.kind of
-                    Weapon _ => True
-                    Armor _ => True
-                    Ring _ => True
-                    _ => False
-      armor = case i.kind of
-                Armor _ => True
-                _ => False
-  in (equipment || not i.cursed) && (armor || not i.protected)
+  let curseOk = case i.kind of
+                  Weapon _ => not i.cursed
+                              || (i.enchant <= -1 && i.hitBonus == i.enchant)
+                  Armor _ => not i.cursed || i.enchant <= -1
+                  Ring r => ringCursedOk r i.enchant i.cursed
+                  _ => not i.cursed
+      armorOk = case i.kind of
+                  Armor _ => True
+                  _ => not i.protected
+  in curseOk && armorOk
 
 atMostOneAmulet : List Item -> Bool
 atMostOneAmulet items =
@@ -621,14 +675,24 @@ validItems g =
                      OnFloor d c => elem d levelDepths && inBounds c
                                     && floorOk d c
                      InPack => elem i.id g.player.inventory
+                               && elem i.id g.foundItems
                      CarriedBy m => elem m monIds) g.items
      && all (\i => elem i packIds) g.player.inventory
      && all (\i => elem i itemIds) g.player.inventory
      && length (nub monIds) == length monIds
 
+knownKindOk : ItemKind -> Bool
+knownKindOk k =
+  case k of
+    Food _ => False
+    Gold => False
+    Amulet => False
+    _ => True
+
 validKnowledge : Game -> Bool
 validKnowledge g =
   length (nub g.knownKinds) == length g.knownKinds
+  && all knownKindOk g.knownKinds
   && validAppearances g.appearances
 
 validCounters : Game -> Bool
@@ -658,16 +722,27 @@ validOutcome g =
       g.player.hp == 0 && g.player.hunger == starvingDeathAt
     Just (Dead (KilledBy kind)) =>
       g.player.hp == 0 && g.player.hunger > starvingDeathAt
-      && any (\m : Monster => m.kind == kind) (currentLevel g).monsters
+      && any (\m : Monster => m.kind == kind
+                          && (hasAbility FireBreath m.kind
+                              || canStrike g m.pos g.player.pos))
+             (currentLevel g).monsters
     Just (Dead (KilledByTrap kind)) =>
       g.player.hp == 0 && g.player.hunger > starvingDeathAt
-      && any (\t : Trap => t.kind == kind) (currentLevel g).traps
+      && (kind == ArrowTrap || kind == DartTrap
+          || (kind == TrapDoor && g.depth == 26))
+      && any (\t : Trap => t.kind == kind
+                          && t.pos == g.player.pos && t.revealed)
+             (currentLevel g).traps
+    Just (Dead (OtherDeath reason)) =>
+      reason == "killed by a bolt"
+      && g.player.hp == 0 && g.player.hunger > starvingDeathAt
     Just (Dead _) =>
-      g.player.hp == 0 && g.player.hunger > starvingDeathAt
+      False
     Just Won =>
       g.player.hp >= 1
       && g.player.hunger > starvingDeathAt
       && g.depth == 1
+      && (currentLevel g).upStairs == Just g.player.pos
       && any (\i : Item => i.kind == Amulet && i.location == InPack) g.items
     Nothing =>
       g.player.hp >= 1 && g.player.hunger > starvingDeathAt
@@ -682,12 +757,17 @@ playerCellExplored : Game -> Bool
 playerCellExplored g =
   getBit g.player.pos.x g.player.pos.y (currentLevel g).explored
 
+flytrapHoldConsistent : Game -> Bool
+flytrapHoldConsistent g =
+  not g.flytrapHold
+  || any (\m : Monster => m.kind == VenusFlytrap) (currentLevel g).monsters
+
 public export
 validGame : Game -> Bool
 validGame g =
   g.turn >= 0
   && g.quietTurns >= 0 && g.quietTurns <= g.turn
-  && g.noFood >= 0
+  && g.noFood >= 0 && g.noFood <= g.depth
   && g.vfHits >= 0
   && g.depth >= 1 && g.depth <= 26
   && visibleWithinExplored g
@@ -702,6 +782,7 @@ validGame g =
   && validItems g
   && validKnowledge g
   && validCounters g
+  && flytrapHoldConsistent g
 
 -- Game ---------------------------------------------------------------------
 
