@@ -10,12 +10,15 @@ import Data.List
 import Data.Maybe
 import Data.String
 import LambdaRogue.App.Catalog
+import LambdaRogue.App.NamesJa
 import LambdaRogue.App.Model
 import LambdaRogue.App.Settings
 import LambdaRogue.App.Update
 import LambdaRogue.Core.Dungeon
 import LambdaRogue.Core.Game
+import LambdaRogue.Core.Item
 import LambdaRogue.Core.Message
+import LambdaRogue.Core.Monster
 import LambdaRogue.Core.Replay
 import LambdaRogue.Core.Types
 import LambdaRogue.UI.Animation
@@ -24,6 +27,7 @@ import System
 import TermUI.Canvas
 import TermUI.Len
 import TermUI.Program
+import TermUI.Width
 
 check : String -> Bool -> IO ()
 check name ok =
@@ -73,7 +77,7 @@ run = do
   check "Japanese keeps the lead, monster and damage in order"
     (renderMessage Japanese
        (mkMessage 0 CombatMsg (MonsterTakesDamage ThrownItem Orc 5))
-     == "投げたものが当たった！ あなたはorcに5のダメージを与えた。")
+     == "投げたものが当たった！ あなたはオークに5のダメージを与えた。")
   check "Japanese teleport keeps x before y"
     (renderMessage Japanese
        (mkMessage 0 SystemMsg (Teleported (MkCoord 3 4)))
@@ -81,7 +85,7 @@ run = do
   check "Japanese death drops the capitalization argument"
     (renderMessage Japanese
        (mkMessage 0 CombatMsg (Die True (KilledBy Orc)))
-     == "あなたは死んだ……orcに殺された。")
+     == "あなたは死んだ……オークに殺された。")
 
   check "a legacy message keeps its stored English text"
     (renderMessage Japanese (legacyMessage 0 SystemMsg "old cave text")
@@ -161,4 +165,58 @@ run = do
   check "the palette language toggle keeps the replay"
     (mToggled.replay.commands == m0.replay.commands)
 
+  -- Japanese names ---------------------------------------------------------
+  check "every monster has a Japanese name"
+    (all (\k => maybe False (/= monsterName k) (monsterNameJa (monsterName k)))
+         allMonsterKinds)
+  check "every item kind has a Japanese name"
+    (all (\k => isJust (itemNameJa (itemDisplayLabel k)))
+         (map Potion allPotions ++ map Scroll allScrolls ++ map Wand allWands
+          ++ map Ring allRings ++ map Weapon allWeapons ++ map Armor allArmors))
+  check "every appearance has a Japanese name"
+    (all (isJust . itemNameJa)
+         (potionAppearanceNames ++ scrollAppearanceNames
+          ++ wandAppearanceNames ++ ringAppearanceNames))
+  check "a monster name reads in Japanese"
+    (nameJa "snake" == "ヘビ" && nameJa "black unicorn" == "黒いユニコーン")
+  check "a stack reads with its count and counter"
+    (nameJa "38 arrows" == "38本の矢"
+     && nameJa "12 shurikens" == "12枚の手裏剣")
+  check "item suffixes read in Japanese"
+    (nameJa "short bow +1,+0" == "ショートボウ +1,+0"
+     && nameJa "mace -1 (cursed)" == "メイス -1 (呪い)"
+     && nameJa "wand of fire (5 charges)" == "炎の杖 (残り5回)"
+     && nameJa "ring mail +1" == "リングメイル +1")
+  check "appearances read in Japanese"
+    (nameJa "golden wand" == "金の杖" && nameJa "clear potion" == "透明な薬"
+     && nameJa "scroll labeled NR 9" == "「NR 9」と書かれた巻物")
+  check "other strings are left alone"
+    (nameJa "arrow trap" == "arrow trap" && nameJa "5" == "5"
+     && nameJa "yes" == "yes" && nameJa "mace of doom" == "mace of doom")
+  check "a tagged monster keeps its tag"
+    (nameJa "monster:orc" == "monster:オーク")
+  check "a Japanese message translates the item it names"
+    (renderMessage Japanese (mkMessage 0 ItemMsg (PickUpItem "38 arrows"))
+       == "38本の矢を拾った。"
+     && renderMessage English (mkMessage 0 ItemMsg (PickUpItem "38 arrows"))
+          == "You pick up the 38 arrows.")
+  check "a Japanese message translates the monster it names"
+    (renderMessage Japanese (mkMessage 0 CombatMsg (MissMonster Snake))
+       == "あなたはヘビを外した。")
+  check "a Japanese death names the monster and the trap in Japanese"
+    (deathName Japanese (KilledBy Snake) == "ヘビに殺された"
+     && deathName Japanese (KilledByTrap ArrowTrap) == "矢の罠で死んだ")
+  check "the hover line reads in Japanese"
+    (hoverJa "(3, 4)  floor  you / snake / 38 arrows"
+       == "(3, 4)  床  あなた / ヘビ / 38本の矢")
+  check "every sidebar key line fits the 38-cell sidebar"
+    (all (\k => stringWidth (uiText English k) <= 38
+                && stringWidth (uiText Japanese k) <= 38)
+         [ KeysMove, KeysPickUpDescend, KeysReadZapThrow, KeysTakeOffRedrawQuit
+         , KeysHelpLogTheme, KeysScoresShare, KeysMouse ])
+  check "the key lines name q as quaff and Q as quit"
+    (isInfixOf "q quaff" (uiText English KeysReadZapThrow)
+     && isInfixOf "Q quit" (uiText English KeysHelpLogTheme)
+     && isInfixOf "q 飲む" (uiText Japanese KeysReadZapThrow)
+     && isInfixOf "Q 終了" (uiText Japanese KeysHelpLogTheme))
   putStrLn "catalog tests passed"

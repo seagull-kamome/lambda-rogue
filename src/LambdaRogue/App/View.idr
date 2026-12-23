@@ -7,6 +7,7 @@ import Data.String
 import LambdaRogue.App.Catalog
 import LambdaRogue.App.Keymap
 import LambdaRogue.App.Model
+import LambdaRogue.App.NamesJa
 import LambdaRogue.Core.Bitset
 import LambdaRogue.Core.Combat
 import LambdaRogue.Core.Dungeon
@@ -189,6 +190,18 @@ floorItem g =
 ||| The first monster the player can see, or every monster revealed by the
 ||| monster-detection effect.  Hidden monsters and unexplored cells must not
 ||| leak into the sidebar.
+||| A monster or item name in the display language.  The Core's names are
+||| English; Japanese translates them when it shows them.
+localName : Model -> String -> String
+localName m s = case m.language of
+                  Japanese => nameJa s
+                  English => s
+
+localHover : Model -> String -> String
+localHover m s = case m.language of
+                   Japanese => hoverJa s
+                   English => s
+
 monsterLine : Model -> String
 monsterLine m =
   let g = m.game
@@ -202,7 +215,7 @@ monsterLine m =
   in case ms of
        [] => t m MonstersNone
        (mo :: _) => tf m MonsterSummary
-                    [show (length ms), monsterName mo.kind,
+                    [show (length ms), localName m (monsterName mo.kind),
                      monsterStateName m.language mo.state, show mo.pos]
 
 itemLine : Model -> String
@@ -212,15 +225,15 @@ itemLine m =
        Nothing => t m ItemNone
        Just i => case i.location of
                    OnFloor _ p => tf m ItemFloor
-                                    [itemDisplayNameIn g i, show p]
-                   InPack => tf m ItemPack [itemDisplayNameIn g i]
-                   CarriedBy _ => tf m ItemCarried [itemDisplayNameIn g i]
+                                    [localName m (itemDisplayNameIn g i), show p]
+                   InPack => tf m ItemPack [localName m (itemDisplayNameIn g i)]
+                   CarriedBy _ => tf m ItemCarried [localName m (itemDisplayNameIn g i)]
 
 equippedName : Model -> Game -> Maybe ItemId -> String
 equippedName m g Nothing = t m EquippedNone
 equippedName m g (Just iid) =
   case findPackItem g iid of
-    Just i => itemDisplayNameIn g i
+    Just i => localName m (itemDisplayNameIn g i)
     Nothing => "?"
 
 statusLine : Model -> Player -> String
@@ -331,7 +344,8 @@ latestNode m =
         case m.hover of
           Just c =>
             case describeCell m.game c of
-              Just text => truncated (styled m HeaderRole) (tf m Hover [text])
+              Just text => truncated (styled m HeaderRole)
+                             (tf m Hover [localHover m text])
               Nothing => latestMessage m
           Nothing => latestMessage m
 
@@ -399,7 +413,7 @@ itemMarker m i =
 inventoryRow : Model -> (Char, Item) -> Node Msg
 inventoryRow m (letter, i) =
   let text = pack [letter] ++ " " ++ itemMarker m i ++ " "
-             ++ itemDetailIn m.game i
+             ++ localName m (itemDetailIn m.game i)
       style = if m.selectedItem == Just i.id then styled m TitleRole
               else if itemMarker m i == "*" then styled m HeaderRole
               else styled m BodyRole
@@ -501,7 +515,7 @@ inventoryDetailLines m =
        Nothing => [line dim (t m PackEmpty)]
        Just i =>
          [ line (styled m TitleRole) (t m ItemDetails)
-         , line (styled m HeaderRole) (itemDisplayNameIn m.game i)
+         , line (styled m HeaderRole) (localName m (itemDisplayNameIn m.game i))
          , line body (tf m Slot [itemLetter m i.id, categoryName m i.kind])
          ] ++ (case equippedSlot m m.game.player i.id of
                  Just s => [line (styled m HeaderRole) (tf m Equipped [s])]

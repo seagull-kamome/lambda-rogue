@@ -552,7 +552,7 @@ msgEn WeakFromHunger = "You are weak."
 msgEn FaintFromHunger = "You faint from lack of food."
 msgEn FaintFromExhaustion = "You faint from exhaustion."
 msgEn Welcome =
-  "Welcome to lambda-rogue. hjkl/yubn move, . wait, , pick up, > descend, i inventory, q quit."
+  "Welcome to lambda-rogue. ? for help, hjkl/yubn to move, HJKL to run."
 msgEn ResumedFromSave = "Resumed from save."
 msgEn RecoveredFromAutosave = "Recovered from autosave."
 

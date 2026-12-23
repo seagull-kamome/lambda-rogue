@@ -499,6 +499,7 @@ spawnItems depth candidates nextId g0 =
 ||| The fixed fallback appearance lists.  `rollAppearances` shuffles these
 ||| once per run, so the same kind always has the same appearance inside a
 ||| run while different runs get different mappings.
+public export
 potionAppearanceNames : List String
 potionAppearanceNames =
   ["blue potion", "red potion", "green potion", "yellow potion",
@@ -506,6 +507,7 @@ potionAppearanceNames =
    "pink potion", "cyan potion", "silver potion", "golden potion",
    "brown potion", "clear potion"]
 
+public export
 scrollAppearanceNames : List String
 scrollAppearanceNames =
   ["scroll labeled VELOX NEB", "scroll labeled KIRJE",
@@ -518,6 +520,7 @@ scrollAppearanceNames =
    "scroll labeled ANDOVA BEGARIN", "scroll labeled KERNOD WEL",
    "scroll labeled JUYED AWK YACC", "scroll labeled NR 9"]
 
+public export
 wandAppearanceNames : List String
 wandAppearanceNames =
   ["oak wand", "crystal wand", "silver wand", "golden wand",
@@ -525,6 +528,7 @@ wandAppearanceNames =
    "maple wand", "willow wand", "jade wand", "obsidian wand",
    "pearl wand", "runed wand"]
 
+public export
 ringAppearanceNames : List String
 ringAppearanceNames =
   ["ruby ring", "sapphire ring", "emerald ring", "topaz ring",

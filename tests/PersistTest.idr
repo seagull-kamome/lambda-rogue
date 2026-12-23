@@ -1743,7 +1743,7 @@ run = do
        Nothing => False)
   check "a saved Japanese render uses the key and arguments"
     (renderMessage Japanese keyedMessage
-     == "投げたものが当たった！ あなたはorcに5のダメージを与えた。")
+     == "投げたものが当たった！ あなたはオークに5のダメージを与えた。")
 
   let legacyJSON : JSON
       legacyJSON =
