@@ -149,10 +149,8 @@ header m =
   case m.playback of
     Just pb => playbackText m pb
     Nothing =>
+      -- The state of the game is in the sidebar; the header names the run.
       t m Brand ++ " " ++ version
-      ++ "   " ++ t m LabelDepth ++ " " ++ show m.game.depth
-      ++ "   " ++ t m LabelLevel ++ " " ++ show m.game.player.level
-      ++ "   " ++ t m LabelTurn ++ " " ++ show m.game.turn
       ++ "   " ++ t m LabelLog ++ " " ++ logFilterText m
       ++ "   " ++ t m LabelTheme ++ " " ++ show m.theme
       ++ "   " ++ t m LabelSeed ++ " " ++ seedHex m.game.seed
@@ -280,7 +278,6 @@ sidebarLines m =
      , line body (t m LabelDepth ++ " " ++ show g.depth
                   ++ "   " ++ t m LabelTurn ++ " " ++ show g.turn)
      , line body (t m LabelPos ++ " " ++ show p.pos)
-     , line body (t m LabelSeed ++ " " ++ seedHex g.seed)
      , line dim "------------"
      , line body (t m LabelWeapon ++ ": " ++ equippedName m g p.wielded)
      , line body (t m LabelArmor ++ ": " ++ equippedName m g p.worn)
@@ -334,6 +331,18 @@ latestMessage m =
     Just msg => truncated (messageStyleFor m.theme msg.kind)
       (filterPrefix m ++ renderMessage m.language msg)
 
+||| The replay controls, a direction prompt or what the pointer is over,
+||| when there is one.
+promptOrHover : Model -> Maybe (Node Msg)
+promptOrHover m =
+  case m.playback of
+    Just pb => Just (truncated (styled m TitleRole) (playbackText m pb))
+    Nothing => case directionPrompt m of
+      Just text => Just (truncated (styled m TitleRole) text)
+      Nothing =>
+        m.hover >>= describeCell m.game
+          <&> \text => truncated (styled m HeaderRole) (tf m Hover [localHover m text])
+
 latestNode : Model -> Node Msg
 latestNode m =
   case m.playback of
@@ -375,12 +384,22 @@ minimapPanel m =
     box [width (Cells 42), height (Cells 8), padding 1] (minimapLegend m)
   ]
 
-logLines : Model -> List (Node Msg)
-logLines m =
-  case filteredMessages 8 m.logFilter m.game of
+logLines : Nat -> Model -> List (Node Msg)
+logLines n m =
+  case filteredMessages n m.logFilter m.game of
     [] => [line (styled m DimRole) (tf m NoMessages [logFilterText m])]
     msgs => map (\msg => line (messageStyleFor m.theme msg.kind)
                               (renderMessage m.language msg)) msgs
+
+||| The nine rows under the map: the newest messages, the last row given to
+||| a prompt or to what the pointer is over when there is one.  The state
+||| of the game is in the sidebar, so no status line repeats it here.
+wideLog : Model -> List (Node Msg)
+wideLog m =
+  case promptOrHover m of
+    Just n => let ls = logLines 8 m
+              in ls ++ replicate (8 `minus` length ls) (line (styled m DimRole) "") ++ [n]
+    Nothing => logLines 9 m
 
 wideLayout : Model -> Node Msg
 wideLayout m =
@@ -393,9 +412,7 @@ wideLayout m =
       ],
       box [width (Cells 40), height (Cells 30), padding 1] (sidebarLines m)
     ],
-    box [height (Cells 8)] (logLines m),
-    box [height (Cells 1), style (styled m StatusRole)]
-      [truncated (styled m BodyRole) (classicStatus m)]
+    box [height (Cells 9)] (wideLog m)
   ]
 
 letters : List Char
