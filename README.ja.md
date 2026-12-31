@@ -4,7 +4,7 @@
 
 Rogue 5.4.4 のゲームプレイを、Idris 2 と rc2 で実装した
 ターミナルローグライクです。ゲームの真実は純粋な Core に置き、表示・入力・
-演出だけを [termui](https://github.com/stefan-hoeck/idris2-termui) で現代化しています。
+演出だけを [termui](https://github.com/seagull-kamome/Idris2-rc2/tree/master/libs/termui) で現代化しています。
 
 - 古典的な 26 階層、アミュレット取得と帰還、パーマデス。
 - Rogue 5.4.4 のデータ表に基づくモンスター・アイテム・確率。
