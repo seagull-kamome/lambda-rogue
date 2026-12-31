@@ -5,7 +5,7 @@
 A terminal roguelike that reimplements the gameplay of Rogue 5.4.4 in
 Idris 2 with the rc2 backend. The game's truth lives in
 a pure Core; presentation, input and effects are modernised with
-[termui](https://github.com/stefan-hoeck/idris2-termui).
+[termui](https://github.com/seagull-kamome/Idris2-rc2/tree/master/libs/termui).
 
 - The classic 26 levels, the Amulet of Yendor and the climb back, and permadeath.
 - Monster, item and probability tables based on Rogue 5.4.4's data.
