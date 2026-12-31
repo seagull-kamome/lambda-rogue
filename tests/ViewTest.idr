@@ -2,6 +2,7 @@
 module ViewTest
 
 import Data.List
+import Data.String
 import LambdaRogue.App.Canvas
 import LambdaRogue.App.Keymap
 import LambdaRogue.App.Model
@@ -71,18 +72,28 @@ run = do
       m120 = { width := 120, height := 40 } (initModel c120 sampleGame)
   lines120 <- renderLines 120 40 m120
   check "120x40 has 40 lines" (length lines120 == 40)
-  check "120x40 header has the seed and turn"
+  check "120x40 header has the seed, and leaves the turn to the sidebar"
     (case lines120 of
-       (l :: _) => contains "Seed" l && contains "Turn 0" l
+       (l :: _) => contains "Seed" l && not (contains "Turn" l)
        [] => False)
   check "120x40 sidebar has the HP bar and keys"
     (any (\l => contains "HP 12/12" l && contains "[" l) lines120
      && any (\l => contains "hjkl/yubn move" l) lines120)
   check "120x40 log contains the welcome message"
     (any (\l => contains "Welcome to lambda-rogue" l) lines120)
-  check "120x40 status line has the depth"
+  check "120x40 has the depth and turn once, in the sidebar"
+    (length (filter (\l => contains "Depth 1" l || contains "Dlvl 1" l) lines120) == 1
+     && length (filter (\l => contains "Turn 0" l) lines120) == 1)
+  check "120x40 has no status line below the log"
     (case reverse lines120 of
-       (l :: _) => contains "Dlvl 1" l
+       (l :: _) => not (contains "HP 12/12" l)
+       [] => False)
+  let mHover : Model
+      mHover = { hover := Just sampleGame.player.pos } m120
+  hoverLines <- renderLines 120 40 mHover
+  check "120x40 shows what the pointer is over on the last row"
+    (case reverse hoverLines of
+       (l :: _) => trim l /= ""
        [] => False)
   let armedPlayer : Player
       armedPlayer =
@@ -536,7 +547,7 @@ run = do
   ja120 <- renderLines 120 40 mJa120
   check "Japanese localizes the wide header"
     (case ja120 of
-       (l :: _) => contains "シード" l && contains "ターン 0" l
+       (l :: _) => contains "シード" l
        [] => False)
   check "Japanese localizes the sidebar labels and key hints"
     (any (\l => contains "深さ 1" l) ja120

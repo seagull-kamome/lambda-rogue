@@ -246,7 +246,7 @@ overLog m column row =
       x = column - x0
       y = row - y0
   in if isWideScreen m
-        then x >= 0 && x < 120 && y >= 31 && y < 39
+        then x >= 0 && x < 120 && y >= 31 && y < 40
         else x >= 0 && x < 80 && y == 0
 
 mainMouseMsg : Model -> MouseEvent -> Maybe Msg
